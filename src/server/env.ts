@@ -57,7 +57,7 @@ const schema = z.object({
   // AI provider (see docs/contracts/ai.md). "none" turns the AI off for the whole app.
   AI_PROVIDER: z.preprocess(
     blankToUndefined,
-    z.enum(["none", "groq", "mistral", "openrouter", "standin"]).default("none"),
+    z.enum(["none", "groq", "mistral", "chatgpt", "openrouter", "standin"]).default("none"),
   ),
   AI_API_KEY: optionalString,
   AI_MODEL: optionalString,
@@ -96,7 +96,7 @@ export interface Env {
   /** True only when the explicit flag is on AND the deployment is not production. */
   testLoginEnabled: boolean;
   /** Which AI provider is used. "none" = AI off; "standin" = scripted test mode (never in production). */
-  aiProvider: "none" | "groq" | "mistral" | "openrouter" | "standin";
+  aiProvider: "none" | "groq" | "mistral" | "chatgpt" | "openrouter" | "standin";
   aiApiKey: string | undefined;
   aiModel: string | undefined;
   /** Per person, per calendar day in their time zone. */
@@ -221,6 +221,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   }
 
   const realProvider =
+    parsed.AI_PROVIDER === "chatgpt" ||
     parsed.AI_PROVIDER === "groq" ||
     parsed.AI_PROVIDER === "mistral" ||
     parsed.AI_PROVIDER === "openrouter";

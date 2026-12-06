@@ -22,6 +22,7 @@ export const HOSTED_PROVIDERS = {
   groq: { baseUrl: "https://api.groq.com/openai/v1", defaultModel: "openai/gpt-oss-20b" },
   mistral: { baseUrl: "https://api.mistral.ai/v1", defaultModel: "mistral-small-latest" },
   openrouter: { baseUrl: "https://openrouter.ai/api/v1", defaultModel: undefined },
+  chatgpt: { baseUrl: "https://api.openai.com/v1", defaultModel: undefined },
 } as const satisfies Record<string, HostedProvider>;
 
 let cached: ChatProvider | null | undefined;
