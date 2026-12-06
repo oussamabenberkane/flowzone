@@ -5,6 +5,7 @@
  * profile, time zone and quiet hours, chat history and data sections fill `settings-sections`
  * (built in src/ui/ai). `notifications-section` is left open for the Nudges agent.
  */
+import Link from "next/link";
 import { AccessibilityControls } from "@/ui/a11y/controls";
 import { SettingsSections } from "@/ui/ai/settings-sections";
 import { ExtensionSlot } from "@/ui/extensions/slots";
@@ -38,6 +39,9 @@ export function SettingsScreen() {
 
       <section className="fz-section" aria-labelledby="account-title">
         <h2 id="account-title">Account</h2>
+        <Link className="fz-about-link" href="/about">
+          About FlowZone
+        </Link>
         <div style={{ marginTop: "var(--space-3)" }}>
           <SignOutButton />
         </div>

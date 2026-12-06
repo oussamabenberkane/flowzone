@@ -12,6 +12,7 @@ import { getSettings, updateSettings } from "@/ui/api/resources";
 import { invalidate, setQueryData, useQuery } from "@/ui/data/query";
 import { Button, LoadingLine, Notice, SelectField, TextField, ToggleField } from "@/ui/primitives";
 import { useToast } from "@/ui/toast";
+import { ConnectionButton } from "@/ui/connection-transition";
 import {
   disconnectChatGPT,
   getChatGPTConnection,
@@ -109,9 +110,15 @@ function ChatGPTConnectionSection() {
             <Button variant="quiet" small disabled={busy} onClick={() => void disconnect()}>
               {busy ? "Disconnecting…" : "Disconnect FlowZone"}
             </Button>
-            <Button variant="line" small disabled={busy} onClick={() => window.location.assign("/api/ai/chatgpt/connect")}>
+            <ConnectionButton
+              provider="ChatGPT"
+              variant="line"
+              small
+              disabled={busy}
+              connect={() => window.location.assign("/api/ai/chatgpt/connect")}
+            >
               Reconnect
-            </Button>
+            </ConnectionButton>
           </div>
           <p className={styles.chatgptFinePrint}>
             Disconnecting removes FlowZone&apos;s saved connection. Revoke its usage permission in
@@ -120,22 +127,22 @@ function ChatGPTConnectionSection() {
         </div>
       ) : (
         <>
-        {connection.status === "error" ? <Notice role="alert">{messageFor(connection.error)}</Notice> : null}
-        <div className={styles.chatgptActions}>
-          <Button
-            disabled={busy}
-            data-oai-siwc-button
-            onClick={() => {
-              setBusy(true);
-              window.location.assign("/api/ai/chatgpt/connect");
-            }}
-          >
-            {busy ? "Opening ChatGPT…" : "Continue with ChatGPT"}
-          </Button>
-          <p className={styles.chatgptFinePrint}>
-            You&apos;ll review and approve plan access on ChatGPT. No API key needed.
-          </p>
-        </div>
+          {connection.status === "error" ? (
+            <Notice role="alert">{messageFor(connection.error)}</Notice>
+          ) : null}
+          <div className={styles.chatgptActions}>
+            <ConnectionButton
+              provider="ChatGPT"
+              disabled={busy}
+              data-oai-siwc-button
+              connect={() => window.location.assign("/api/ai/chatgpt/connect")}
+            >
+              Continue with ChatGPT
+            </ConnectionButton>
+            <p className={styles.chatgptFinePrint}>
+              You&apos;ll review and approve plan access on ChatGPT. No API key needed.
+            </p>
+          </div>
         </>
       )}
     </section>

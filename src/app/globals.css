@@ -329,6 +329,8 @@ a {
 
 /* The one navigation: a fixed bottom bar on phones, a side rail on wide screens (see below). */
 .fz-nav {
+  display: flex;
+  align-items: center;
   position: fixed;
   left: 0;
   right: 0;
@@ -340,6 +342,8 @@ a {
 }
 
 .fz-nav-list {
+  flex: 1;
+  min-width: 0;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 0;
@@ -348,7 +352,7 @@ a {
   list-style: none;
 }
 
-.fz-nav a {
+.fz-nav-list a {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -367,8 +371,67 @@ a {
   background: var(--river-wash);
 }
 
-.fz-rail-brand {
+.fz-nav .fz-rail-brand {
   display: none;
+  text-decoration: none;
+}
+.fz-account-trigger {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--touch);
+  height: var(--touch);
+  border: 0;
+  padding: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  cursor: pointer;
+}
+.fz-account-trigger > * {
+  grid-area: 1 / 1;
+}
+.fz-account-exit {
+  opacity: var(--exit-opacity, 0);
+}
+.fz-account-arrow {
+  transform: translateX(var(--exit-offset, -3px));
+}
+.fz-account-trigger:focus-visible {
+  --exit-opacity: 1;
+  --exit-offset: 0px;
+}
+@media (hover: hover) {
+  .fz-account-trigger:hover {
+    --exit-opacity: 1;
+    --exit-offset: 0px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="less"]) .fz-account-exit {
+    transition: opacity 240ms ease-in-out;
+  }
+  :root:not([data-motion="less"]) .fz-account-arrow {
+    transition: transform 280ms ease-out;
+  }
+}
+#fz-account-panel {
+  inset: auto auto calc(var(--nav-height) + env(safe-area-inset-bottom) + 0.5rem) var(--space-2);
+  margin: 0;
+  max-width: min(22rem, calc(100vw - 1rem));
+  max-height: 65dvh;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+}
+@media (max-width: 959px) {
+  .fz-account-trigger {
+    display: none;
+  }
+  .fz-nav-list a {
+    padding-inline: 0;
+  }
 }
 
 .fz-sync {
@@ -389,6 +452,8 @@ a {
     grid-template-columns: var(--rail-width) minmax(0, 1fr);
   }
   .fz-nav {
+    flex-direction: column;
+    align-items: stretch;
     position: sticky;
     top: 0;
     height: 100dvh;
@@ -396,7 +461,7 @@ a {
     border-top: 0;
     border-right: 1px solid var(--line);
   }
-  .fz-rail-brand {
+  .fz-nav .fz-rail-brand {
     display: block;
     font-family: var(--font-display);
     font-size: var(--text-2xl);
@@ -404,10 +469,19 @@ a {
     padding: var(--space-3) var(--space-3) var(--space-4);
   }
   .fz-nav-list {
+    flex: 0 1 auto;
+    overflow-y: auto;
     grid-template-columns: 1fr;
     gap: var(--space-1);
   }
-  .fz-nav a {
+  .fz-account-trigger {
+    order: 1;
+    margin-top: auto;
+  }
+  #fz-account-panel {
+    inset: auto auto calc(var(--space-4) + var(--touch) + 0.5rem) var(--space-3);
+  }
+  .fz-nav-list a {
     flex-direction: row;
     justify-content: flex-start;
     gap: var(--space-3);
@@ -1495,4 +1569,36 @@ textarea.fz-input {
   animation-duration: 0ms !important;
   transition-duration: 0ms !important;
   scroll-behavior: auto !important;
+}
+.fz-about {
+  width: min(100%, 42rem);
+  margin: auto;
+  padding: clamp(2rem, 7vw, 5rem) 1.5rem;
+  display: grid;
+  gap: 1.25rem;
+}
+.fz-about section {
+  border-top: 1px solid var(--river);
+  padding-top: 1.5rem;
+}
+.fz-about address {
+  font-style: normal;
+  overflow-wrap: anywhere;
+}
+.fz-about a,
+.fz-about-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.fz-signin-story h1 img {
+  vertical-align: baseline;
+  width: 0.85em;
+  height: 0.85em;
+}
+.fz-connect > .fz-provider-button {
+  width: 100%;
+}
+.fz-connect [role="status"] p {
+  margin: 0.75rem 0;
 }

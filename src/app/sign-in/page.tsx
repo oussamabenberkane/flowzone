@@ -1,4 +1,6 @@
 import { Suspense } from "react";
+import Link from "next/link";
+import Image from "next/image";
 import { redirect } from "next/navigation";
 import { getPageSession } from "@/server/auth/current-user";
 import { SignInPanel } from "@/ui/sign-in-panel";
@@ -19,7 +21,9 @@ export default function SignInPage() {
             <ellipse cx="357" cy="188" rx="53" ry="24" transform="rotate(-12 357 188)" />
             <ellipse cx="357" cy="188" rx="30" ry="12" transform="rotate(-12 357 188)" />
           </svg>
-          <h1 id="signin-title">FlowZone</h1>
+          <h1 id="signin-title">
+            <Image src="/icon.svg" width={48} height={48} alt="" /> FlowZone
+          </h1>
           <p>A calm place for your tasks. Sign in to see today&apos;s water.</p>
         </section>
 
@@ -29,6 +33,9 @@ export default function SignInPage() {
             <SkipIfSignedIn />
             <SignInPanel />
           </Suspense>
+          <Link className="fz-about-link" href="/about">
+            About FlowZone
+          </Link>
         </section>
       </div>
     </main>

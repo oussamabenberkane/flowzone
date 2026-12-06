@@ -22,6 +22,7 @@ import { buildErrorBody } from "@/shared/errors";
 const PUBLIC_PATHS = [SIGN_IN_PATH, "/api/auth", "/api/health", "/api/ai/chatgpt/callback"];
 
 function isPublic(pathname: string): boolean {
+  if (pathname === "/about") return true;
   return PUBLIC_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 }
 

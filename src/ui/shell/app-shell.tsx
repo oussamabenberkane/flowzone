@@ -6,6 +6,7 @@
  * global-assistant area. Every signed-in screen lives inside it.
  */
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { getSettings, updateSettings } from "@/ui/api/resources";
@@ -22,6 +23,7 @@ import { useOnline } from "@/ui/offline/connection";
 import { ExtensionSlot } from "@/ui/extensions/slots";
 import { IconInbox, IconNotes, IconPlus, IconProjects, IconSettings, IconToday } from "@/ui/icons";
 import { Button } from "@/ui/primitives";
+import { SignOutButton } from "@/ui/sign-out-button";
 import { ToastProvider } from "@/ui/toast";
 import { TODAY_KEY, loadToday } from "@/ui/today/today-data";
 import { FirstRunChoices } from "@/ui/ai/first-run";
@@ -157,8 +159,38 @@ function Navigation() {
   const pathname = usePathname();
   return (
     <nav className="fz-nav" aria-label="Sections">
-      <div className="fz-rail-brand" aria-hidden="true">
+      <Link className="fz-rail-brand" href="/today" aria-label="FlowZone home, Today">
         FlowZone
+      </Link>
+      <button
+        type="button"
+        className="fz-account-trigger"
+        popoverTarget="fz-account-panel"
+        aria-label="Account options"
+      >
+        <Image src="/icon.svg" alt="" width={34} height={34} />
+        <svg
+          className="fz-account-exit"
+          width="34"
+          height="34"
+          viewBox="0 0 64 64"
+          aria-hidden="true"
+        >
+          <rect width="64" height="64" rx="14" fill="#1f6266" />
+          <g fill="none" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M30 14H19a4 4 0 0 0-4 4v28a4 4 0 0 0 4 4h11" stroke="#aadbd2" />
+            <path className="fz-account-arrow" d="M28 32h22m-9-9 9 9-9 9" stroke="#f8fbf8" />
+          </g>
+        </svg>
+      </button>
+      <div
+        key={pathname}
+        id="fz-account-panel"
+        popover="auto"
+        aria-label="Account options"
+        role="group"
+      >
+        <SignOutButton label="Log out" />
       </div>
       <ul className="fz-nav-list">
         {NAV.map(({ href, label, Icon }) => (

@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { ConnectionButton } from "./connection-transition";
 import { NOT_ALLOWED_ERROR_CODES, SIGN_IN_PATH } from "@/shared/auth";
 import { authClient } from "./auth-client";
 import { Button, Notice } from "./primitives";
@@ -9,26 +9,19 @@ import { Button, Notice } from "./primitives";
 /** Google sign-in is available; ChatGPT stays visible as a keyboard-discoverable future option. */
 export function SignInPanel() {
   const errorCode = useSearchParams().get("error");
-  const [pending, setPending] = useState(false);
-  const [failed, setFailed] = useState(false);
 
   const notAllowed =
     errorCode !== null && (NOT_ALLOWED_ERROR_CODES as readonly string[]).includes(errorCode);
-  const otherError = (errorCode !== null && !notAllowed) || failed;
+  const otherError = errorCode !== null && !notAllowed;
 
   async function signIn() {
-    setPending(true);
-    setFailed(false);
     const { error } = await authClient.signIn.social({
       provider: "google",
-      callbackURL: "/",
+      callbackURL: "/arrival",
       errorCallbackURL: SIGN_IN_PATH,
     });
     // On success the browser is redirected to Google, so we only get here on a problem.
-    if (error) {
-      setFailed(true);
-      setPending(false);
-    }
+    if (error) throw new Error("Google sign-in failed");
   }
 
   return (
@@ -44,17 +37,15 @@ export function SignInPanel() {
           We couldn&apos;t sign you in just now. Please try again in a moment.
         </Notice>
       ) : null}
-      <Button
+      <ConnectionButton
         className="fz-provider-button"
-        onClick={() => void signIn()}
-        disabled={pending}
+        connect={signIn}
+        provider="Google"
         data-testid="sign-in-google"
       >
         <span className="fz-provider-mark fz-provider-mark--google" aria-hidden="true" />
-        <span className="fz-provider-label">
-          {pending ? "Opening Google…" : "Continue with Google"}
-        </span>
-      </Button>
+        <span className="fz-provider-label">Continue with Google</span>
+      </ConnectionButton>
       <Button
         variant="line"
         className="fz-provider-button fz-provider-button--pending"

@@ -12,7 +12,7 @@ import { Button, Notice } from "./primitives";
  * and any captures not yet sent. If captures are waiting, it asks first, because removing them
  * loses them.
  */
-export function SignOutButton() {
+export function SignOutButton({ label = "Sign out" }: { label?: string }) {
   const queue = useCaptureQueue();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -54,7 +54,7 @@ export function SignOutButton() {
       onClick={() => (waiting > 0 ? setAsking(true) : void signOut())}
       data-testid="sign-out"
     >
-      {busy ? "Signing out…" : "Sign out"}
+      {busy ? "Signing out…" : label}
     </Button>
   );
 }
