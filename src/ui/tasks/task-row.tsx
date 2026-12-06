@@ -23,6 +23,7 @@ export function TaskRow({
   actions,
   readOnly = false,
   testId = "task-row",
+  streamPosition,
 }: {
   task: TaskView;
   today: string | null;
@@ -32,6 +33,8 @@ export function TaskRow({
   /** True when showing a saved copy offline: the leaf can be seen but not changed. */
   readOnly?: boolean;
   testId?: string;
+  /** Visible order and state label when this row sits on Today's stream. */
+  streamPosition?: number;
 }) {
   const toast = useToast();
   const [drifting, setDrifting] = useState(false);
@@ -90,7 +93,7 @@ export function TaskRow({
 
   return (
     <li
-      className={`fz-task${done ? " is-done" : ""}${drifting ? " is-drifting" : ""}`}
+      className={`fz-task${done ? " is-done" : ""}${drifting ? " is-drifting" : ""}${streamPosition ? " fz-water-task" : ""}`}
       data-testid={testId}
     >
       <LeafCheck
@@ -101,6 +104,12 @@ export function TaskRow({
         testId={`${testId}-check`}
       />
       <div className="fz-task-body">
+        {streamPosition ? (
+          <span className="fz-water-step-label">
+            {String(streamPosition).padStart(2, "0")} —{" "}
+            {done ? "Complete" : task.status === "in_progress" ? "In progress" : "Ready"}
+          </span>
+        ) : null}
         <Link href={`/tasks/${task.id}`}>{task.title}</Link>
         {meta.length > 0 ? <span className="fz-task-meta">{meta.join(", ")}</span> : null}
         {task.recurrence?.adjustSuggested ? (

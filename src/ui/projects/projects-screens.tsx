@@ -91,11 +91,12 @@ export function ProjectsScreen() {
       ) : null}
 
       {list.length > 0 ? (
-        <ul className="fz-list" data-testid="project-list">
+        <ul className="fz-list fz-overview-list" data-testid="project-list">
           {list.map((project) => (
             <li key={project.id}>
               <Link href={`/projects/${project.id}`} className="fz-link-row">
                 <span style={{ fontWeight: 600 }}>{project.name}</span>
+                <span className="fz-task-meta">Open tasks and notes</span>
               </Link>
             </li>
           ))}

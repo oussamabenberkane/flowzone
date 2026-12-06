@@ -5,7 +5,7 @@
  *
  * - Refuses to run unless the environment is development or test (APP_ENV), and refuses
  *   on Vercel. Point DATABASE_URL at your development branch, never production.
- * - Uses the first two emails in ALLOWED_EMAILS. Creates their sign-in records if they do
+ * - Uses every email in ALLOWED_EMAILS. Creates their sign-in records if they do
  *   not exist yet (a later Google sign-in links to the same record).
  * - Replaces their core data (tasks, projects, notes, plans, settings) with the sample set.
  *   Other people's data is never touched.
@@ -44,7 +44,7 @@ async function main(): Promise<void> {
   const { patchFor } = await import("@/services/db-types");
   const { addDays } = await import("@/shared/calendar");
 
-  const emails = [...env.allowedEmails].slice(0, 2);
+  const emails = [...env.allowedEmails];
   if (emails.length === 0) throw new Error("ALLOWED_EMAILS lists no accounts to seed.");
 
   for (const email of emails) {

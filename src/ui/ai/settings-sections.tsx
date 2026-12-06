@@ -5,14 +5,19 @@
  * and quiet hours, the chat history, the profile and your data. Each switch takes effect at once
  * and says in one short sentence what it turns on.
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { ConsentSwitch } from "@/shared/consent";
 import { messageFor } from "@/ui/api/client";
 import { getSettings, updateSettings } from "@/ui/api/resources";
 import { invalidate, setQueryData, useQuery } from "@/ui/data/query";
 import { Button, LoadingLine, Notice, SelectField, TextField, ToggleField } from "@/ui/primitives";
 import { useToast } from "@/ui/toast";
-import { updateConsent } from "./ai-api";
+import {
+  disconnectChatGPT,
+  getChatGPTConnection,
+  type ChatGPTConnectionView,
+  updateConsent,
+} from "./ai-api";
 import { SWITCH_COPY, SWITCH_ORDER } from "./ai-copy";
 import { ClearChatControl } from "./assistant";
 import { DataSection } from "./data-section";
@@ -23,12 +28,117 @@ import styles from "./ai.module.css";
 export function SettingsSections() {
   return (
     <>
+      <ChatGPTConnectionSection />
       <AiChoicesSection />
       <ProfileSection />
       <TimeAndQuietSection />
       <ChatHistorySection />
       <YourDataSection />
     </>
+  );
+}
+
+/* ----- ChatGPT plan connection ----- */
+
+function ChatGPTConnectionSection() {
+  const connection = useQuery("ai:chatgpt-connection", getChatGPTConnection);
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const result = params.get("chatgpt");
+    if (!result) return;
+    const copy: Record<string, string> = {
+      connected: "ChatGPT is connected. FlowZone can now use your plan for AI requests.",
+      cancelled: "ChatGPT access wasn’t enabled. You can connect whenever you’re ready.",
+      error: "FlowZone couldn’t finish connecting to ChatGPT. Try again.",
+    };
+    setMessage(copy[result] ?? null);
+    params.delete("chatgpt");
+    const query = params.toString();
+    window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
+  }, []);
+
+  async function disconnect() {
+    setBusy(true);
+    setMessage(null);
+    try {
+      await disconnectChatGPT();
+      setQueryData<ChatGPTConnectionView>("ai:chatgpt-connection", () => ({
+        supported: true,
+        connected: false,
+      }));
+      await invalidate("ai:status");
+      toast.show("ChatGPT disconnected from FlowZone.");
+    } catch (error) {
+      setMessage(messageFor(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className={styles.chatgptSection} aria-labelledby="chatgpt-title">
+      <div className={styles.chatgptCopy}>
+        <h2 id="chatgpt-title">Use your ChatGPT plan</h2>
+        <p>
+          Connect ChatGPT to use your plan&apos;s available usage for FlowZone&apos;s AI features.
+          Requests use your shared plan allowance and are subject to its limits. FlowZone won&apos;t
+          see your ChatGPT chats.
+        </p>
+      </div>
+
+      {message ? <Notice role="status">{message}</Notice> : null}
+      {connection.status === "loading" && !connection.data ? (
+        <LoadingLine label="Checking your ChatGPT connection…" />
+      ) : connection.data && !connection.data.supported ? (
+        <p className={styles.chatgptFinePrint}>
+          ChatGPT plan connections are available when FlowZone runs on this computer.
+        </p>
+      ) : connection.data?.connected ? (
+        <div className={styles.chatgptConnected}>
+          <p>
+            <strong>Connected</strong> as {connection.data.email}
+          </p>
+          <div className={styles.chatgptActions}>
+            <a href="https://chatgpt.com/settings/usage" target="_blank" rel="noreferrer">
+              Manage ChatGPT usage
+            </a>
+            <Button variant="quiet" small disabled={busy} onClick={() => void disconnect()}>
+              {busy ? "Disconnecting…" : "Disconnect FlowZone"}
+            </Button>
+            <Button variant="line" small disabled={busy} onClick={() => window.location.assign("/api/ai/chatgpt/connect")}>
+              Reconnect
+            </Button>
+          </div>
+          <p className={styles.chatgptFinePrint}>
+            Disconnecting removes FlowZone&apos;s saved connection. Revoke its usage permission in
+            ChatGPT settings if you want to remove access there too.
+          </p>
+        </div>
+      ) : (
+        <>
+        {connection.status === "error" ? <Notice role="alert">{messageFor(connection.error)}</Notice> : null}
+        <div className={styles.chatgptActions}>
+          <Button
+            disabled={busy}
+            data-oai-siwc-button
+            onClick={() => {
+              setBusy(true);
+              window.location.assign("/api/ai/chatgpt/connect");
+            }}
+          >
+            {busy ? "Opening ChatGPT…" : "Continue with ChatGPT"}
+          </Button>
+          <p className={styles.chatgptFinePrint}>
+            You&apos;ll review and approve plan access on ChatGPT. No API key needed.
+          </p>
+        </div>
+        </>
+      )}
+    </section>
   );
 }
 

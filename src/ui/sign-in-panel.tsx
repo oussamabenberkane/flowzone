@@ -6,7 +6,7 @@ import { NOT_ALLOWED_ERROR_CODES, SIGN_IN_PATH } from "@/shared/auth";
 import { authClient } from "./auth-client";
 import { Button, Notice } from "./primitives";
 
-/** Sign-in with Google. The behaviour is Foundation's; this is the River look of it. */
+/** Google sign-in is available; ChatGPT stays visible as a keyboard-discoverable future option. */
 export function SignInPanel() {
   const errorCode = useSearchParams().get("error");
   const [pending, setPending] = useState(false);
@@ -44,8 +44,29 @@ export function SignInPanel() {
           We couldn&apos;t sign you in just now. Please try again in a moment.
         </Notice>
       ) : null}
-      <Button onClick={() => void signIn()} disabled={pending} data-testid="sign-in-google">
-        {pending ? "Opening Google…" : "Continue with Google"}
+      <Button
+        className="fz-provider-button"
+        onClick={() => void signIn()}
+        disabled={pending}
+        data-testid="sign-in-google"
+      >
+        <span className="fz-provider-mark fz-provider-mark--google" aria-hidden="true" />
+        <span className="fz-provider-label">
+          {pending ? "Opening Google…" : "Continue with Google"}
+        </span>
+      </Button>
+      <Button
+        variant="line"
+        className="fz-provider-button fz-provider-button--pending"
+        aria-disabled="true"
+        aria-label="Continue with ChatGPT. Coming soon."
+        data-testid="sign-in-chatgpt"
+      >
+        <span className="fz-provider-mark fz-provider-mark--chatgpt" aria-hidden="true" />
+        <span className="fz-provider-label">Continue with ChatGPT</span>
+        <span className="fz-coming-soon" aria-hidden="true">
+          Coming soon
+        </span>
       </Button>
     </div>
   );

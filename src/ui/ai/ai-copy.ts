@@ -19,7 +19,7 @@ export const OFFLINE_CHAT =
 /** Recommended first-run warning, verbatim from docs/contracts/ai.md, section 13.4. */
 export const WARNING_HEADING = "Before you use AI";
 export const WARNING_TEXT =
-  "When you ask FlowZone's assistant something, the text you send, and the parts of your tasks and (if you allow it) notes that it needs, are sent to the AI provider that FlowZone's host has set up. The free provider may use what is sent to improve its models. You can turn AI off or limit what it can see at any time in Settings. Without AI, FlowZone works as a normal to-do app.";
+  "When you ask FlowZone's assistant something, your message and only the task or note details it needs are sent to the provider you use. If you connect ChatGPT, requests use the plan access you approve and count toward its usage limits. Check your provider's data settings. You can turn AI off or limit what it can see in Settings.";
 
 export const SWITCH_COPY: Record<ConsentSwitch, { label: string; hint: string }> = {
   ai_features: {

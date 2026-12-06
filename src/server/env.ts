@@ -57,7 +57,7 @@ const schema = z.object({
   // AI provider (see docs/contracts/ai.md). "none" turns the AI off for the whole app.
   AI_PROVIDER: z.preprocess(
     blankToUndefined,
-    z.enum(["none", "groq", "mistral", "openrouter", "standin"]).default("none"),
+    z.enum(["none", "groq", "mistral", "chatgpt", "openrouter", "standin"]).default("none"),
   ),
   AI_API_KEY: optionalString,
   AI_MODEL: optionalString,
@@ -221,6 +221,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   }
 
   const realProvider =
+    parsed.AI_PROVIDER === "chatgpt" ||
     parsed.AI_PROVIDER === "groq" ||
     parsed.AI_PROVIDER === "mistral" ||
     parsed.AI_PROVIDER === "openrouter";

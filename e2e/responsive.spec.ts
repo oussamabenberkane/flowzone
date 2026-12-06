@@ -2,7 +2,7 @@
  * Responsive layout on phone-sized (390 x 844) and desktop (1280 x 860) viewports. Runs in both
  * projects; the navigation check depends on which viewport the project uses.
  */
-import { markFirstRunDone, openApp } from "./support/app";
+import { goTo, markFirstRunDone, openApp } from "./support/app";
 import { createProject, createTask, todayIso } from "./support/api";
 import { expect, test } from "./support/fixtures";
 
@@ -27,7 +27,8 @@ test.describe("responsive layout", () => {
     });
     await openApp(alice, "/today");
     for (const path of SCREENS) {
-      await alice.page.goto(path);
+      const section = path.slice(1) as "today" | "inbox" | "projects" | "notes" | "settings";
+      await goTo(alice.page, section);
       await expect(alice.page.getByTestId("nav-today")).toBeVisible();
       expect(await hasHorizontalScroll(alice.page), `horizontal scroll on ${path}`).toBe(false);
     }
@@ -71,5 +72,41 @@ test.describe("responsive layout", () => {
       expect(box!.x, "the navigation should be a side rail on desktop").toBeLessThan(300);
       expect(box!.y).toBeLessThan((viewport!.height ?? 0) * 0.5);
     }
+  });
+
+  test("client navigation keeps the shell responsive at the largest text size", async ({
+    alice,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== "desktop",
+      "checks a desktop viewport and then a phone viewport",
+    );
+    await openApp(alice, "/today");
+    await alice.page.setViewportSize({ width: 1024, height: 860 });
+    await goTo(alice.page, "settings");
+    await alice.page
+      .getByTestId("accessibility-controls")
+      .getByText("Largest", { exact: true })
+      .click();
+
+    for (const section of ["today", "inbox", "projects", "notes", "settings"] as const) {
+      await goTo(alice.page, section);
+      const shell = await alice.page.locator(".fz-shell").evaluate((element) => ({
+        display: getComputedStyle(element).display,
+        columns: getComputedStyle(element).gridTemplateColumns,
+      }));
+      expect(shell.display, `desktop shell display after /${section}`).toBe("grid");
+      expect(shell.columns, `desktop rail after /${section}`).toMatch(/^300px /);
+      expect(await hasHorizontalScroll(alice.page), `horizontal scroll on /${section}`).toBe(false);
+    }
+
+    await alice.page.setViewportSize({ width: 390, height: 844 });
+    await goTo(alice.page, "today");
+    const nav = await alice.page.getByTestId("nav-today").boundingBox();
+    expect(nav).not.toBeNull();
+    expect(nav!.y).toBeGreaterThan(844 * 0.8);
+    expect(
+      await alice.page.locator(".fz-shell").evaluate((el) => getComputedStyle(el).display),
+    ).toBe("block");
   });
 });

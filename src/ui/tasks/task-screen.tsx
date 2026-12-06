@@ -361,9 +361,6 @@ function TaskEditor({ task, projects }: { task: TaskDetailView; projects: Projec
         ) : null}
       </section>
 
-      {!isSubtask ? <StepsSection task={task} /> : null}
-      <NotesSection taskId={task.id} />
-
       {problem ? <Notice role="alert">{problem}</Notice> : null}
 
       <div className="fz-row" style={{ justifyContent: "space-between" }}>
@@ -376,6 +373,9 @@ function TaskEditor({ task, projects }: { task: TaskDetailView; projects: Projec
           </span>
         ) : null}
       </div>
+
+      {!isSubtask ? <StepsSection task={task} /> : null}
+      <NotesSection taskId={task.id} />
 
       {!completed ? (
         <details className="fz-card" data-testid="task-options">

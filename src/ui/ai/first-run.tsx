@@ -77,11 +77,15 @@ export function FirstRunChoices() {
         // Escape or the close button counts as skipping. Nothing is saved unless the person chose it.
         if (!finishedRef.current) void finish(false);
       }}
-      title="AI, and your choices"
+      title="Welcome to FlowZone"
       testId="first-run-sheet"
     >
       <div className={styles.stack}>
         <p>{FIRST_RUN_INTRO}</p>
+        <p className="fz-muted">
+          Capture a task whenever it comes to mind. It lands in your Inbox; choose a few for Today
+          when you are ready.
+        </p>
 
         <section className={styles.group} aria-labelledby="first-run-warning">
           <h3 id="first-run-warning">{WARNING_HEADING}</h3>

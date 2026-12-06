@@ -10,7 +10,7 @@ Written for: a developer who will self-host FlowZone with their own Google, data
 | -------------------------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------- |
 | Node.js 20.19 or later (the project was tested on 24) and npm              | build and run the app                                                       | free                                          |
 | Git                                                                        | get the code                                                                | free                                          |
-| A Google account and a Google Cloud project                                | Google sign-in (the only way to sign in)                                    | free                                          |
+| A Google account and a Google Cloud project                                | Google sign-in                                                             | free                                          |
 | A Postgres database: Neon (free plan, through Vercel) or your own Postgres | stores the data                                                             | free tier                                     |
 | A Vercel account (Hobby)                                                   | hosts the app (optional: any Node host that runs `next start` works)        | free                                          |
 | A GitHub repository                                                        | runs the nudge scheduler (optional)                                         | free                                          |
@@ -49,6 +49,7 @@ Fill in the values as you complete sections 4 to 7. The variables are:
 | `APP_ENV`                                                         | local production builds only       | `development`, see section 8                                                                                                       |
 | `ENABLE_TEST_LOGIN`                                               | never in production                | `true` only on your machine, for the tests (section 9)                                                                             |
 | `AI_PROVIDER`, `AI_API_KEY`, `AI_MODEL`, `AI_DAILY_REQUEST_LIMIT` | optional                           | section 6. Default `none` (no AI)                                                                                                  |
+| ChatGPT sign-in credentials | unavailable | OpenAI currently limits website Sign in with ChatGPT to approved partners; see below |
 | `NUDGE_TICK_SECRET`                                               | optional (needed for nudges)       | section 7                                                                                                                          |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`          | optional (needed for push)         | section 7                                                                                                                          |
 | `NUDGE_TEST_CLOCK`                                                | never in production                | `true` only for the tests (section 9)                                                                                              |
@@ -68,6 +69,12 @@ Sign-in is Google only. Sign-up is closed: only the addresses in `ALLOWED_EMAILS
 5. **Audience → Publish app** ("In production"). This avoids the 7-day limit of "Testing" mode. Alternatively keep Testing and add your allowed addresses as test users.
 
 Google sign-in does not work on preview deployment addresses, because Google cannot be given their random addresses in advance. Use production for it.
+
+### ChatGPT sign-in (coming soon)
+
+FlowZone currently offers Google sign-in only. The ChatGPT option is disabled until OpenAI grants FlowZone access and approves a registered OAuth client. Website integration uses OAuth 2.0 Authorization Code with PKCE and OpenID Connect; it is not a Better Auth provider configuration that can be enabled by adding ordinary API credentials. See the [OpenAI client registration guide](https://developers.openai.com/siwc/request-client-id) and [website integration guide](https://developers.openai.com/siwc/website). After approval, configure the exact production callback URL in the OpenAI OAuth app and implement token verification and account linking before enabling the button.
+
+ChatGPT identity sign-in does not itself provide plan-backed AI. That is a separate optional permission available only to approved participating apps. ChatGPT plan use does not expose chats or an API key; OpenAI API usage remains separately billed. See [Using your ChatGPT plan in other apps](https://help.openai.com/en/articles/20001542-using-your-chatgpt-plan-in-other-apps-and-sites).
 
 ## 5. Database
 

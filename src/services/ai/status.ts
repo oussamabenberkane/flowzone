@@ -1,5 +1,5 @@
 import "server-only";
-import { getProvider, activeModelName } from "@/server/ai/provider";
+import { getProvider, modelForProvider } from "@/server/ai/provider";
 import { env } from "@/server/env";
 import type { AiAccessView, AiUnavailableReason } from "@/shared/ai";
 import type { ServiceContext } from "../context";
@@ -22,7 +22,7 @@ export interface AiStatusView {
 export async function aiStatus(ctx: ServiceContext): Promise<AiStatusView> {
   const switches = await aiAccess(ctx);
   const usage = await todayUsage(ctx);
-  const provider = getProvider();
+  const provider = await getProvider(ctx.user.userId);
   let reason: AiUnavailableReason | null = null;
   if (!switches.features) reason = "not_opted_in";
   else if (!provider) reason = "provider_down";
@@ -31,8 +31,8 @@ export async function aiStatus(ctx: ServiceContext): Promise<AiStatusView> {
     switches,
     available: reason === null,
     reason,
-    provider: env.aiProvider,
-    model: activeModelName(),
+    provider: provider?.name === "ChatGPT" ? "ChatGPT" : env.aiProvider,
+    model: modelForProvider(provider),
     usage,
   };
 }

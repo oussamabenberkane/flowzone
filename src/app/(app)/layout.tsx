@@ -1,11 +1,14 @@
 import { Suspense, type ReactNode } from "react";
-import { requirePageUser } from "@/server/auth/current-user";
+import { redirect } from "next/navigation";
+import { getPageSession } from "@/server/auth/current-user";
+import { SIGN_IN_PATH } from "@/shared/auth";
 import { AppShell } from "@/ui/shell/app-shell";
 import { LoadingLine } from "@/ui/primitives";
+import { CachedTodayFallback } from "@/ui/offline/cached-today-fallback";
 
 /**
- * Every signed-in screen. The session is checked here (requirePageUser redirects to sign-in when
- * nobody is signed in) inside a Suspense boundary, as Cache Components requires for request data.
+ * Every signed-in screen. The session is checked inside Suspense, as Cache Components requires
+ * for request data. If storage is unavailable, the layout offers a device-cached Today view.
  */
 export default function AppLayout({ children }: { children: ReactNode }) {
   return (
@@ -22,6 +25,9 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 }
 
 async function Gate({ children }: { children: ReactNode }) {
-  await requirePageUser();
+  const session = await getPageSession();
+  if (session.status === "unavailable") return <CachedTodayFallback />;
+  if (session.status === "signed-out") redirect(SIGN_IN_PATH);
+  if (session.status === "not-allowed") redirect(`${SIGN_IN_PATH}?error=not_allowed`);
   return <AppShell>{children}</AppShell>;
 }

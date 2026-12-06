@@ -7,9 +7,9 @@
     "node": ">=20.19"
   },
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --hostname 127.0.0.1",
     "build": "next build",
-    "start": "next start",
+    "start": "next start --hostname 127.0.0.1",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "format": "prettier --write .",
@@ -27,6 +27,8 @@
     "@vercel/functions": "^3.4.0",
     "better-auth": "^1.7.0",
     "drizzle-orm": "^0.45.0",
+    "jose": "^5.10.0",
+    "motion": "15.0.1",
     "next": "16.4.6",
     "pg": "^8.16.0",
     "react": "19.3.0",

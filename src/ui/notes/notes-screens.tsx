@@ -93,12 +93,20 @@ export function NotesScreen() {
         {query.status === "loading" && !query.data ? <LoadingLine /> : null}
         {query.status === "error" ? <Notice role="alert">{messageFor(query.error)}</Notice> : null}
         {query.status === "ready" && entries.length === 0 ? (
-          <EmptyState title="Nothing written yet.">
-            Whatever is on your mind can go here.
+          <EmptyState
+            title={
+              filter === "all"
+                ? "Nothing written yet."
+                : `No ${filter === "note" ? "notes" : "journal entries"} here yet.`
+            }
+          >
+            {filter === "all"
+              ? "Jot down a thought or write a line about your day."
+              : "Try All to see everything you have written."}
           </EmptyState>
         ) : null}
         {entries.length > 0 ? (
-          <ul className="fz-list" data-testid="notes-list">
+          <ul className="fz-list fz-overview-list" data-testid="notes-list">
             {entries.map((entry) => (
               <li key={entry.id}>
                 <Link href={`/notes/${entry.id}`} className="fz-link-row">

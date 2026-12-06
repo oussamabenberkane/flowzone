@@ -38,6 +38,27 @@ test.describe("quick capture and the Inbox", () => {
     expect(inbox.tasks.map((task) => task.title)).toContain("Buy oat milk");
   });
 
+  test("a simple capture keeps optional fields tucked away until requested", async ({ alice }) => {
+    await openApp(alice, "/today");
+    await alice.page.getByTestId("quick-add-button").click();
+    await alice.page.getByTestId("quick-add-input").fill("Buy oat milk");
+
+    const details = alice.page.getByTestId("quick-add-details-toggle");
+    await expect(details).toHaveAttribute("aria-expanded", "false");
+    await expect(alice.page.getByTestId("quick-add-title")).toBeHidden();
+    await expect(alice.page.getByTestId("quick-add-form")).toContainText("Goes to your Inbox.");
+
+    await details.click();
+    await expect(details).toHaveAttribute("aria-expanded", "true");
+    await expect(alice.page.getByTestId("quick-add-title")).toBeVisible();
+    await alice.page.getByTestId("quick-add-title").fill("Buy oat milk and tea");
+    await alice.page.getByTestId("quick-add-save").click();
+    await expect(alice.page.getByRole("dialog")).toBeHidden();
+
+    const inbox = await ok<{ tasks: TaskView[] }>(alice.api, "GET", "/api/inbox");
+    expect(inbox.tasks.map((task) => task.title)).toContain("Buy oat milk and tea");
+  });
+
   test("plain language sets the date, time, priority and project it names", async ({ alice }) => {
     await openApp(alice, "/today");
     await alice.page.getByTestId("quick-add-button").click();

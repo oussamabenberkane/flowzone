@@ -58,7 +58,7 @@ Access to another person's item is answered as **not found** (404), the same ans
 
 ## 4. Sign-in and the allow-list
 
-Google is the only sign-in. Sessions are database-backed cookies (30 days, sliding). Sign-up is closed: an email must be in `ALLOWED_EMAILS` to get an account or a session. The check runs when an account is created, when a session starts, and on every request, so removing an address locks that person out at once.
+Google is the only available sign-in; ChatGPT is shown as coming soon pending OpenAI partner access. Sessions are database-backed cookies (30 days, sliding). Sign-up is closed: an email must be in `ALLOWED_EMAILS` to get an account or a session. The check runs when an account is created, when a session starts, and on every request, so removing an address locks that person out at once.
 
 Test users (`@test.flowzone.invalid`) can sign in only through the test-only login, which is switched on only by `ENABLE_TEST_LOGIN` outside production. It has three independent guards: startup refuses the combination, the endpoint is registered only when allowed, and each request re-checks the environment.
 

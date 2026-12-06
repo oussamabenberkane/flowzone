@@ -31,7 +31,7 @@ export async function loadToday(): Promise<TodayData> {
     void saveTodaySnapshot(today, freshLook);
     return { today, freshLook, savedAt: null };
   } catch (error) {
-    if (isNetworkError(error)) {
+    if (isNetworkError(error) || isTemporaryServerError(error)) {
       const snapshot = await loadTodaySnapshot();
       if (snapshot) {
         return { today: snapshot.today, freshLook: snapshot.freshLook, savedAt: snapshot.savedAt };
@@ -39,4 +39,15 @@ export async function loadToday(): Promise<TodayData> {
     }
     throw error;
   }
+}
+
+/** A server or database outage is temporary too; prefer the saved, read-only Today copy. */
+function isTemporaryServerError(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "status" in error &&
+    typeof error.status === "number" &&
+    error.status >= 500
+  );
 }

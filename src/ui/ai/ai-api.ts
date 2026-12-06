@@ -12,6 +12,16 @@ import { ApiRequestError, OFFLINE_MESSAGE, api } from "@/ui/api/client";
 
 const BASE = "/api/ai";
 
+export interface ChatGPTConnectionView {
+  supported: boolean;
+  connected: boolean;
+  email?: string;
+}
+
+export const getChatGPTConnection = () =>
+  api.get<ChatGPTConnectionView>("/api/ai/chatgpt/connection");
+export const disconnectChatGPT = () => api.delete<void>("/api/ai/chatgpt/connection");
+
 export interface AiStatusView {
   switches: AiAccessView;
   available: boolean;

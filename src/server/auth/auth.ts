@@ -14,7 +14,7 @@ import { testLogin } from "./test-login";
 
 /**
  * Better Auth, configured for FlowZone:
- *   - Google is the only way to sign in (no passwords, no email links).
+ *   - Google is the only available way to sign in (no passwords, no email links).
  *   - Sign-up is CLOSED: only emails in ALLOWED_EMAILS can ever get an account or a session.
  *   - Sessions are secure, HTTP-only cookies stored in the database (30 days, sliding).
  *

@@ -46,6 +46,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 }
 
 function ShellFrame({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
   useFirstRunSetup();
   useCaptureOwnerAndSync();
 
@@ -63,7 +64,11 @@ function ShellFrame({ children }: { children: ReactNode }) {
         <div style={{ minWidth: 0 }}>
           <Topbar />
           <SyncLine />
-          <main id="main" className="fz-main" tabIndex={-1}>
+          <main
+            id="main"
+            className={`fz-main${pathname === "/today" ? " fz-main--today" : ""}${["/inbox", "/projects", "/notes"].includes(pathname) ? " fz-main--overview" : ""}${pathname === "/settings" ? " fz-main--settings" : ""}`}
+            tabIndex={-1}
+          >
             {children}
           </main>
         </div>

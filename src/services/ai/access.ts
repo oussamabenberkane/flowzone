@@ -63,7 +63,7 @@ async function reserveRequest(ctx: ServiceContext): Promise<boolean> {
 export async function gateAiRequest(ctx: ServiceContext): Promise<AiGate> {
   const access = await aiAccess(ctx);
   if (!access.features) return { ok: false, reason: "not_opted_in" };
-  const provider = getProvider();
+  const provider = await getProvider(ctx.user.userId);
   if (!provider) return { ok: false, reason: "provider_down" };
   if (!(await reserveRequest(ctx))) return { ok: false, reason: "daily_limit" };
   return { ok: true, permit: { provider, access } };

@@ -110,6 +110,7 @@ function QuickAddForm({
   const [text, setText] = useState(initialText);
   const [parsed, setParsed] = useState<QuickAddView | null>(null);
   const [overrides, setOverrides] = useState<Overrides>({});
+  const [showDetails, setShowDetails] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   // One id per capture. Retries reuse it, so a repeated tap cannot create a second task.
@@ -118,12 +119,22 @@ function QuickAddForm({
   // Ask the parser, a moment after the person stops typing. Only when a connection exists.
   useEffect(() => {
     if (!text.trim() || !online) return;
+    let current = true;
     const timer = window.setTimeout(() => {
       parseQuickAdd({ text: text.trim() })
-        .then(setParsed)
-        .catch(() => setParsed(null));
+        .then((result) => {
+          if (!current) return;
+          setParsed(result);
+          if (result.understood.some((item) => item.field !== "title")) setShowDetails(true);
+        })
+        .catch(() => {
+          if (current) setParsed(null);
+        });
     }, 300);
-    return () => window.clearTimeout(timer);
+    return () => {
+      current = false;
+      window.clearTimeout(timer);
+    };
   }, [text, online]);
 
   const hasText = text.trim().length > 0;
@@ -214,7 +225,9 @@ function QuickAddForm({
         value={text}
         onChange={(event) => {
           setText(event.target.value);
+          setParsed(null);
           setOverrides({});
+          setShowDetails(false);
         }}
         autoFocus
         autoComplete="off"
@@ -266,6 +279,7 @@ function QuickAddForm({
                 priority: parsedByAi.priority ?? "normal",
                 project,
               });
+              setShowDetails(true);
             }}
           />
         ) : undefined}
@@ -273,63 +287,77 @@ function QuickAddForm({
 
       {hasText ? (
         <>
-          <div className="fz-two">
-            <TextField
-              label="Title"
-              value={title}
-              maxLength={500}
-              onChange={(event) => setOverrides((o) => ({ ...o, title: event.target.value }))}
-              data-testid="quick-add-title"
-            />
-            <SelectField
-              label="Project"
-              value={projectChoice}
-              onChange={(event) => setOverrides((o) => ({ ...o, project: event.target.value }))}
-              data-testid="quick-add-project"
-            >
-              <option value="">No project (Inbox)</option>
-              {projectList.map((project) => (
-                <option key={project.id} value={project.id}>
-                  {project.name}
-                </option>
-              ))}
-              {creatingProject ? (
-                <option value={projectChoice}>New project: {projectName}</option>
-              ) : null}
-            </SelectField>
-            <TextField
-              label="Date"
-              type="date"
-              value={dueDate}
-              onChange={(event) => setOverrides((o) => ({ ...o, dueDate: event.target.value }))}
-              data-testid="quick-add-date"
-            />
-            <TextField
-              label="Time"
-              type="time"
-              value={dueTime}
-              disabled={!dueDate}
-              hint={dueDate ? undefined : "Choose a date to set a time."}
-              onChange={(event) => setOverrides((o) => ({ ...o, dueTime: event.target.value }))}
-              data-testid="quick-add-time"
+          <Button
+            variant="quiet"
+            small
+            aria-expanded={showDetails}
+            aria-controls="quick-add-details"
+            onClick={() => setShowDetails((value) => !value)}
+            data-testid="quick-add-details-toggle"
+          >
+            {showDetails ? "Hide details" : "Review or add details"}
+          </Button>
+          <div id="quick-add-details" className="fz-stack" hidden={!showDetails}>
+            <p className="fz-muted" style={{ fontSize: "var(--text-sm)" }}>
+              You can change what was understood before adding this task.
+            </p>
+            <div className="fz-two">
+              <TextField
+                label="Title"
+                value={title}
+                maxLength={500}
+                onChange={(event) => setOverrides((o) => ({ ...o, title: event.target.value }))}
+                data-testid="quick-add-title"
+              />
+              <SelectField
+                label="Project"
+                value={projectChoice}
+                onChange={(event) => setOverrides((o) => ({ ...o, project: event.target.value }))}
+                data-testid="quick-add-project"
+              >
+                <option value="">No project (Inbox)</option>
+                {projectList.map((project) => (
+                  <option key={project.id} value={project.id}>
+                    {project.name}
+                  </option>
+                ))}
+                {creatingProject ? (
+                  <option value={projectChoice}>New project: {projectName}</option>
+                ) : null}
+              </SelectField>
+              <TextField
+                label="Date"
+                type="date"
+                value={dueDate}
+                onChange={(event) => setOverrides((o) => ({ ...o, dueDate: event.target.value }))}
+                data-testid="quick-add-date"
+              />
+              <TextField
+                label="Time"
+                type="time"
+                value={dueTime}
+                disabled={!dueDate}
+                hint={dueDate ? undefined : "Choose a date to set a time."}
+                onChange={(event) => setOverrides((o) => ({ ...o, dueTime: event.target.value }))}
+                data-testid="quick-add-time"
+              />
+            </div>
+
+            <ChoiceGroup<TaskPriority>
+              legend="Priority"
+              name="quick-add-priority"
+              value={priority}
+              testId="quick-add-priority"
+              options={[
+                { value: "low", label: "Low" },
+                { value: "normal", label: "Normal" },
+                { value: "high", label: "High" },
+              ]}
+              onChange={(value) => setOverrides((o) => ({ ...o, priority: value }))}
             />
           </div>
-
-          <ChoiceGroup<TaskPriority>
-            legend="Priority"
-            name="quick-add-priority"
-            value={priority}
-            testId="quick-add-priority"
-            options={[
-              { value: "low", label: "Low" },
-              { value: "normal", label: "Normal" },
-              { value: "high", label: "High" },
-            ]}
-            onChange={(value) => setOverrides((o) => ({ ...o, priority: value }))}
-          />
-
           <p className="fz-muted" style={{ fontSize: "var(--text-sm)" }}>
-            {projectName ? `It will be in ${projectName}.` : "It will be in your Inbox."}
+            {projectName ? `Goes to ${projectName}.` : "Goes to your Inbox."}
           </p>
         </>
       ) : null}

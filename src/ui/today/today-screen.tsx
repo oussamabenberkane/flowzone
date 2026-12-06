@@ -8,7 +8,8 @@
  * device, read-only, and says so.
  */
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { animate } from "motion/mini";
 import { TODAY_PLAN_MAX_ITEMS } from "@/shared/tuning";
 import type { DayPlanView, TaskView } from "@/shared/views";
 import { messageFor } from "@/ui/api/client";
@@ -20,6 +21,7 @@ import { ExtensionSlot } from "@/ui/extensions/slots";
 import { IconClose, IconDown, IconFocus, IconUp } from "@/ui/icons";
 import { Button, EmptyState, IconButton, LoadingLine, Notice, ScreenTitle } from "@/ui/primitives";
 import { TaskRow } from "@/ui/tasks/task-row";
+import { lessMotion } from "@/ui/tasks/task-actions";
 import { useToast } from "@/ui/toast";
 import { Eddy } from "./eddy";
 import { markPlanPromptDone, planPromptDoneFor } from "./device-prefs";
@@ -31,6 +33,7 @@ export function TodayScreen() {
   const query = useQuery<TodayData>(TODAY_KEY, loadToday);
   const online = useOnline();
   const [planOpen, setPlanOpen] = useState(false);
+  const [planView, setPlanView] = useState<"list" | "water">("water");
 
   if (!query.data) {
     if (query.status === "error") {
@@ -64,67 +67,95 @@ export function TodayScreen() {
         </Notice>
       ) : null}
 
-      {!readOnly ? (
-        <PlanPrompt date={date} confirmed={today.plan.confirmed} onShow={() => setPlanOpen(true)} />
-      ) : null}
-
-      <section className="fz-section" aria-labelledby="plan-title" data-testid="today-plan">
-        <div
-          className="fz-row"
-          style={{ justifyContent: "space-between", marginBottom: "var(--space-3)" }}
-        >
-          <h2 id="plan-title">For today</h2>
-          {!readOnly && today.plan.tasks.length > 0 ? (
-            <Button variant="quiet" small onClick={() => setPlanOpen(true)}>
-              Change the plan
-            </Button>
+      <div className="fz-today-layout">
+        <div className="fz-today-primary">
+          {!readOnly ? (
+            <PlanPrompt
+              date={date}
+              confirmed={today.plan.confirmed}
+              onShow={() => setPlanOpen(true)}
+            />
           ) : null}
+
+          <section className="fz-section" aria-labelledby="plan-title" data-testid="today-plan">
+            <div className="fz-row fz-plan-heading">
+              <h2 id="plan-title">For today</h2>
+              {!readOnly && today.plan.tasks.length > 0 ? (
+                <Button variant="quiet" small onClick={() => setPlanOpen(true)}>
+                  Change the plan
+                </Button>
+              ) : null}
+            </div>
+
+            <div className="fz-plan-view-row">
+              <div className="fz-view-switch" role="group" aria-label="Plan view">
+                <button
+                  type="button"
+                  aria-pressed={planView === "water"}
+                  onClick={() => setPlanView("water")}
+                >
+                  Water
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={planView === "list"}
+                  onClick={() => setPlanView("list")}
+                >
+                  List
+                </button>
+              </div>
+            </div>
+
+            {today.plan.tasks.length === 0 ? (
+              <EmptyState title="Nothing planned yet.">
+                A short list is enough. Choose a few that feel possible.
+                {!readOnly ? (
+                  <span style={{ display: "block", marginTop: "var(--space-3)" }}>
+                    <Button small onClick={() => setPlanOpen(true)}>
+                      Choose for today
+                    </Button>
+                  </span>
+                ) : null}
+              </EmptyState>
+            ) : planView === "water" ? (
+              <WaterScene plan={today.plan} today={date} readOnly={readOnly} />
+            ) : (
+              <ul className="fz-list" aria-label="Today's plan">
+                {today.plan.tasks.map((task, index) => (
+                  <TaskRow
+                    key={task.id}
+                    task={task}
+                    today={date}
+                    testId="plan-task"
+                    readOnly={readOnly}
+                    actions={
+                      readOnly ? (
+                        <FocusLink task={task} />
+                      ) : (
+                        <PlanControls task={task} index={index} plan={today.plan} today={date} />
+                      )
+                    }
+                  />
+                ))}
+              </ul>
+            )}
+
+            {!readOnly && today.plan.tasks.length >= TODAY_PLAN_MAX_ITEMS ? (
+              <p
+                className="fz-muted"
+                style={{ marginTop: "var(--space-2)", fontSize: "var(--text-sm)" }}
+              >
+                That is the most for one day. Take one off to add another.
+              </p>
+            ) : null}
+          </section>
         </div>
 
-        {today.plan.tasks.length === 0 ? (
-          <EmptyState title="Nothing planned yet.">
-            A short list is enough. Choose a few that feel possible.
-            {!readOnly ? (
-              <span style={{ display: "block", marginTop: "var(--space-3)" }}>
-                <Button small onClick={() => setPlanOpen(true)}>
-                  Choose for today
-                </Button>
-              </span>
-            ) : null}
-          </EmptyState>
-        ) : (
-          <ul className="fz-list" aria-label="Today's plan">
-            {today.plan.tasks.map((task, index) => (
-              <TaskRow
-                key={task.id}
-                task={task}
-                today={date}
-                testId="plan-task"
-                readOnly={readOnly}
-                actions={
-                  readOnly ? (
-                    <FocusLink task={task} />
-                  ) : (
-                    <PlanControls task={task} index={index} plan={today.plan} today={date} />
-                  )
-                }
-              />
-            ))}
-          </ul>
-        )}
-
-        {!readOnly && today.plan.tasks.length >= TODAY_PLAN_MAX_ITEMS ? (
-          <p
-            className="fz-muted"
-            style={{ marginTop: "var(--space-2)", fontSize: "var(--text-sm)" }}
-          >
-            That is the most for one day. Take one off to add another.
-          </p>
-        ) : null}
-      </section>
-
-      <Eddy items={freshLook.items} today={date} />
-      <ReflectionCard today={date} />
+        <aside className="fz-today-support" aria-label="More from today">
+          <Eddy items={freshLook.items} today={date} />
+          <ReflectionCard today={date} />
+        </aside>
+      </div>
 
       {!readOnly ? (
         <PlanSheet
@@ -135,6 +166,83 @@ export function TodayScreen() {
         />
       ) : null}
       <ExtensionSlot name="task-assist" fallback={null} />
+    </div>
+  );
+}
+
+/** The current is a reading guide; task actions remain ordinary keyboard-accessible controls. */
+function WaterScene({
+  plan,
+  today,
+  readOnly,
+}: {
+  plan: DayPlanView;
+  today: string;
+  readOnly: boolean;
+}) {
+  const progressRef = useRef<HTMLParagraphElement>(null);
+  const previousCompleted = useRef<number | null>(null);
+  const completed = plan.tasks.filter((task) => task.status === "completed").length;
+  const progress = completed / plan.tasks.length;
+  useEffect(() => {
+    if (
+      previousCompleted.current !== null &&
+      previousCompleted.current !== completed &&
+      !lessMotion() &&
+      progressRef.current
+    ) {
+      const animation = animate(progressRef.current, { opacity: [0.55, 1] }, { duration: 0.32 });
+      previousCompleted.current = completed;
+      return () => animation.stop();
+    }
+    previousCompleted.current = completed;
+  }, [completed]);
+  const current = "M40 -20 C8 115 72 185 38 300 S10 485 42 590 S70 755 38 820";
+
+  return (
+    <div className="fz-water-scene" role="region" aria-label="Today's plan in water view">
+      <div className="fz-water-heading">
+        <p className="fz-water-description">Follow the stream from first to last.</p>
+        <p className="fz-water-progress" aria-live="polite" ref={progressRef}>
+          {completed} of {plan.tasks.length} complete
+        </p>
+      </div>
+      <svg
+        className="fz-water-current"
+        viewBox="0 0 80 800"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <path className="fz-water-current-bed" d={current} />
+        <path className="fz-water-current-line" d={current} />
+        <path
+          className="fz-water-current-progress"
+          d={current}
+          pathLength={1}
+          strokeDasharray={`${progress} 1`}
+          opacity={progress === 0 ? 0 : 1}
+        />
+      </svg>
+      <ul className="fz-list fz-water-list" aria-label="Today's plan in order">
+        {plan.tasks.map((task, index) => (
+          <TaskRow
+            key={task.id}
+            task={task}
+            today={today}
+            testId="plan-task"
+            streamPosition={index + 1}
+            readOnly={readOnly}
+            actions={
+              readOnly ? (
+                <FocusLink task={task} />
+              ) : (
+                <PlanControls task={task} index={index} plan={plan} today={today} />
+              )
+            }
+          />
+        ))}
+      </ul>
+      <p className="fz-water-end">Take them one at a time.</p>
     </div>
   );
 }
@@ -243,7 +351,7 @@ function PlanControls({
   }
 
   return (
-    <div className="fz-task-actions">
+    <>
       <IconButton label={`Move ${task.title} up`} onClick={() => move(-1)} disabled={index === 0}>
         <IconUp />
       </IconButton>
@@ -261,6 +369,6 @@ function PlanControls({
         <IconClose />
       </IconButton>
       <FocusLink task={task} />
-    </div>
+    </>
   );
 }

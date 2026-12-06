@@ -342,8 +342,13 @@ export function Notice({
 
 export function LoadingLine({ label = "Loading…" }: { label?: string }) {
   return (
-    <p className="fz-muted" role="status" aria-live="polite">
-      {label}
+    <p className="fz-loading" role="status" aria-live="polite">
+      <svg className="fz-loading-ripple" viewBox="0 0 40 28" fill="none" aria-hidden="true">
+        <path d="M3 9c5-4 9-4 14 0s9 4 14 0 5-4 6-3" />
+        <path d="M3 15c5-4 9-4 14 0s9 4 14 0 5-4 6-3" />
+        <path d="M3 21c5-4 9-4 14 0s9 4 14 0 5-4 6-3" />
+      </svg>
+      <span>{label}</span>
     </p>
   );
 }

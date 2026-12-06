@@ -5,6 +5,7 @@
  * so this screen only has to show what is waiting and let the person work through it.
  */
 import { useState } from "react";
+import Link from "next/link";
 import type { TaskPage, TaskView } from "@/shared/views";
 import { api, messageFor } from "@/ui/api/client";
 import { listInbox } from "@/ui/api/resources";
@@ -60,7 +61,7 @@ export function InboxScreen() {
         detail={
           tasks.length === 0 && first.status === "ready"
             ? undefined
-            : "Everything not yet in a project."
+            : "Tasks without a project. Open one to add details, or choose today's tasks in Today."
         }
         actions={
           <Button variant="line" small onClick={() => quickAdd.open()}>
@@ -69,33 +70,50 @@ export function InboxScreen() {
         }
       />
 
-      {first.status === "loading" && !first.data ? (
-        <LoadingLine label="Opening your Inbox…" />
-      ) : null}
-      {first.status === "error" ? <Notice role="alert">{messageFor(first.error)}</Notice> : null}
+      <div className="fz-inbox-layout">
+        <div className="fz-inbox-current">
+          {first.status === "loading" && !first.data ? (
+            <LoadingLine label="Opening your Inbox…" />
+          ) : null}
+          {first.status === "error" ? (
+            <Notice role="alert">{messageFor(first.error)}</Notice>
+          ) : null}
 
-      {first.status === "ready" && tasks.length === 0 ? (
-        <EmptyState title="Nothing in your Inbox.">
-          New tasks land here unless you give them a project. Capture one whenever it comes to mind.
-        </EmptyState>
-      ) : null}
+          {first.status === "ready" && tasks.length === 0 ? (
+            <EmptyState title="Nothing in your Inbox.">
+              New tasks land here unless you give them a project. Capture one whenever it comes to
+              mind.
+            </EmptyState>
+          ) : null}
 
-      {tasks.length > 0 ? (
-        <ul className="fz-list" data-testid="inbox-list">
-          {tasks.map((task) => (
-            <TaskRow key={task.id} task={task} today={today} testId="inbox-task" />
-          ))}
-        </ul>
-      ) : null}
+          {tasks.length > 0 ? (
+            <ul className="fz-list" data-testid="inbox-list">
+              {tasks.map((task) => (
+                <TaskRow key={task.id} task={task} today={today} testId="inbox-task" />
+              ))}
+            </ul>
+          ) : null}
 
-      {hasMore ? (
-        <div style={{ marginTop: "var(--space-4)" }}>
-          <Button variant="line" onClick={() => void loadMore()} disabled={loadingMore}>
-            {loadingMore ? "Loading…" : "Show more"}
-          </Button>
+          {hasMore ? (
+            <div style={{ marginTop: "var(--space-4)" }}>
+              <Button variant="line" onClick={() => void loadMore()} disabled={loadingMore}>
+                {loadingMore ? "Loading…" : "Show more"}
+              </Button>
+            </div>
+          ) : null}
+          {problem ? <Notice role="alert">{problem}</Notice> : null}
         </div>
-      ) : null}
-      {problem ? <Notice role="alert">{problem}</Notice> : null}
+        <aside className="fz-inbox-guide" aria-label="Other places for tasks">
+          <h2>What next?</h2>
+          <p>Captured tasks can stay here until you are ready.</p>
+          <Link href="/today" className="fz-link-row">
+            Choose tasks for Today
+          </Link>
+          <Link href="/projects" className="fz-link-row">
+            Group tasks in Projects
+          </Link>
+        </aside>
+      </div>
     </>
   );
 }

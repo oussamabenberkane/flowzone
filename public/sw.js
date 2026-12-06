@@ -2,7 +2,7 @@
  * FlowZone service worker: the core only.
  *
  *   - App pages: network first, with the last good copy as the offline fallback.
- *   - Built assets (/_next/static, icons): cache first. Their names change with every build.
+ *   - Built assets (/_next/static, icons): network first, with a cached offline fallback.
  *   - /api/*: never touched here. Data is read and written by the app, which keeps its own
  *     offline copy (the capture queue and the Today snapshot, in IndexedDB).
  *   - Push and notification behaviour: NOT in this file. Modules listed in
@@ -13,7 +13,7 @@
  * service workers, including Chrome on iPhone.
  */
 
-const VERSION = "v1";
+const VERSION = "v2";
 const STATIC_CACHE = `flowzone-static-${VERSION}`;
 const PAGE_CACHE = `flowzone-pages-${VERSION}`;
 const OWN_CACHES = [STATIC_CACHE, PAGE_CACHE];
@@ -91,7 +91,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/")) {
-    event.respondWith(cacheFirst(request));
+    event.respondWith(networkFirstAsset(request));
   }
 });
 
@@ -114,13 +114,17 @@ async function networkFirstPage(request) {
   }
 }
 
-async function cacheFirst(request) {
+async function networkFirstAsset(request) {
   const cache = await caches.open(STATIC_CACHE);
-  const saved = await cache.match(request);
-  if (saved) return saved;
-  const response = await fetch(request);
-  if (response.ok) cache.put(request, response.clone());
-  return response;
+  try {
+    const response = await fetch(request);
+    if (response.ok) await cache.put(request, response.clone());
+    return response;
+  } catch (error) {
+    const saved = await cache.match(request);
+    if (saved) return saved;
+    throw error;
+  }
 }
 
 function withTimeout(promise, ms) {

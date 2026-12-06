@@ -30,6 +30,12 @@ test.describe("sign-in and sessions", () => {
     await page.goto("/today");
     await expect(page).toHaveURL(/\/sign-in/);
     await expect(page.getByTestId("sign-in-google")).toHaveText("Continue with Google");
+    const chatgpt = page.getByTestId("sign-in-chatgpt");
+    await expect(chatgpt).toHaveAttribute("aria-disabled", "true");
+    await expect(chatgpt).toHaveAccessibleName("Continue with ChatGPT. Coming soon.");
+    await expect(chatgpt.locator(".fz-coming-soon")).toBeHidden();
+    await chatgpt.hover();
+    await expect(chatgpt.locator(".fz-coming-soon")).toBeVisible();
     await context.close();
   });
 

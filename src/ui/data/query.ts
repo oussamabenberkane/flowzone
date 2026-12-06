@@ -29,11 +29,16 @@ const LOADING: QueryState<never> = { status: "loading", data: undefined, error: 
 const store = new Map<string, Entry>();
 
 function ensureEntry(key: string, fetcher: () => Promise<unknown>): Entry {
-  let entry = store.get(key);
-  if (!entry) {
+  let entry = store.get(key) as Entry | undefined;
+  // During Next.js Fast Refresh, an entry can outlive the module version that
+  // created it. Repair its shape before a mounted hook tries to revalidate it.
+  if (!entry || typeof entry !== "object") {
     entry = { fetcher, state: LOADING, listeners: new Set(), inflight: null };
     store.set(key, entry);
   } else {
+    if (!entry.state || typeof entry.state !== "object") entry.state = LOADING;
+    if (!(entry.listeners instanceof Set)) entry.listeners = new Set();
+    if (!(entry.inflight instanceof Promise)) entry.inflight = null;
     entry.fetcher = fetcher;
   }
   return entry;
@@ -45,9 +50,15 @@ function setState(entry: Entry, state: QueryState<unknown>) {
 }
 
 /** Loads a key now. Concurrent calls share one request. */
-export function revalidate(key: string): Promise<void> {
+export function revalidate(key: string, fallbackFetcher?: () => Promise<unknown>): Promise<void> {
   const entry = store.get(key);
   if (!entry) return Promise.resolve();
+  if (fallbackFetcher) entry.fetcher = fallbackFetcher;
+  // Never let a stale or partially initialized cache entry crash its screen.
+  if (typeof entry.fetcher !== "function") {
+    store.delete(key);
+    return Promise.resolve();
+  }
   if (entry.inflight) return entry.inflight;
 
   const previous = entry.state.data;
@@ -115,10 +126,13 @@ export function useQuery<T>(
   const state = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 
   useEffect(() => {
-    if (key) void revalidate(key);
+    if (key) void revalidate(key, fetcher);
   }, [key]);
 
-  const refresh = useCallback(() => (key ? revalidate(key) : Promise.resolve()), [key]);
+  const refresh = useCallback(
+    () => (key ? revalidate(key, fetcher) : Promise.resolve()),
+    [key, fetcher],
+  );
 
   return {
     status: state.status,
