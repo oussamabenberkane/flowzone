@@ -30,6 +30,8 @@ export const ERROR_STATUS = {
   conflict: 409,
   /** Too many requests in a short time. */
   rate_limited: 429,
+  /** A required service is temporarily unavailable. */
+  service_unavailable: 503,
   /** Our fault. Details are logged on the server, never sent. */
   internal_error: 500,
 } as const;
@@ -45,6 +47,7 @@ export const DEFAULT_ERROR_MESSAGE: Record<ErrorCode, string> = {
   bad_request: "That request didn't look quite right.",
   conflict: "That clashes with something that already exists.",
   rate_limited: "Let's slow down a little. Please try again in a moment.",
+  service_unavailable: "FlowZone can't reach your saved data right now. Please try again shortly.",
   internal_error: "Something went wrong on our side. Please try again.",
 };
 

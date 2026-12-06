@@ -16,7 +16,10 @@ import { buildErrorBody } from "@/shared/errors";
  */
 
 /** Reachable without signing in. Everything else needs a session cookie. */
-const PUBLIC_PATHS = [SIGN_IN_PATH, "/api/auth", "/api/health"];
+// OpenAI returns to the loopback IP, while the signed-in UI may use `localhost`.
+// Those hosts do not share browser cookies, so let the callback route validate
+// its own one-time OAuth state and PKCE instead of requiring the app session cookie.
+const PUBLIC_PATHS = [SIGN_IN_PATH, "/api/auth", "/api/health", "/api/ai/chatgpt/callback"];
 
 function isPublic(pathname: string): boolean {
   return PUBLIC_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));

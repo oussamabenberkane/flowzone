@@ -8,6 +8,27 @@
       "when": 1794665501733,
       "tag": "0000_auth_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1794669201767,
+      "tag": "0001_good_sleeper",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794671120236,
+      "tag": "0002_ai_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1794696487517,
+      "tag": "0003_conscious_zombie",
+      "breakpoints": true
     }
   ]
 }
