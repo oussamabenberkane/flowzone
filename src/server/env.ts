@@ -29,7 +29,7 @@ const schema = z.object({
   ),
   APP_ENV: z.preprocess(
     blankToUndefined,
-    z.enum(["development", "test", "preview", "production"]).optional(),
+    z.enum(["development", "test", "preview", "production", "prod"]).optional(),
   ),
 
   // Set by Vercel itself; never configure these by hand.
@@ -78,7 +78,7 @@ const schema = z.object({
   VAPID_SUBJECT: optionalString,
 });
 
-export type AppEnvironment = "development" | "test" | "preview" | "production";
+export type AppEnvironment = "development" | "test" | "preview" | "production" | "prod";
 
 export interface Env {
   /** Runtime deployment mode. Vercel production is always treated as production. */
@@ -112,7 +112,7 @@ export interface Env {
   vapid: { publicKey: string; privateKey: string; subject: string } | null;
 }
 
-const APP_ENVIRONMENTS = ["development", "test", "preview", "production"] as const;
+const APP_ENVIRONMENTS = ["development", "test", "preview", "production", "prod"] as const;
 
 /**
  * Works out what kind of deployment this is, from raw environment values.
@@ -131,7 +131,9 @@ export function detectAppEnv(
   const explicit = source.APP_ENV?.trim();
   if (explicit) {
     return (APP_ENVIRONMENTS as readonly string[]).includes(explicit)
-      ? (explicit as AppEnvironment)
+      ? explicit === "prod"
+        ? "production"
+        : (explicit as AppEnvironment)
       : "production";
   }
   if (source.VERCEL_ENV === "preview" || source.VERCEL_ENV === "development") {
