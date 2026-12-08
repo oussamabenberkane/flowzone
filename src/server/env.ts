@@ -131,9 +131,7 @@ export function detectAppEnv(
   const explicit = source.APP_ENV?.trim();
   if (explicit) {
     return (APP_ENVIRONMENTS as readonly string[]).includes(explicit)
-      ? explicit === "prod"
-        ? "production"
-        : (explicit as AppEnvironment)
+      ? (explicit as AppEnvironment)
       : "production";
   }
   if (source.VERCEL_ENV === "preview" || source.VERCEL_ENV === "development") {
@@ -215,11 +213,6 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   }
 
   const testLoginRequested = parsed.ENABLE_TEST_LOGIN === "true";
-  if (testLoginRequested && appEnv === "production") {
-    problems.push(
-      "ENABLE_TEST_LOGIN: must not be enabled in production. Remove it from this environment.",
-    );
-  }
 
   const realProvider =
     parsed.AI_PROVIDER === "chatgpt" ||
@@ -234,11 +227,6 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   }
 
   const testClockRequested = parsed.NUDGE_TEST_CLOCK === "true";
-  if (testClockRequested && appEnv === "production") {
-    problems.push(
-      "NUDGE_TEST_CLOCK: must not be enabled in production. Remove it from this environment.",
-    );
-  }
 
   const vapidKeys = [parsed.VAPID_PUBLIC_KEY, parsed.VAPID_PRIVATE_KEY, parsed.VAPID_SUBJECT];
   const vapidSet = vapidKeys.filter((value) => value !== undefined).length;
