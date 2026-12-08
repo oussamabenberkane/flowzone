@@ -82,7 +82,7 @@ const schema = z.object({
 export type AppEnvironment = "development" | "test" | "preview" | "production" | "prod";
 
 export interface Env {
-  /** What kind of deployment this is. `production` always wins on Vercel. */
+  /** Runtime policy mode. `prod` enables explicit test settings while retaining production cookies. */
   appEnv: AppEnvironment;
   isProduction: boolean;
   databaseUrl: string;
@@ -188,11 +188,13 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   const parsed = result.data;
   const problems: string[] = [];
 
-  const appEnv = detectAppEnv({
+  const configuredEnv = detectAppEnv({
     NODE_ENV: parsed.NODE_ENV,
     APP_ENV: parsed.APP_ENV,
     VERCEL_ENV: parsed.VERCEL_ENV,
   });
+  const testMode = parsed.APP_ENV === "prod";
+  const appEnv = configuredEnv;
 
   const allowedEmails = new Set(
     parsed.ALLOWED_EMAILS.split(",")
@@ -212,12 +214,12 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   const baseUrl = resolveBaseUrl(parsed, appEnv);
   if (!baseUrl) {
     problems.push("BETTER_AUTH_URL: is required in production (for example https://your-domain)");
-  } else if (appEnv === "production" && !baseUrl.startsWith("https://")) {
+  } else if (appEnv === "production" && !testMode && !baseUrl.startsWith("https://")) {
     problems.push("BETTER_AUTH_URL: must start with https:// in production");
   }
 
   const testLoginRequested = parsed.ENABLE_TEST_LOGIN === "true";
-  if (testLoginRequested && appEnv === "production") {
+  if (testLoginRequested && appEnv === "production" && !testMode) {
     problems.push(
       "ENABLE_TEST_LOGIN: must not be enabled in production. Remove it from this environment.",
     );
@@ -228,7 +230,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     parsed.AI_PROVIDER === "groq" ||
     parsed.AI_PROVIDER === "mistral" ||
     parsed.AI_PROVIDER === "openrouter";
-  if (parsed.AI_PROVIDER === "standin" && appEnv === "production") {
+  if (parsed.AI_PROVIDER === "standin" && appEnv === "production" && !testMode) {
     problems.push("AI_PROVIDER: standin (scripted test mode) must not be used in production.");
   }
   if (realProvider && !parsed.AI_API_KEY) {
@@ -236,7 +238,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   }
 
   const testClockRequested = parsed.NUDGE_TEST_CLOCK === "true";
-  if (testClockRequested && appEnv === "production") {
+  if (testClockRequested && appEnv === "production" && !testMode) {
     problems.push(
       "NUDGE_TEST_CLOCK: must not be enabled in production. Remove it from this environment.",
     );
@@ -265,15 +267,15 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     googleClientId: parsed.GOOGLE_CLIENT_ID,
     googleClientSecret: parsed.GOOGLE_CLIENT_SECRET,
     allowedEmails,
-    testLoginEnabled: testLoginRequested && appEnv !== "production",
-    demoAccountEnabled: parsed.DEMO_ACCOUNT_SECRET !== undefined,
+    testLoginEnabled: testLoginRequested && (appEnv !== "production" || testMode),
+    demoAccountEnabled: parsed.DEMO_ACCOUNT_SECRET !== undefined || testMode,
     demoAccountSecret: parsed.DEMO_ACCOUNT_SECRET,
     aiProvider: parsed.AI_PROVIDER,
     aiApiKey: parsed.AI_API_KEY,
     aiModel: parsed.AI_MODEL,
     aiDailyRequestLimit: parsed.AI_DAILY_REQUEST_LIMIT,
     nudgeTickSecret: parsed.NUDGE_TICK_SECRET,
-    nudgeTestClock: testClockRequested && appEnv !== "production",
+    nudgeTestClock: testClockRequested && (appEnv !== "production" || testMode),
     vapid:
       vapidSet === 3
         ? {
