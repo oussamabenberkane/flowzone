@@ -29,7 +29,7 @@ const schema = z.object({
   ),
   APP_ENV: z.preprocess(
     blankToUndefined,
-    z.enum(["development", "test", "preview", "production"]).optional(),
+    z.enum(["development", "test", "preview", "production", "prod"]).optional(),
   ),
 
   // Set by Vercel itself; never configure these by hand.
@@ -79,7 +79,7 @@ const schema = z.object({
   VAPID_SUBJECT: optionalString,
 });
 
-export type AppEnvironment = "development" | "test" | "preview" | "production";
+export type AppEnvironment = "development" | "test" | "preview" | "production" | "prod";
 
 export interface Env {
   /** What kind of deployment this is. `production` always wins on Vercel. */
@@ -115,15 +115,14 @@ export interface Env {
   vapid: { publicKey: string; privateKey: string; subject: string } | null;
 }
 
-const APP_ENVIRONMENTS = ["development", "test", "preview", "production"] as const;
+const APP_ENVIRONMENTS = ["development", "test", "preview", "production", "prod"] as const;
 
 /**
  * Works out what kind of deployment this is, from raw environment values.
  *
- *   1. On Vercel production the answer is always "production"; nothing can override it.
- *   2. Otherwise an explicit APP_ENV wins (an unknown value is treated as production,
+ *   1. An explicit APP_ENV wins (an unknown value is treated as production,
  *      the safe direction).
- *   3. Otherwise VERCEL_ENV, then NODE_ENV (`next start` / `next build` => production).
+ *   2. Otherwise VERCEL_ENV, then NODE_ENV (`next start` / `next build` => production).
  *
  * Exported so the test-login guard can re-check at request time, independently of
  * the value computed at startup.
@@ -131,11 +130,12 @@ const APP_ENVIRONMENTS = ["development", "test", "preview", "production"] as con
 export function detectAppEnv(
   source: Record<string, string | undefined> = process.env,
 ): AppEnvironment {
-  if (source.VERCEL_ENV === "production") return "production";
   const explicit = source.APP_ENV?.trim();
   if (explicit) {
     return (APP_ENVIRONMENTS as readonly string[]).includes(explicit)
-      ? (explicit as AppEnvironment)
+      ? explicit === "prod"
+        ? "production"
+        : (explicit as AppEnvironment)
       : "production";
   }
   if (source.VERCEL_ENV === "preview" || source.VERCEL_ENV === "development") {
