@@ -1,4 +1,8 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
+import { mintUserContext } from "./user-context";
+import { createServiceContext } from "@/services/context";
+import { populateDemoAccount } from "@/services/demo-account";
 import type { BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthEndpoint } from "better-auth/api";
 import { setSessionCookie } from "better-auth/cookies";
@@ -39,7 +43,10 @@ export const testLogin = () =>
         "/test-login",
         {
           method: "POST",
-          body: z.object({ user: z.string().regex(TEST_USER_NAME_PATTERN) }),
+          body: z.union([
+            z.object({ demo: z.literal(true) }),
+            z.object({ user: z.string().regex(TEST_USER_NAME_PATTERN) }),
+          ]),
         },
         async (ctx) => {
           if (!isTestLoginAllowedNow()) {
@@ -47,14 +54,18 @@ export const testLogin = () =>
             throw APIError.from("NOT_FOUND", { code: "not_found", message: "Not found" });
           }
 
-          const name = ctx.body.user;
+          const demo = "demo" in ctx.body;
+          const name =
+            "user" in ctx.body
+              ? ctx.body.user
+              : `demo-${randomUUID().replaceAll("-", "").slice(0, 26)}`;
           const email = `${name}@${TEST_USER_EMAIL_DOMAIN}`;
 
           const existing = await ctx.context.internalAdapter.findUserByEmail(email);
           const user =
             existing?.user ??
             (await ctx.context.internalAdapter.createUser(
-              { email, name: `Test ${name}`, emailVerified: true },
+              { email, name: demo ? "Alex - Test account" : `Test ${name}`, emailVerified: true },
               { method: "test-login" },
             ));
           if (!user) {
@@ -62,6 +73,10 @@ export const testLogin = () =>
               code: "test_login_failed",
               message: "Could not create the test user",
             });
+          }
+
+          if (demo) {
+            await populateDemoAccount(await createServiceContext(mintUserContext(user)));
           }
 
           const session = await ctx.context.internalAdapter.createSession(user.id);

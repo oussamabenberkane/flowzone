@@ -31,7 +31,7 @@ export async function aiStatus(ctx: ServiceContext): Promise<AiStatusView> {
     switches,
     available: reason === null,
     reason,
-    provider: provider?.name === "ChatGPT" ? "ChatGPT" : env.aiProvider,
+    provider: provider?.name ?? env.aiProvider,
     model: modelForProvider(provider),
     usage,
   };

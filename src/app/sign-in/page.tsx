@@ -1,3 +1,4 @@
+import { env } from "@/server/env";
 import { Suspense } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -31,7 +32,7 @@ export default function SignInPage() {
           <p className="fz-signin-prompt">Find a little room for today.</p>
           <Suspense fallback={null}>
             <SkipIfSignedIn />
-            <SignInPanel />
+            <SignInPanel testAccountEnabled={env.testLoginEnabled} />
           </Suspense>
           <Link className="fz-about-link" href="/about">
             About FlowZone

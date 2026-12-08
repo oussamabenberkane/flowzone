@@ -1,4 +1,5 @@
 import "server-only";
+import { isDemoAccount } from "@/server/auth/demo-account";
 import { chatGPTConnection } from "@/server/ai/chatgpt-connection";
 import { env } from "@/server/env";
 import { openAiCompatibleProvider } from "./openai-compatible";
@@ -53,6 +54,7 @@ function configuredProvider(): ChatProvider | null {
 
 /** A personal ChatGPT plan connection takes precedence for its FlowZone account only. */
 export async function getProvider(userId?: string): Promise<ChatProvider | null> {
+  if (userId && (await isDemoAccount(userId))) return standinProvider();
   if (userId && (await chatGPTConnection(userId)).connected) return chatGPTPlanProvider(userId);
   return configuredProvider();
 }
@@ -65,5 +67,6 @@ export function activeModelName(): string | null {
 }
 
 export function modelForProvider(provider: ChatProvider | null): string | null {
+  if (provider?.name === "standin") return "standin";
   return provider?.name === "ChatGPT" ? CHATGPT_PLAN_MODEL : activeModelName();
 }

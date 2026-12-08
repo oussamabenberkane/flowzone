@@ -1,13 +1,14 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ConnectionButton } from "./connection-transition";
 import { NOT_ALLOWED_ERROR_CODES, SIGN_IN_PATH } from "@/shared/auth";
 import { authClient } from "./auth-client";
 import { Button, Notice } from "./primitives";
 
 /** Google sign-in is available; ChatGPT stays visible as a keyboard-discoverable future option. */
-export function SignInPanel() {
+export function SignInPanel({ testAccountEnabled = false }: { testAccountEnabled?: boolean }) {
+  const router = useRouter();
   const errorCode = useSearchParams().get("error");
 
   const notAllowed =
@@ -22,6 +23,17 @@ export function SignInPanel() {
     });
     // On success the browser is redirected to Google, so we only get here on a problem.
     if (error) throw new Error("Google sign-in failed");
+  }
+
+  async function openTestAccount() {
+    const response = await fetch("/api/auth/test-login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ demo: true }),
+    });
+    if (!response.ok) throw new Error("Test account could not be opened");
+    router.push("/today");
+    router.refresh();
   }
 
   return (
@@ -46,6 +58,24 @@ export function SignInPanel() {
         <span className="fz-provider-mark fz-provider-mark--google" aria-hidden="true" />
         <span className="fz-provider-label">Continue with Google</span>
       </ConnectionButton>
+      {testAccountEnabled ? (
+        <div className="fz-stack" style={{ gap: "var(--space-2)" }}>
+          <ConnectionButton
+            variant="line"
+            className="fz-provider-button"
+            connect={openTestAccount}
+            provider="your test account"
+            aria-describedby="test-account-description"
+            data-testid="sign-in-test-account"
+          >
+            <span className="fz-provider-label">Explore a test account</span>
+          </ConnectionButton>
+          <p id="test-account-description" className="fz-muted">
+            A fresh workspace full of sample data, with every feature switch on. AI replies are
+            simulated. No Google account needed.
+          </p>
+        </div>
+      ) : null}
       <Button
         variant="line"
         className="fz-provider-button fz-provider-button--pending"
