@@ -268,7 +268,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     googleClientSecret: parsed.GOOGLE_CLIENT_SECRET,
     allowedEmails,
     testLoginEnabled: testLoginRequested && (appEnv !== "production" || testMode),
-    demoAccountEnabled: parsed.DEMO_ACCOUNT_SECRET !== undefined || testMode,
+    demoAccountEnabled: parsed.DEMO_ACCOUNT_SECRET !== undefined || (testLoginRequested && testMode),
     demoAccountSecret: parsed.DEMO_ACCOUNT_SECRET,
     aiProvider: parsed.AI_PROVIDER,
     aiApiKey: parsed.AI_API_KEY,

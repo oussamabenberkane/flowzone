@@ -16,12 +16,14 @@ export const demoLogin = () =>
         "/demo-login",
         { method: "POST", body: undefined, requireHeaders: true },
         async (ctx) => {
-          if (!env.demoAccountSecret) {
+          if (!env.demoAccountEnabled) {
             throw APIError.from("NOT_FOUND", { code: "not_found", message: "Not found" });
           }
-          const supplied = new Headers(ctx.headers).get("x-flowzone-demo-secret");
-          if (!supplied || !constantTimeEqual(supplied, env.demoAccountSecret)) {
-            throw APIError.from("NOT_FOUND", { code: "not_found", message: "Not found" });
+          if (env.demoAccountSecret) {
+            const supplied = new Headers(ctx.headers).get("x-flowzone-demo-secret");
+            if (!supplied || !constantTimeEqual(supplied, env.demoAccountSecret)) {
+              throw APIError.from("NOT_FOUND", { code: "not_found", message: "Not found" });
+            }
           }
 
           const id = randomUUID();
