@@ -31,7 +31,7 @@ import { detectAppEnv } from "@/server/env";
 /** Re-checked on every request, independently of the value computed at startup. */
 export function isTestLoginAllowedNow(source: NodeJS.ProcessEnv = process.env): boolean {
   const flagIsOn = source.ENABLE_TEST_LOGIN === "true";
-  const isProduction = detectAppEnv(source) === "production" && source.APP_ENV !== "prod";
+  const isProduction = detectAppEnv(source) === "production";
   return flagIsOn && !isProduction;
 }
 

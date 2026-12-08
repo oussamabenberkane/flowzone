@@ -1,9 +1,8 @@
 import "server-only";
-import { randomUUID, timingSafeEqual } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import type { BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthEndpoint } from "better-auth/api";
 import { setSessionCookie } from "better-auth/cookies";
-import { env } from "@/server/env";
 import { createServiceContext } from "@/services/context";
 import { populateDemoAccount } from "@/services/demo-account";
 import { mintUserContext } from "./user-context";
@@ -16,16 +15,6 @@ export const demoLogin = () =>
         "/demo-login",
         { method: "POST", body: undefined, requireHeaders: true },
         async (ctx) => {
-          if (!env.demoAccountEnabled) {
-            throw APIError.from("NOT_FOUND", { code: "not_found", message: "Not found" });
-          }
-          if (env.demoAccountSecret) {
-            const supplied = new Headers(ctx.headers).get("x-flowzone-demo-secret");
-            if (!supplied || !constantTimeEqual(supplied, env.demoAccountSecret)) {
-              throw APIError.from("NOT_FOUND", { code: "not_found", message: "Not found" });
-            }
-          }
-
           const id = randomUUID();
           const email = `demo-${randomUUID().replaceAll("-", "")}@demo.flowzone.invalid`;
           const user = await ctx.context.internalAdapter.createUser(
@@ -52,9 +41,3 @@ export const demoLogin = () =>
       ),
     },
   }) satisfies BetterAuthPlugin;
-
-function constantTimeEqual(left: string, right: string): boolean {
-  const a = Buffer.from(left);
-  const b = Buffer.from(right);
-  return a.length === b.length && timingSafeEqual(a, b);
-}

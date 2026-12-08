@@ -92,9 +92,9 @@ export const auth = betterAuth({
   },
 
   plugins: [
+    demoLogin(),
     // Only registered when allowed (never in production). See ./test-login.ts.
     ...(env.testLoginEnabled ? [testLogin()] : []),
-    ...(env.demoAccountEnabled ? [demoLogin()] : []),
     // Must stay last: lets server actions set/clear auth cookies.
     nextCookies(),
   ],

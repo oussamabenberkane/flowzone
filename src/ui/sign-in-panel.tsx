@@ -7,7 +7,7 @@ import { authClient } from "./auth-client";
 import { Button, Notice } from "./primitives";
 
 /** Google sign-in is available; ChatGPT stays visible as a keyboard-discoverable future option. */
-export function SignInPanel({ testAccountEnabled = false }: { testAccountEnabled?: boolean }) {
+export function SignInPanel() {
   const router = useRouter();
   const errorCode = useSearchParams().get("error");
 
@@ -26,14 +26,11 @@ export function SignInPanel({ testAccountEnabled = false }: { testAccountEnabled
   }
 
   async function openTestAccount() {
-    const response = await fetch(
-      testAccountEnabled ? "/api/auth/demo-login" : "/api/auth/test-login",
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ demo: true }),
-      },
-    );
+    const response = await fetch("/api/auth/demo-login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    });
     if (!response.ok) throw new Error("Test account could not be opened");
     router.push("/today");
     router.refresh();
@@ -61,7 +58,7 @@ export function SignInPanel({ testAccountEnabled = false }: { testAccountEnabled
         <span className="fz-provider-mark fz-provider-mark--google" aria-hidden="true" />
         <span className="fz-provider-label">Continue with Google</span>
       </ConnectionButton>
-      {testAccountEnabled ? (
+      <>
         <div className="fz-stack" style={{ gap: "var(--space-2)" }}>
           <ConnectionButton
             variant="line"
@@ -78,7 +75,7 @@ export function SignInPanel({ testAccountEnabled = false }: { testAccountEnabled
             simulated. No Google account needed.
           </p>
         </div>
-      ) : null}
+      </>
       <Button
         variant="line"
         className="fz-provider-button fz-provider-button--pending"
