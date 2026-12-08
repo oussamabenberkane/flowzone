@@ -32,7 +32,7 @@ export async function aiStatus(ctx: ServiceContext): Promise<AiStatusView> {
     available: reason === null,
     reason,
     provider: provider?.name ?? env.aiProvider,
-    model: modelForProvider(provider),
+    model: provider?.name === "standin" ? "standin" : modelForProvider(provider),
     usage,
   };
 }

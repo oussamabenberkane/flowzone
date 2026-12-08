@@ -53,6 +53,7 @@ const schema = z.object({
   ALLOWED_EMAILS: z.preprocess(blankToUndefined, z.string().min(1, "is required")),
 
   ENABLE_TEST_LOGIN: z.preprocess(blankToUndefined, z.enum(["true", "false"]).default("false")),
+  DEMO_ACCOUNT_SECRET: z.preprocess(blankToUndefined, z.string().min(32).optional()),
 
   // AI provider (see docs/contracts/ai.md). "none" turns the AI off for the whole app.
   AI_PROVIDER: z.preprocess(
@@ -95,6 +96,8 @@ export interface Env {
   allowedEmails: ReadonlySet<string>;
   /** True only when the explicit flag is on AND the deployment is not production. */
   testLoginEnabled: boolean;
+  demoAccountEnabled: boolean;
+  demoAccountSecret: string | undefined;
   /** Which AI provider is used. "none" = AI off; "standin" = scripted test mode (never in production). */
   aiProvider: "none" | "groq" | "mistral" | "chatgpt" | "openrouter" | "standin";
   aiApiKey: string | undefined;
@@ -263,6 +266,8 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     googleClientSecret: parsed.GOOGLE_CLIENT_SECRET,
     allowedEmails,
     testLoginEnabled: testLoginRequested && appEnv !== "production",
+    demoAccountEnabled: parsed.DEMO_ACCOUNT_SECRET !== undefined,
+    demoAccountSecret: parsed.DEMO_ACCOUNT_SECRET,
     aiProvider: parsed.AI_PROVIDER,
     aiApiKey: parsed.AI_API_KEY,
     aiModel: parsed.AI_MODEL,

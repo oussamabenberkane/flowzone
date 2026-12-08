@@ -26,11 +26,14 @@ export function SignInPanel({ testAccountEnabled = false }: { testAccountEnabled
   }
 
   async function openTestAccount() {
-    const response = await fetch("/api/auth/test-login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ demo: true }),
-    });
+    const response = await fetch(
+      testAccountEnabled ? "/api/auth/demo-login" : "/api/auth/test-login",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ demo: true }),
+      },
+    );
     if (!response.ok) throw new Error("Test account could not be opened");
     router.push("/today");
     router.refresh();

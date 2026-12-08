@@ -11,6 +11,7 @@ import * as schema from "@/server/db/schema";
 import { logWarn } from "@/server/log";
 import { isEmailAllowed } from "./allow-list";
 import { testLogin } from "./test-login";
+import { demoLogin } from "./demo-login";
 
 /**
  * Better Auth, configured for FlowZone:
@@ -93,6 +94,7 @@ export const auth = betterAuth({
   plugins: [
     // Only registered when allowed (never in production). See ./test-login.ts.
     ...(env.testLoginEnabled ? [testLogin()] : []),
+    ...(env.demoAccountEnabled ? [demoLogin()] : []),
     // Must stay last: lets server actions set/clear auth cookies.
     nextCookies(),
   ],

@@ -32,7 +32,7 @@ export default function SignInPage() {
           <p className="fz-signin-prompt">Find a little room for today.</p>
           <Suspense fallback={null}>
             <SkipIfSignedIn />
-            <SignInPanel testAccountEnabled={env.testLoginEnabled} />
+            <SignInPanel testAccountEnabled={env.demoAccountEnabled || env.testLoginEnabled} />
           </Suspense>
           <Link className="fz-about-link" href="/about">
             About FlowZone

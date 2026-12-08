@@ -20,5 +20,7 @@ export function isTestEmail(email: string): boolean {
 export function isEmailAllowed(email: string): boolean {
   const normalized = email.trim().toLowerCase();
   if (env.allowedEmails.has(normalized)) return true;
+  if (env.demoAccountEnabled && /^demo-[a-f0-9]{32}@demo\.flowzone\.invalid$/.test(normalized))
+    return true;
   return env.testLoginEnabled && isTestEmail(normalized);
 }
