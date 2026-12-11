@@ -11,6 +11,7 @@
  */
 import { DEFAULT_ERROR_MESSAGE, type ErrorCode, type ValidationIssue } from "@/shared/errors";
 import { SIGN_IN_PATH } from "@/shared/auth";
+import { dataOwner } from "@/ui/data/owner";
 
 export type ApiErrorCode = ErrorCode | "network" | "unknown";
 
@@ -58,15 +59,22 @@ type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 export async function apiRequest<T>(
   method: Method,
   path: string,
-  options: { body?: unknown; query?: Record<string, string | number | undefined> } = {},
+  options: {
+    body?: unknown;
+    query?: Record<string, string | number | undefined>;
+    signal?: AbortSignal;
+  } = {},
 ): Promise<T> {
   const url = buildUrl(path, options.query);
+  const identity = dataOwner();
   const init: RequestInit = {
     method,
+    signal: options.signal,
     cache: "no-store",
     credentials: "same-origin",
     headers: { Accept: "application/json" },
   };
+  if (identity.owner) init.headers = { ...init.headers, "x-flowzone-owner": identity.owner };
   if (options.body !== undefined) {
     init.headers = { ...init.headers, "Content-Type": "application/json" };
     init.body = JSON.stringify(options.body);
@@ -75,13 +83,16 @@ export async function apiRequest<T>(
   let response: Response;
   try {
     response = await fetch(url, init);
-  } catch {
+  } catch (error) {
+    if (options.signal?.aborted || (error instanceof Error && error.name === "AbortError"))
+      throw error;
     throw new ApiRequestError({ code: "network", status: 0, message: OFFLINE_MESSAGE });
   }
 
   if (response.status === 204) return undefined as T;
 
   const payload = await readPayload(response);
+  if (identity.epoch !== dataOwner().epoch) throw new DOMException("Account changed", "AbortError");
   if (response.ok) return payload as T;
 
   if (response.status === 401 && typeof window !== "undefined") {

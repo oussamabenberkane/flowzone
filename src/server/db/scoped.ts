@@ -104,9 +104,11 @@ export interface UserScope {
 
   /** Run several operations atomically. Use the `scope` passed to the callback inside it. */
   transaction<R>(work: (scope: UserScope) => Promise<R>): Promise<R>;
+  /** Serialize this owner's workspace decisions inside a transaction (including across devices). */
+  lockWorkspace(): Promise<void>;
 }
 
-type Executor = Pick<typeof db, "select" | "insert" | "update" | "delete">;
+type Executor = Pick<typeof db, "select" | "insert" | "update" | "delete" | "execute">;
 
 /** The standard columns of any user-owned table, for internal use. */
 type Owned = UserOwnedTable;
@@ -128,6 +130,11 @@ function assertNoReservedKeys(values: object, action: string) {
 }
 
 class Scope implements UserScope {
+  async lockWorkspace(): Promise<void> {
+    await this.executor.execute(
+      sql`select pg_advisory_xact_lock(hashtextextended(${this.userId}, 734902))`,
+    );
+  }
   constructor(
     readonly userId: string,
     private readonly executor: Executor,

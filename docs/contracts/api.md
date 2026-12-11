@@ -1,5 +1,7 @@
 # Core API contract
 
+Additive redesign API v1: [workspace preferences, focus, progress and platform safety](workspace.md). Existing endpoints and payloads below remain compatible.
+
 Owner: the Backend agent (Agent 2). **Read-only for everyone else.** Other agents may read this document and must not change it. If something here blocks you, write the problem in your handoff note.
 
 This is the contract for the core REST API, the service layer, the core database schema, the consent switches, the data lifecycle registry, the tuning constants and the quick-add parser. It is written to match the implementation. Where the two disagree, that is a bug to report.

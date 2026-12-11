@@ -6,7 +6,7 @@ import { requireUser } from "@/server/auth/session";
 import type { UserContext } from "@/server/auth/user-context";
 import { type UserScope, forUser } from "@/server/db/scoped";
 import { logError } from "@/server/log";
-import { ApiError, badRequest, issuesFromZod, validationFailed } from "./errors";
+import { ApiError, badRequest, issuesFromZod, validationFailed, notFound } from "./errors";
 
 /**
  * The request-context helper every API route uses.
@@ -137,6 +137,9 @@ export function userRoute<P extends RouteParams = RouteParams>(
   return (req: NextRequest, routeContext?: RouteContext<P>) =>
     run(req, routeContext, async (args) => {
       const user = await requireUser(req.headers);
+      // Optional owner assertion prevents a delayed queued write using another account's session.
+      const expectedOwner = req.headers.get("x-flowzone-owner");
+      if (expectedOwner !== null && expectedOwner !== user.userId) throw notFound();
       return handler({ ...args, user, scope: forUser(user) });
     });
 }

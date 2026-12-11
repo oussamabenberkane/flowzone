@@ -27,6 +27,15 @@ interface Entry {
 
 const LOADING: QueryState<never> = { status: "loading", data: undefined, error: null };
 const store = new Map<string, Entry>();
+let generation = 0;
+/** Drop private data and make already-running reads unable to repopulate it. */
+export function clearQueryCache(): void {
+  generation += 1;
+  for (const entry of store.values()) {
+    entry.inflight = null;
+    setState(entry, LOADING);
+  }
+}
 
 function ensureEntry(key: string, fetcher: () => Promise<unknown>): Entry {
   let entry = store.get(key) as Entry | undefined;
@@ -62,6 +71,7 @@ export function revalidate(key: string, fallbackFetcher?: () => Promise<unknown>
   if (entry.inflight) return entry.inflight;
 
   const previous = entry.state.data;
+  const startedIn = generation;
   setState(entry, {
     status: previous === undefined ? "loading" : "ready",
     data: previous,
@@ -71,11 +81,16 @@ export function revalidate(key: string, fallbackFetcher?: () => Promise<unknown>
   entry.inflight = entry
     .fetcher()
     .then(
-      (data) => setState(entry, { status: "ready", data, error: null }),
-      (error: unknown) => setState(entry, { status: "error", data: entry.state.data, error }),
+      (data) => {
+        if (startedIn === generation) setState(entry, { status: "ready", data, error: null });
+      },
+      (error: unknown) => {
+        if (startedIn === generation)
+          setState(entry, { status: "error", data: entry.state.data, error });
+      },
     )
     .finally(() => {
-      entry.inflight = null;
+      if (startedIn === generation) entry.inflight = null;
     });
   return entry.inflight;
 }

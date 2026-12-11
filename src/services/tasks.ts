@@ -20,6 +20,7 @@ import type { ServiceContext } from "./context";
 import { parseQuickAdd } from "./rules/quick-add";
 import { isOccurrence } from "./rules/recurrence";
 import { type TaskRow, loadOutcomes, taskView, taskViews } from "./views";
+import { recordTaskCompletion } from "./workspace";
 
 /**
  * Tasks: creation, editing, completion, skipping, dropping, snoozing, rescheduling,
@@ -122,7 +123,7 @@ async function recordOccurrence(
 
   const occurrenceDate = requested;
   await ctx.scope.transaction(async (scope) => {
-    await scope.create(
+    const recorded = await scope.create(
       recurrenceRecords,
       { taskId: row.id, occurrenceDate, outcome },
       // One key per (task, occurrence): a retry can never record the same day twice.
@@ -133,6 +134,14 @@ async function recordOccurrence(
       lastActivityAt: ctx.now,
     });
     await scope.updateById(tasks, row.id, patch);
+    if (recorded.created && outcome === "completed") {
+      await recordTaskCompletion(
+        { ...ctx, scope },
+        row.id,
+        `occ:${row.id}:${occurrenceDate}`,
+        ctx.mutationOrigin !== "ai" && occurrenceDate === ctx.today,
+      );
+    }
   });
   return taskView(ctx, await loadTask(ctx, row.id));
 }
@@ -267,8 +276,14 @@ export async function updateTask(
   }
 
   values.lastActivityAt = ctx.now;
+  if (row.status === "completed" && patch.status !== undefined && patch.status !== "completed") {
+    await recordTaskCompletion(ctx, row.id, `task:${row.id}`, false);
+  }
   const updated = await ctx.scope.updateById(tasks, id, values);
   if (!updated) throw notFound();
+  if (patch.status === "completed" && row.status !== "completed") {
+    await recordTaskCompletion(ctx, id, `task:${id}`, ctx.mutationOrigin !== "ai");
+  }
   return taskView(ctx, updated);
 }
 
@@ -292,6 +307,7 @@ export async function completeTask(
   });
   const updated = await ctx.scope.updateById(tasks, id, patch);
   if (!updated) throw notFound();
+  await recordTaskCompletion(ctx, id, `task:${id}`, ctx.mutationOrigin !== "ai");
   return taskView(ctx, updated);
 }
 

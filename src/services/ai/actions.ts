@@ -5,7 +5,6 @@ import { logWarn } from "@/server/log";
 import { aiActionLog, aiPendingConfirmations } from "@/server/db/schema";
 import type { ToolCall } from "@/server/ai/provider/types";
 import {
-  AI_CONFIRMATION_THRESHOLD,
   AI_PENDING_EXPIRY_HOURS,
   type AiAccessView,
   type AiActionStatus,
@@ -15,6 +14,8 @@ import { type InsertOf, patchFor } from "../db-types";
 import type { ServiceContext } from "../context";
 import { aiAccess } from "./access";
 import { type AnyTool, type UndoOp, findTool, runUndo } from "./tools";
+import { getWorkspacePreferences } from "../workspace";
+import { actionNeedsApproval } from "@/shared/workspace";
 
 /**
  * The action layer: runs the tool calls a model made in one turn, decides each one's
@@ -138,6 +139,14 @@ export async function runToolBatch(
   });
 
   const batchTotal = prepared.reduce((sum, item) => sum + (item.error ? 0 : item.affected), 0);
+  // Re-read consent at the action boundary; model output never grants permission.
+  const currentAccess = await aiAccess(ctx);
+  if (!currentAccess.features) throw conflict("AI is switched off.");
+  access = currentAccess;
+  for (const item of prepared) {
+    if (item.tool?.needsProfile && !access.profile) item.error = "The profile is switched off.";
+  }
+  const autonomy = (await getWorkspacePreferences(ctx)).autonomy;
   const outcomes: ToolOutcome[] = [];
 
   for (const item of prepared) {
@@ -150,8 +159,9 @@ export async function runToolBatch(
       continue;
     }
 
-    const tier: AiTier =
-      tool.alwaysConfirm || batchTotal > AI_CONFIRMATION_THRESHOLD ? "confirm" : "low";
+    const tier: AiTier = actionNeedsApproval(tool.alwaysConfirm, batchTotal, autonomy)
+      ? "confirm"
+      : "low";
 
     if (tier === "confirm") {
       const row = await recordAction(ctx, {
@@ -176,7 +186,7 @@ export async function runToolBatch(
     }
 
     try {
-      const result = await tool.apply(ctx, item.args, access);
+      const result = await tool.apply({ ...ctx, mutationOrigin: "ai" }, item.args, access);
       const row = await recordAction(ctx, {
         messageId,
         tool: tool.name,
@@ -283,7 +293,7 @@ export async function confirmAction(ctx: ServiceContext, id: string): Promise<Ac
   if (!tool || !parsed || !parsed.ok) throw conflict("That request can no longer be run.");
 
   try {
-    const result = await tool.apply(ctx, parsed.args, access);
+    const result = await tool.apply({ ...ctx, mutationOrigin: "ai" }, parsed.args, access);
     await ctx.scope.remove(aiPendingConfirmations, eq(aiPendingConfirmations.actionId, id));
     const updated = await ctx.scope.updateById(
       aiActionLog,
@@ -330,7 +340,7 @@ export async function undoAction(ctx: ServiceContext, id: string): Promise<Actio
     throw conflict("That can't be undone.");
   }
   try {
-    await runUndo(ctx, action.undo as UndoOp);
+    await runUndo({ ...ctx, mutationOrigin: "ai" }, action.undo as UndoOp);
   } catch (error) {
     if (error instanceof ApiError) throw conflict("That can't be undone any more.");
     throw error;
