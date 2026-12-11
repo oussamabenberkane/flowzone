@@ -1,6 +1,6 @@
 # Mission 01 validation
 
-11 December 2026 · `codex/flowzone-foundation` · base `39bfc420866143d61bd58bd8aa422432a2cacb91`.
+11 December 2026 · `main` · foundation commit `3e680f7` · base `39bfc420866143d61bd58bd8aa422432a2cacb91`.
 
 ## Separately requested checks
 

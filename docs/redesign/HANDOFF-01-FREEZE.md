@@ -8,7 +8,7 @@ The user explicitly requested a dim background during mission 01. All missions 0
 
 Later in mission 01, the user requested a better-looking interactive river as the page hero. Implemented in the owned shell as `RiverHero` (SVG/DOM) against WorldSurfaceProps. Mission 03 must preserve this hierarchy and interaction when adding the optional renderer. Mission 04 must keep conventional lists complete and avoid a second hero; mission 07 moves the shell mount into their final composition. See CONTRACTS.md amendment v1.2. No agents were spawned.
 
-8 December 2026. Branch `codex/flowzone-foundation`, base `39bfc420866143d61bd58bd8aa422432a2cacb91` (matches audit). Original working tree contained only the ten untracked mission/planning Markdown files; preserved. No peers launched.
+8 December 2026. Freeze prepared from base `39bfc420866143d61bd58bd8aa422432a2cacb91` (matches audit); integrated into `main` on 11 December 2026. The temporary foundation branch was deleted at the user's request. Original working tree contained only the ten untracked mission/planning Markdown files; preserved. No peers launched.
 
 Freeze v1 is published in CONTRACTS.md, OWNERSHIP.md, VISUAL-SYSTEM.md and `src/ui/workspace/contracts.ts`. Shared shapes now stop changing; further foundation implementation uses these signatures. Read HANDOFF-01.md for final validation and exact integration work.
 

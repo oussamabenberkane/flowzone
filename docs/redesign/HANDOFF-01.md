@@ -1,6 +1,6 @@
 # Mission 01 handoff
 
-11 December 2026 · branch `codex/flowzone-foundation` · audit base `39bfc420866143d61bd58bd8aa422432a2cacb91`. Review this branch before 02–06 start. No agents were spawned; the ten original untracked mission/planning documents were left untouched.
+11 December 2026 · branch `main` · foundation commit `3e680f7` · audit base `39bfc420866143d61bd58bd8aa422432a2cacb91`. Review this commit before 02–06 start. The temporary foundation branch was fast-forwarded into `main` and deleted at the user's request. No agents were spawned; the ten original untracked mission/planning documents were left untouched.
 
 ## Published freeze
 
