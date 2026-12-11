@@ -1,0 +1,117 @@
+.world {
+  --sky: #21383b;
+  --earth: #253e38;
+  --bank: #64785c;
+  --water: #36797b;
+  --foam: #b8e1cf;
+  --stone: #95a28b;
+  --reed: #b0c390;
+  --tree: #304f3c;
+  --glow: #d5d9a8;
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  height: clamp(20rem, 32vw, 29rem);
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--sky);
+}
+.world[data-environment="moonlit"] {
+  --bank: #536b69;
+  --tree: #254a4c;
+  --water: #386d82;
+  --reed: #a0b8b1;
+}
+.world[data-light="night"] {
+  --sky: #152b34;
+  --earth: #172e31;
+  --bank: #3f5952;
+  --water: #285c68;
+  --foam: #92c8cc;
+  --glow: #c4d9d4;
+}
+.art {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.leaves {
+  position: absolute;
+  inset: 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.leaves li {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.leaves button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  color: var(--ink);
+}
+.leaves button svg {
+  width: 48px;
+  height: 40px;
+  fill: #d8e4a3;
+}
+.leaves button[data-completed="true"] svg {
+  fill: var(--stone);
+}
+.leaves button span {
+  position: absolute;
+  inset-inline-end: -6px;
+  top: -4px;
+  min-width: 24px;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--text-sm);
+}
+.leaves button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 4px;
+}
+.leaves button[aria-pressed="true"] {
+  outline: 2px solid var(--foam);
+  outline-offset: 2px;
+}
+.leaves button:active {
+  opacity: 0.7;
+}
+.caption {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 8px 16px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+.current {
+  animation: current 12s linear infinite;
+  animation-play-state: paused;
+}
+.world[data-moving="true"] .current {
+  animation-play-state: running;
+}
+@keyframes current {
+  to {
+    stroke-dashoffset: -122;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .current {
+    animation: none;
+  }
+}

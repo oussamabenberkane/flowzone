@@ -1,0 +1,31 @@
+.anchor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.open,
+.dismiss {
+  min-height: 44px;
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  padding: 8px 12px;
+}
+.open {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.open svg {
+  width: 48px;
+  height: 48px;
+  color: var(--river);
+}
+.open:focus-visible,
+.dismiss:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}

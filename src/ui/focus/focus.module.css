@@ -1,0 +1,75 @@
+.focus {
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+  min-width: 0;
+}
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.topbar > div {
+  min-width: 0;
+}
+.topbar > button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.scene {
+  margin-bottom: 32px;
+}
+.sceneTools {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.work {
+  display: grid;
+  justify-items: center;
+  gap: 24px;
+  max-width: 42rem;
+  margin-inline: auto;
+  padding: 24px clamp(0px, 2vw, 24px) 40px;
+  min-width: 0;
+  color: var(--ink);
+}
+.current {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  text-align: center;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.disclosure {
+  font-size: var(--text-sm);
+  color: var(--ink-soft);
+  line-height: 1.6;
+  text-align: left;
+  max-width: 65ch;
+}
+.work section {
+  min-width: 0;
+}
+.work :is(button, a) {
+  min-height: 44px;
+}
+.focus[data-minimal="true"] .work {
+  padding-top: 48px;
+}
+@media (max-width: 480px) {
+  .topbar {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .work {
+    padding-inline: 0;
+  }
+  .scene {
+    margin-bottom: 16px;
+  }
+}

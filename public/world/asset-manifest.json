@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "runtimeAssets": [],
+  "provenance": "Original procedural SVG paths and Web Audio oscillator authored for this repository under its MIT license. No downloaded art, textures, fonts, recordings or intro narration are used.",
+  "proceduralSources": [
+    {
+      "path": "src/ui/world/world-surface.tsx",
+      "creator": "FlowZone / Codex mission 03",
+      "license": "MIT",
+      "format": "inline SVG and DOM",
+      "originalBytes": 6681,
+      "gzipSourceBytes": 2530,
+      "fallback": "caller-supplied SVG/DOM via WorldSurfaceProps.fallback"
+    },
+    {
+      "path": "src/ui/world/world.module.css",
+      "creator": "FlowZone / Codex mission 03",
+      "license": "MIT",
+      "format": "CSS",
+      "originalBytes": 2133,
+      "gzipSourceBytes": 874,
+      "fallback": "static scene; no motion required"
+    },
+    {
+      "path": "src/ui/world/companion-anchor.tsx",
+      "creator": "FlowZone / Codex mission 03",
+      "license": "MIT",
+      "format": "inline SVG and labelled DOM buttons",
+      "originalBytes": 2009,
+      "gzipSourceBytes": 729,
+      "fallback": "same static SVG; conventional assistant entry remains with owner 06"
+    },
+    {
+      "path": "src/ui/world/audio.ts",
+      "creator": "FlowZone / Codex mission 03",
+      "license": "MIT",
+      "format": "procedural sine tone, no audio file",
+      "originalBytes": 3149,
+      "gzipSourceBytes": 1119,
+      "fallback": "silence"
+    }
+  ],
+  "sizeNote": "gzipSourceBytes describes source compression, not production transfer. No standalone original/optimized environment assets exist; both external asset transfer sizes are zero. Compiled chunk measurement is in HANDOFF-03.md.",
+  "evidence": [
+    { "path": "evidence/focus-1440.jpg", "originalBytes": 81353, "optimizedBytes": 81353 },
+    { "path": "evidence/focus-320.jpg", "originalBytes": 54756, "optimizedBytes": 54756 },
+    { "path": "evidence/focus-390.jpg", "originalBytes": 59348, "optimizedBytes": 59348 },
+    { "path": "evidence/focus-768.jpg", "originalBytes": 64376, "optimizedBytes": 64376 },
+    { "path": "evidence/focus-hero.jpg", "originalBytes": 26645, "optimizedBytes": 26645 },
+    { "path": "evidence/focus-minimal-1440.jpg", "originalBytes": 58479, "optimizedBytes": 58479 },
+    { "path": "evidence/focus-night-1440.jpg", "originalBytes": 79488, "optimizedBytes": 79488 }
+  ],
+  "evidenceLicense": "Repository MIT; screenshots of disposable synthetic localhost fixtures, captured by mission 03. Review artifacts only, never requested by the runtime world. Fallback: handoff text. No optimization or raster transformation applied."
+}
