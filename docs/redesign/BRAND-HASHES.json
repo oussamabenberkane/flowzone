@@ -1,0 +1,26 @@
+[
+  {
+    "sha256": "A3F18E7DEC82641101810530E95DAA6BEEF053917CC4A2A4D1DF7D1EE03BBB3C",
+    "path": "src/app/icon.svg"
+  },
+  {
+    "sha256": "13DE9115F9E1DC68546D373A0010A0B1E4F3DC7AFDD9951B3D7531BA700F62EE",
+    "path": "src/app/favicon.ico"
+  },
+  {
+    "sha256": "88CD9864203B7537C5392A8884D87E273B4AE5386C95DEA7F46F3CAD656CB2C4",
+    "path": "public/icons/apple-touch-icon.png"
+  },
+  {
+    "sha256": "6EC07B1A518BBBC91910E0F33C2C08BF7CD0A5F83E4D5666BA9AD600B6225CDC",
+    "path": "public/icons/icon-192.png"
+  },
+  {
+    "sha256": "BCA065682CAAC037DCD8A967442F4B1DE8180F1706A33F7DC9E76D5A9FA3A63D",
+    "path": "public/icons/icon-512.png"
+  },
+  {
+    "sha256": "DF15EF56E04FD305CBA19AD6297715F9EE4467E144A17EC0BF08DC010EA1F86C",
+    "path": "public/icons/icon-maskable-512.png"
+  }
+]

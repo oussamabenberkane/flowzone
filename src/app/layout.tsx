@@ -50,7 +50,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#edf2ee" },
+    { media: "(prefers-color-scheme: light)", color: "#0f1a1c" },
     { media: "(prefers-color-scheme: dark)", color: "#0f1a1c" },
   ],
 };
@@ -59,6 +59,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
+      data-theme="dark"
       className={`${newsreader.variable} ${atkinson.variable} ${lexend.variable}`}
       suppressHydrationWarning
     >
