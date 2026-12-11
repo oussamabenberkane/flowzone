@@ -22,6 +22,8 @@ import { buildErrorBody } from "@/shared/errors";
 const PUBLIC_PATHS = [SIGN_IN_PATH, "/api/auth", "/api/health", "/api/ai/chatgpt/callback"];
 
 function isPublic(pathname: string): boolean {
+  // Scheduler has no app session. Only this exact route delegates to its secret guard.
+  if (pathname === "/api/nudges/tick") return true;
   if (pathname === "/about") return true;
   return PUBLIC_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 }

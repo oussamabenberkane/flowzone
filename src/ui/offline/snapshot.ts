@@ -5,28 +5,35 @@
  * is gone. It is read-only in the interface: changes need a connection, and the screen says so.
  */
 import type { FreshLookView, TodayView } from "@/shared/views";
-import { clearStore, getOne, putOne, SNAPSHOTS } from "./db";
+import { deleteOne, getOne, putOne, SNAPSHOTS } from "./db";
+import { dataOwner, lastDataOwner } from "@/ui/data/owner";
 
 /** Removes the saved Today (used when signing out). */
 export async function clearTodaySnapshots(): Promise<void> {
   try {
-    await clearStore(SNAPSHOTS);
+    const owner = lastDataOwner();
+    if (owner) await deleteOne(SNAPSHOTS, `today:${owner}`);
+    await deleteOne(SNAPSHOTS, "today"); // Remove the unscoped legacy record; never display it.
   } catch {
     // Nothing to clear if storage is blocked.
   }
 }
 
 export interface TodaySnapshot {
-  key: "today";
+  key: string;
+  owner: string;
   savedAt: string;
   today: TodayView;
   freshLook: FreshLookView;
 }
 
 export async function saveTodaySnapshot(today: TodayView, freshLook: FreshLookView): Promise<void> {
+  const { owner } = dataOwner();
+  if (!owner) return;
   try {
     const snapshot: TodaySnapshot = {
-      key: "today",
+      key: `today:${owner}`,
+      owner,
       savedAt: new Date().toISOString(),
       today,
       freshLook,
@@ -38,8 +45,13 @@ export async function saveTodaySnapshot(today: TodayView, freshLook: FreshLookVi
 }
 
 export async function loadTodaySnapshot(): Promise<TodaySnapshot | undefined> {
+  const identity = dataOwner();
+  if (!identity.owner) return undefined;
   try {
-    return await getOne<TodaySnapshot>(SNAPSHOTS, "today");
+    const saved = await getOne<TodaySnapshot>(SNAPSHOTS, `today:${identity.owner}`);
+    return identity.epoch === dataOwner().epoch && saved?.owner === identity.owner
+      ? saved
+      : undefined;
   } catch {
     return undefined;
   }

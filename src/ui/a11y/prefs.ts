@@ -49,9 +49,11 @@ function parsePrefs(raw: string | null): AccessibilityPrefs {
 // is what lets useSyncExternalStore avoid needless renders.
 let cachedRaw: string | null | undefined;
 let cachedPrefs: AccessibilityPrefs = DEFAULT_PREFS;
+let visitPrefs: AccessibilityPrefs | null = null;
 
 /** The current choices. Safe to call from render (it reads storage, never writes). */
 export function readPrefs(): AccessibilityPrefs {
+  if (visitPrefs) return visitPrefs;
   let raw: string | null = null;
   try {
     raw = window.localStorage.getItem(PREFS_STORAGE_KEY);
@@ -78,8 +80,10 @@ export function subscribePrefs(listener: () => void): () => void {
 export function writePrefs(prefs: AccessibilityPrefs): void {
   try {
     window.localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify(prefs));
+    visitPrefs = null;
   } catch {
     // Storage is blocked: the choice still applies for this visit.
+    visitPrefs = prefs;
   }
   applyPrefs(prefs);
   window.dispatchEvent(new Event(CHANGED_EVENT));

@@ -232,12 +232,15 @@ export function Sheet({
   testId?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const returnFocus = useRef<HTMLElement | null>(null);
   const titleId = useId();
 
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
     if (open && !dialog.open) {
+      returnFocus.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
       dialog.showModal();
       // Put the cursor in the first field of the sheet, so typing starts at once. Fields that
       // mount before the dialog opens cannot take focus on their own.
@@ -253,7 +256,10 @@ export function Sheet({
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    const handleClose = () => onClose();
+    const handleClose = () => {
+      if (returnFocus.current?.isConnected) returnFocus.current.focus({ preventScroll: true });
+      onClose();
+    };
     dialog.addEventListener("close", handleClose);
     return () => dialog.removeEventListener("close", handleClose);
   }, [onClose]);

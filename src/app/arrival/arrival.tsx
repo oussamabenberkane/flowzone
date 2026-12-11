@@ -2,15 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import Link from "next/link";
 import styles from "./water.module.css";
 
 export function Arrival() {
   const router = useRouter();
   useEffect(() => {
     router.prefetch("/today");
-    // Give the water a moment after sign-in while Today starts loading.
-    const timer = window.setTimeout(() => router.replace("/today"), 3000);
-    return () => window.clearTimeout(timer);
+    router.replace("/today");
   }, [router]);
 
   return (
@@ -24,6 +23,9 @@ export function Arrival() {
       </div>
       <h1>FlowZone</h1>
       <p role="status">Opening your Today view…</p>
+      <Link href="/today" replace className="fz-button">
+        Go to Today
+      </Link>
     </main>
   );
 }

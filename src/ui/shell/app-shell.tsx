@@ -7,7 +7,7 @@
  */
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { getSettings, updateSettings } from "@/ui/api/resources";
 import { invalidate, useQuery } from "@/ui/data/query";
@@ -30,6 +30,16 @@ import { FirstRunChoices } from "@/ui/ai/first-run";
 import { GlobalAssistant } from "@/ui/ai/assistant";
 import { useAi } from "@/ui/ai/use-ai";
 import { QuickAddProvider, useQuickAdd } from "./quick-add";
+import { WorkspaceTools } from "./workspace-tools";
+import type { SearchAdapter } from "@/ui/workspace/contracts";
+import { RiverHero } from "@/ui/workspace/river-hero";
+import { longDate } from "@/ui/format";
+
+interface AppShellProps {
+  children: ReactNode;
+  search?: SearchAdapter;
+  onboarding?: ReactNode;
+}
 
 const NAV = [
   { href: "/today", label: "Today", Icon: IconToday },
@@ -39,16 +49,19 @@ const NAV = [
   { href: "/settings", label: "Settings", Icon: IconSettings },
 ] as const;
 
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({ children, search, onboarding }: AppShellProps) {
   return (
     <ToastProvider>
-      <ShellFrame>{children}</ShellFrame>
+      <ShellFrame search={search} onboarding={onboarding}>
+        {children}
+      </ShellFrame>
     </ToastProvider>
   );
 }
 
-function ShellFrame({ children }: { children: ReactNode }) {
+function ShellFrame({ children, search, onboarding }: AppShellProps) {
   const pathname = usePathname();
+  const router = useRouter();
   useFirstRunSetup();
   useCaptureOwnerAndSync();
 
@@ -64,18 +77,57 @@ function ShellFrame({ children }: { children: ReactNode }) {
       <div className="fz-shell">
         <Navigation />
         <div style={{ minWidth: 0 }}>
-          <Topbar />
+          <Topbar search={search} />
           <SyncLine />
           <main
             id="main"
             className={`fz-main${pathname === "/today" ? " fz-main--today" : ""}${["/inbox", "/projects", "/notes"].includes(pathname) ? " fz-main--overview" : ""}${pathname === "/settings" ? " fz-main--settings" : ""}`}
             tabIndex={-1}
+            data-river-hero={pathname === "/today" && todayQuery.data ? "true" : undefined}
           >
+            {pathname === "/today" && todayQuery.data ? (
+              <RiverHero
+                detail={longDate(todayQuery.data.today.date)}
+                snapshot={{
+                  tasks: todayQuery.data.today.plan.tasks.map(
+                    ({ id, title, status, position, projectId }) => ({
+                      id,
+                      title,
+                      status,
+                      position,
+                      projectId,
+                    }),
+                  ),
+                  selectedTaskId: null,
+                  progress: todayQuery.data.today.plan.tasks.length
+                    ? todayQuery.data.today.plan.tasks.filter((task) => task.status === "completed")
+                        .length / todayQuery.data.today.plan.tasks.length
+                    : 0,
+                  environment: "woodland",
+                  theme: "dark",
+                  light: "night",
+                  motion: "still",
+                  quality: "still",
+                  companion: { form: "water-spirit", visible: false, cosmeticIds: [] },
+                }}
+                onIntent={(intent) => {
+                  if (intent.type === "inspectTask")
+                    router.push(`/tasks/${encodeURIComponent(intent.taskId)}`);
+                  if (intent.type === "focusTask")
+                    router.push(`/focus/${encodeURIComponent(intent.taskId)}`);
+                  if (intent.type === "selectProject")
+                    router.push(`/projects/${encodeURIComponent(intent.projectId)}`);
+                }}
+                fallback={
+                  <p>Capture something when it comes to mind, then choose a few tasks for Today.</p>
+                }
+              />
+            ) : null}
             {children}
           </main>
         </div>
       </div>
-      <FirstRunChoices />
+      {onboarding === undefined ? <FirstRunChoices /> : onboarding}
     </QuickAddProvider>
   );
 }
@@ -129,7 +181,7 @@ function isActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-function Topbar() {
+function Topbar({ search }: { search?: SearchAdapter }) {
   const quickAdd = useQuickAdd();
   const ai = useAi();
   return (
@@ -138,15 +190,16 @@ function Topbar() {
         FlowZone
       </Link>
       <div className="fz-topbar-actions">
+        <WorkspaceTools search={search} />
         {/* Only offered once Tasks and chat is on. With AI off the top bar is the plain app. */}
         <ExtensionSlot name="global-assistant">
           {ai.features ? <GlobalAssistant /> : undefined}
         </ExtensionSlot>
-        <Button small variant="soft" onClick={() => quickAdd.open()} data-testid="quick-add-button">
-          <IconPlus aria-hidden="true" width={18} height={18} />
-          Capture
-        </Button>
       </div>
+      <Button small variant="soft" onClick={() => quickAdd.open()} data-testid="quick-add-button">
+        <IconPlus aria-hidden="true" width={18} height={18} />
+        Capture
+      </Button>
     </div>
   );
 }

@@ -6,6 +6,13 @@ import type { SVGProps } from "react";
  */
 type IconProps = SVGProps<SVGSVGElement>;
 
+export const IconSearch = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="10.5" cy="10.5" r="6.5" />
+    <path d="m16 16 4.5 4.5" />
+  </Icon>
+);
+
 function Icon({ children, ...props }: IconProps) {
   return (
     <svg

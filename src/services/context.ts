@@ -16,6 +16,8 @@ import {
  * server clock. Contract: docs/contracts/api.md, "Time and dates".
  */
 export interface ServiceContext {
+  /** Server-only provenance. Never populated from request data. */
+  readonly mutationOrigin?: "ai";
   readonly user: UserContext;
   readonly scope: UserScope;
   readonly timeZone: string;

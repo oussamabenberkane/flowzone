@@ -3,6 +3,7 @@ import type { ServiceContext } from "../context";
 import { coreLifecycleHandler } from "./core";
 import { aiLifecycleHandler } from "../ai/lifecycle";
 import { nudgesLifecycleHandler } from "../nudges/lifecycle";
+import { workspaceLifecycleHandler } from "../workspace-lifecycle";
 
 /**
  * THE data lifecycle registry: the single list every export and every account deletion
@@ -42,6 +43,7 @@ export const LIFECYCLE_HANDLERS: readonly LifecycleHandler[] = [
   coreLifecycleHandler,
   aiLifecycleHandler,
   nudgesLifecycleHandler,
+  workspaceLifecycleHandler,
 ];
 
 const SAFE_PATH = /^(?!\/)(?!.*(^|\/)\.\.(\/|$))[^\\\u0000]+$/;

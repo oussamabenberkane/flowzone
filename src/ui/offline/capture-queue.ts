@@ -13,7 +13,9 @@
  * The state is a tiny external store, read with useSyncExternalStore by the shell.
  */
 import { useSyncExternalStore } from "react";
-import { messageFor, isNetworkError } from "@/ui/api/client";
+import { messageFor, isNetworkError, ApiRequestError } from "@/ui/api/client";
+import { changeDataOwner } from "@/ui/data/owner";
+import { clearQueryCache } from "@/ui/data/query";
 import {
   createEntry,
   createProject,
@@ -23,7 +25,7 @@ import {
   type CreateTaskInput,
 } from "@/ui/api/resources";
 import { invalidate } from "@/ui/data/query";
-import { CAPTURES, clearStore, deleteOne, getAll, putOne } from "./db";
+import { CAPTURES, deleteOne, getAll, getOne, putOne } from "./db";
 
 /** A note or journal entry written offline. Same shape as the API input, without the request id. */
 export type EntryDraft = Omit<CreateEntryInput, "clientRequestId">;
@@ -88,7 +90,14 @@ export function useCaptureQueue(): CaptureQueueState {
 let owner: string | null = null;
 
 export function setCaptureOwner(id: string | null): void {
+  if (owner !== id) {
+    changeDataOwner(id);
+    clearQueryCache();
+    publish({ items: [], loaded: false, storageError: null });
+    navigator.serviceWorker?.controller?.postMessage({ type: "FLOWZONE_OWNER", owner: id });
+  }
   owner = id;
+  if (id) void invalidate("");
   void loadCaptures().then(() => {
     if (owner !== null && navigator.onLine) void flushCaptures();
   });
@@ -96,21 +105,29 @@ export function setCaptureOwner(id: string | null): void {
 
 /** Reads the saved captures of the current person from the device. Safe to call often. */
 export async function loadCaptures(): Promise<void> {
+  const expected = owner;
   try {
     const all = await getAll<PendingCapture>(CAPTURES);
     const items = all
-      .filter((item) => owner !== null && item.owner === owner)
+      .filter((item) => expected !== null && item.owner === expected)
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-    publish({ items, loaded: true, storageError: null });
+    if (owner === expected) publish({ items, loaded: true, storageError: null });
   } catch {
     publish({ loaded: true });
   }
 }
 
-/** Removes every saved capture on this device. Used when signing out. */
+/** Removes only the departing account's captures. Used when signing out. */
 export async function clearDeviceCaptures(): Promise<void> {
+  const expected = owner;
+  setCaptureOwner(null);
   try {
-    await clearStore(CAPTURES);
+    const all = await getAll<PendingCapture>(CAPTURES);
+    await Promise.all(
+      all
+        .filter((item) => expected !== null && item.owner === expected)
+        .map((item) => deleteOne(CAPTURES, item.clientRequestId)),
+    );
   } finally {
     await loadCaptures();
   }
@@ -131,7 +148,11 @@ export async function saveCapture(input: {
   clientRequestId?: string;
 }): Promise<PendingCapture> {
   if (owner === null) {
-    throw new Error("We're still checking who is signed in. Please try again in a moment.");
+    throw new ApiRequestError({
+      code: "conflict",
+      status: 409,
+      message: "We're still checking who is signed in. Please try again in a moment.",
+    });
   }
   const capture: PendingCapture = {
     clientRequestId: input.clientRequestId ?? crypto.randomUUID(),
@@ -157,6 +178,9 @@ export async function saveCapture(input: {
 
 /** Drops a capture the person has decided not to keep. */
 export async function discardCapture(clientRequestId: string): Promise<void> {
+  const expected = owner;
+  const capture = await getOne<PendingCapture>(CAPTURES, clientRequestId);
+  if (!expected || owner !== expected || capture?.owner !== expected) return;
   await deleteOne(CAPTURES, clientRequestId);
   await loadCaptures();
 }
@@ -168,6 +192,7 @@ async function fieldsFor(
   if (capture.fields) return capture.fields;
 
   const parsed = await parseQuickAdd({ text: capture.text ?? "" });
+  if (capture.owner !== owner) throw new DOMException("Account changed", "AbortError");
   let projectId = parsed.projectId;
   if (!projectId && parsed.projectName) {
     // The same name the online quick-add would create. Retry-safe, like the task itself.
@@ -209,17 +234,20 @@ async function runFlush(): Promise<void> {
 
   try {
     for (const capture of [...state.items]) {
+      if (capture.owner !== owner) break;
       try {
         if (capture.entry) {
           // The same request id as the capture: a retry returns the entry already saved.
           await createEntry({ ...capture.entry, clientRequestId: capture.clientRequestId });
         } else {
           const fields = await fieldsFor(capture);
+          if (capture.owner !== owner) break;
           await createTask({ ...fields, clientRequestId: capture.clientRequestId });
         }
         await deleteOne(CAPTURES, capture.clientRequestId);
         created += 1;
       } catch (error) {
+        if (capture.owner !== owner) break;
         if (isNetworkError(error)) break;
         await putOne(CAPTURES, {
           ...capture,
@@ -244,9 +272,15 @@ async function runFlush(): Promise<void> {
  */
 export function startCaptureSync(): () => void {
   const onOnline = () => void flushCaptures();
+  const onController = () =>
+    navigator.serviceWorker?.controller?.postMessage({ type: "FLOWZONE_OWNER", owner });
   window.addEventListener("online", onOnline);
+  navigator.serviceWorker?.addEventListener("controllerchange", onController);
   void loadCaptures().then(() => {
     if (navigator.onLine) void flushCaptures();
   });
-  return () => window.removeEventListener("online", onOnline);
+  return () => {
+    window.removeEventListener("online", onOnline);
+    navigator.serviceWorker?.removeEventListener("controllerchange", onController);
+  };
 }
