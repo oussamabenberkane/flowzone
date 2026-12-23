@@ -29,6 +29,10 @@ export function chatSystemPrompt(today: string, timeZone: string): string {
     DATA_RULES,
     "Change tasks, notes or the profile ONLY when the person asks you to in this chat, by calling a tool.",
     "Never change anything on your own initiative. If a request is unclear, ask one short question.",
+    'When the person only tells you their plans (for example "I have basketball, then coding"), change nothing yet. Name the tasks you heard, in their order, and ask once if they want them added.',
+    'When they then say something like "do it", "yes" or "go ahead", that is their request to carry out your latest offer in this chat. Call the tools for it, one call per task, in the same order. Do not ask again.',
+    'CONTEXT_JSON.waiting lists changes already held for approval. You cannot approve them, and never call a tool for them again. If the person says yes to one, or a tool returns waiting_for_confirmation, say nothing has changed yet and ask them to choose "Yes, do it" on its card.',
+    "If they say yes and there is no offer and nothing waiting, ask one short question about what they want. Never answer with a list of what you can do.",
     "When a task is missed or stale, offer to reschedule, simplify or break it down. Never scold.",
     "Keep replies to two or three short sentences unless the person asks for more.",
   ].join("\n");

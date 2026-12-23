@@ -1000,6 +1000,18 @@ textarea.fz-input {
   overflow: auto;
   overscroll-behavior: contain;
 }
+.fz-sheet--fill {
+  height: min(88dvh, 52rem);
+}
+.fz-sheet--fill[open] {
+  display: flex;
+  flex-direction: column;
+}
+.fz-sheet--fill .fz-sheet-body {
+  flex: 1;
+  min-height: 0;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
 .fz-sheet::backdrop {
   background: var(--scrim);
 }

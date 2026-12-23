@@ -225,12 +225,15 @@ export function Sheet({
   title,
   children,
   testId,
+  fill = false,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   children: ReactNode;
   testId?: string;
+  /** Use the sheet's full height, for content that scrolls inside itself. */
+  fill?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
@@ -268,7 +271,7 @@ export function Sheet({
   return (
     <dialog
       ref={ref}
-      className="fz-sheet"
+      className={fill ? "fz-sheet fz-sheet--fill" : "fz-sheet"}
       aria-labelledby={titleId}
       data-testid={testId}
       onClick={(event) => {

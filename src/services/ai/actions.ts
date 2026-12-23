@@ -57,8 +57,10 @@ function cardOf(row: ActionRow, expiresAt: Date | null): ActionCard {
 }
 
 function pendingSummary(tool: string, args: unknown): string {
-  const ids = (args as { taskIds?: unknown[] }).taskIds;
+  const { taskIds: ids, title } = args as { taskIds?: unknown[]; title?: string };
   switch (tool) {
+    case "create_task":
+      return `Add “${title ?? "a task"}”`;
     case "delete_task":
       return "Delete a task";
     case "bulk_complete_tasks":

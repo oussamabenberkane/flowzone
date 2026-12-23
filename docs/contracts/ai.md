@@ -114,6 +114,8 @@ The first-run warning wording (recommended for the Frontend AI agent) is in sect
   ```
 
 - A tool-call round is followed by the model's final text. Up to 3 tool rounds per reply.
+- **Plans are offered first.** When the person only states a plan ("I have basketball, then coding"), the reply names the tasks in order and asks. "Do it", "yes" or "go ahead" is then the request to carry out the latest offer, through the same tools, tiers and batch rule. With nothing offered or waiting, the reply is one short question.
+- **A typed yes never confirms a pending action.** Pending actions need the tap described in section 7. The reply points to the card, and the panel moves the waiting cards to the end of the thread, in view. When the latest exchange is about something else, they sit above it.
 - Chat text is data. The system prompt says so, and every tool's arguments are validated against a schema before use.
 
 ---
@@ -128,6 +130,7 @@ Built by `buildContextData` in `src/services/ai/context.ts`, sent as **one syste
 | `tasks`             | `ai_features`                                           | up to 12 tasks: the 6 open tasks most recently touched, plus matches for the person's latest words (Backend full-text search). Each: `id`, `title` (≤200 chars), `status`, `dueDate`, `dueTime`, `priority`, `energy`, `projectName` |
 | `entries`           | `ai_notes_journal` **and** matches for the latest words | up to 3 notes or journal entries: `id`, `kind`, `title`, `entryDate`, `excerpt` (≤400 chars)                                                                                                                                         |
 | `profile`           | `ai_profile`                                            | accepted and edited profile items (up to 30). Proposed items are never sent.                                                                                                                                                         |
+| `waiting`           | chat only, when actions are pending                     | the card sentence of each action held for confirmation (up to 5), so a typed "do it" is not proposed twice                                                                                                                           |
 
 Chat sends the system prompt, the context line, and the last 8 completed messages. Feature calls send only the fields their purpose needs (for example, wording sends the task title and the reason, never notes).
 
@@ -309,20 +312,25 @@ It reads task ids from the `CONTEXT_JSON:` line.
 
 ### 14.1 Chat trigger phrases (the whole message, case-insensitive)
 
-| Message                      | Result                                                                            |
-| ---------------------------- | --------------------------------------------------------------------------------- |
-| `add <title>`                | `create_task` (low, applied, undoable)                                            |
-| `note <text>`                | `add_note` (low, applied, undoable)                                               |
-| `complete <title>`           | `complete_task` (low, applied, undoable) — the title must match a task in context |
-| `delete <title>`             | `delete_task` (confirm, **pending**)                                              |
-| `bulk complete`              | `bulk_complete_tasks` over open tasks in context (confirm, **pending**)           |
-| `plan my day` / `plan today` | `move_to_today` for 2 open tasks (low, applied)                                   |
-| `plan all`                   | `move_to_today` for 4 open tasks (confirm, **pending**: more than 3 items)        |
-| `break down <title>`         | `break_down_task` with 3 steps (low, applied, undoable)                           |
-| `remember <text>`            | `propose_profile_item` (low; **refused** when `ai_profile` is off)                |
-| `error`                      | provider unavailable → `{"type":"error","reason":"provider_down"}`                |
-| `rest`                       | provider rate limited → calm "AI is resting" error                                |
-| anything else                | a plain reply listing what it can do                                              |
+| Message                                                   | Result                                                                                                                                    |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `add <title>`                                             | `create_task` (low, applied, undoable)                                                                                                    |
+| `note <text>`                                             | `add_note` (low, applied, undoable)                                                                                                       |
+| `complete <title>`                                        | `complete_task` (low, applied, undoable) — the title must match a task in context                                                         |
+| `delete <title>`                                          | `delete_task` (confirm, **pending**)                                                                                                      |
+| `bulk complete`                                           | `bulk_complete_tasks` over open tasks in context (confirm, **pending**)                                                                   |
+| `plan my day` / `plan today`                              | `move_to_today` for 2 open tasks (low, applied)                                                                                           |
+| `plan all`                                                | `move_to_today` for 4 open tasks (confirm, **pending**: more than 3 items)                                                                |
+| `break down <title>`                                      | `break_down_task` with 3 steps (low, applied, undoable)                                                                                   |
+| `remember <text>`                                         | `propose_profile_item` (low; **refused** when `ai_profile` is off)                                                                        |
+| a plan, such as `I have a basketball session then coding` | an offer naming the tasks in order; nothing changes yet                                                                                   |
+| `do it`, `yes`, `go ahead`                                | after an offer: `create_task` for each task, in order. With a pending action: a reply pointing to its card. Otherwise: one short question |
+| `no`, `not now`, `leave it`                               | drops the offer, or points to "No, leave it" on a pending card                                                                            |
+| `error`                                                   | provider unavailable → `{"type":"error","reason":"provider_down"}`                                                                        |
+| `rest`                                                    | provider rate limited → calm "AI is resting" error                                                                                        |
+| anything else                                             | a short reply about what was written (greeting, thanks, feeling, question or statement)                                                   |
+
+A polite opening ("please", "can you …?") is ignored. Sentences are read by `standin-language.ts` and `src/shared/answers.ts`, with simple rules: "today" and "tomorrow" set the date, other times stay in the title. Tests: `src/server/ai/provider/standin.test.ts`.
 
 ### 14.2 Feature replies (by purpose)
 

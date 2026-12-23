@@ -21,6 +21,12 @@ The guarded preload supplies fixture configuration and blocks project `.env*` re
 node --import tsx --test src/ui/world/audio.test.ts src/ui/workspace/search-request.test.ts src/ui/workspace/contrast.test.ts src/ui/today/planning.test.ts src/ui/tasks/page-request.test.ts src/ui/notes/request-key.test.ts src/ui/focus/session.test.ts
 ```
 
+The scripted assistant replies are server-only code, so their tests need one more flag:
+
+```powershell
+node --conditions=react-server --import tsx --test src/server/ai/provider/standin.test.ts
+```
+
 The disposable database checks in `scripts/check-workspace.ts` and `scripts/check-platform.ts` require an isolated local fixture configured as described in [Agent 02's handoff](redesign/HANDOFF-02.md). Do not point them at real account data. The live focus check is likewise fixture only.
 
 Manual responsive, keyboard, screen-reader, offline and account journeys belong in a separate evidence log. An unauthenticated page view or source inspection is not a pass for a saved mutation. See [release review](redesign/RELEASE-REVIEW.md) for the current gaps.

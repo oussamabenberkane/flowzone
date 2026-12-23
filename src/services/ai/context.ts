@@ -42,6 +42,8 @@ export interface AiContextData {
     excerpt: string;
   }[];
   profile?: string[];
+  /** Chat only: the card text of changes held until the person taps to confirm. */
+  waiting?: string[];
 }
 
 export const CONTEXT_PREFIX = "CONTEXT_JSON:";
