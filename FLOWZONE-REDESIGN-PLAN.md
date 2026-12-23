@@ -2,6 +2,8 @@
 
 Planning baseline: 8 December 2026, checkout `39bfc42`. This package authorizes no execution by itself. No implementation agents were started. Only Markdown planning files were added. The user's later instruction excludes E2E: do not create, restore, or require an end-to-end suite.
 
+**Amended 23 December 2026.** The owner chose a fuller game layer: XP, levels and fourteen river finds, on by default. Where this plan says one daily credit, three cosmetics or off by default, follow [the workspace contract](docs/contracts/workspace.md) instead. Still in force: no consecutive-day streak, currency, reset, expiry or loss.
+
 Read this document, `FLOWZONE-REDESIGN-AUDIT.md`, `FLOWZONE-REDESIGN-CONTRACTS.md`, and your individual prompt before implementation. Existing contracts remain authoritative for current behavior; this package explicitly supersedes their old prohibition on optional progression, but never their data isolation, consent, recurrence, or lifecycle safeguards. Old numbered agent references in `docs/` belong to a previous project phase, not this roster.
 
 ## Vision and rationale

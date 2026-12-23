@@ -6,7 +6,7 @@ FlowZone is an installable, mobile-first web app. It is English only, has light 
 
 ## Principles
 
-- **Calm, never guilt-inducing.** No "overdue", no red states, no streaks, points, badges or confetti. A task you have not touched for a while is simply offered again, gently.
+- **Calm, never guilt-inducing.** No "overdue", red states, or missed-day warnings. XP, levels and river finds celebrate work and never take anything away after a gap. They can be switched off in Settings. A task you have not touched for a while is simply offered again, gently.
 - **Low friction.** Capture a thought in plain language in one tap, from anywhere. It goes to your Inbox, and you sort it later.
 - **Tasks are the foundation.** Everything else is there to help them, not to compete with them.
 - **AI is opt-in.** Four switches, all off by default. With everything off, FlowZone is a normal todo app: no AI surface appears at all.

@@ -2,15 +2,33 @@ import { Suspense } from "react";
 import { EntryForm } from "@/ui/notes/notes-screens";
 import { LoadingLine } from "@/ui/primitives";
 
-export default function EditEntryPage({ params }: { params: Promise<{ id: string }> }) {
+export default function EditEntryPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ from?: string }>;
+}) {
   return (
     <Suspense fallback={<LoadingLine />}>
-      <Loaded params={params} />
+      <Loaded params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Loaded({ params }: { params: Promise<{ id: string }> }) {
+async function Loaded({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ from?: string }>;
+}) {
   const { id } = await params;
-  return <EntryForm entryId={id} start={{ kind: "note" }} />;
+  const { from } = await searchParams;
+  return (
+    <EntryForm
+      entryId={id}
+      start={{ kind: "note", from: from === "note" || from === "journal" ? from : "all" }}
+    />
+  );
 }

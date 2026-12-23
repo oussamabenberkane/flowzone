@@ -349,13 +349,13 @@ All endpoints need a session. "Body" is the JSON body; "Query" is the URL query 
 
 ### 4.1 Projects
 
-| Method and path            | Body / query                 | Responses                                     |
-| -------------------------- | ---------------------------- | --------------------------------------------- |
-| `GET /api/projects`        | —                            | 200 `{ projects: [Project] }` (at most 200)   |
-| `POST /api/projects`       | `{ name, clientRequestId? }` | 201 `Project` · 200 same id again · 400       |
-| `GET /api/projects/:id`    | —                            | 200 `Project` · 404                           |
-| `PATCH /api/projects/:id`  | `{ name?, position? }`       | 200 `Project` · 404 · 400                     |
-| `DELETE /api/projects/:id` | —                            | 204 · 404 (tasks and entries keep their data) |
+| Method and path            | Body / query                 | Responses                                                                                                    |
+| -------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `GET /api/projects`        | —                            | 200 `{ projects: [Project] }` (at most 200), each with `taskCounts: { open, completed }` for top-level tasks |
+| `POST /api/projects`       | `{ name, clientRequestId? }` | 201 `Project` · 200 same id again · 400                                                                      |
+| `GET /api/projects/:id`    | —                            | 200 `Project` · 404                                                                                          |
+| `PATCH /api/projects/:id`  | `{ name?, position? }`       | 200 `Project` · 404 · 400                                                                                    |
+| `DELETE /api/projects/:id` | —                            | 204 · 404 (tasks and entries keep their data)                                                                |
 
 ### 4.2 Tasks
 

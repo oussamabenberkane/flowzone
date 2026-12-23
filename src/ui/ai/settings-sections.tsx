@@ -45,18 +45,21 @@ function ChatGPTConnectionSection() {
   const connection = useQuery("ai:chatgpt-connection", getChatGPTConnection);
   const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const result = params.get("chatgpt");
-    if (!result) return;
+  const [message, setMessage] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    const result = new URLSearchParams(window.location.search).get("chatgpt");
     const copy: Record<string, string> = {
       connected: "ChatGPT is connected. FlowZone can now use your plan for AI requests.",
       cancelled: "ChatGPT access wasn’t enabled. You can connect whenever you’re ready.",
       error: "FlowZone couldn’t finish connecting to ChatGPT. Try again.",
     };
-    setMessage(copy[result] ?? null);
+    return result ? (copy[result] ?? null) : null;
+  });
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const result = params.get("chatgpt");
+    if (!result) return;
     params.delete("chatgpt");
     const query = params.toString();
     window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
@@ -217,8 +220,12 @@ function AiChoicesSection() {
 
 function ProfileSection() {
   return (
-    <section className="fz-section" aria-labelledby="profile-title">
-      <h2 id="profile-title">Your profile</h2>
+    <section className="fz-section" aria-labelledby="memory-title">
+      <h2 id="memory-title">Memory</h2>
+      <p className={styles.lede}>
+        Read and edit what FlowZone remembers. Suggestions wait for your approval, and your memory
+        remains available when AI is off.
+      </p>
       <div style={{ marginTop: "var(--space-3)" }}>
         <ProfileManager />
       </div>

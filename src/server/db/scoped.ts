@@ -73,6 +73,12 @@ export interface UserScope {
   findById<T extends UserOwnedTable>(table: T, id: string): Promise<Row<T> | null>;
   /** How many of this user's rows match. */
   count<T extends UserOwnedTable>(table: T, where?: SQL): Promise<number>;
+  /** The same count, split by the value of one column. Rows with no value are left out. */
+  countBy<T extends UserOwnedTable>(
+    table: T,
+    column: AnyPgColumn,
+    where?: SQL,
+  ): Promise<Map<string, number>>;
 
   /**
    * Create a row owned by this user. Pass `clientRequestId` to make it idempotent:
@@ -184,6 +190,23 @@ class Scope implements UserScope {
       .from(t)
       .where(this.owned(t, where));
     return result?.total ?? 0;
+  }
+
+  async countBy<T extends UserOwnedTable>(
+    table: T,
+    column: AnyPgColumn,
+    where?: SQL,
+  ): Promise<Map<string, number>> {
+    assertOwnedTable(table);
+    const t: Owned = table;
+    const rows = await this.executor
+      .select({ value: column, total: countRows() })
+      .from(t)
+      .where(this.owned(t, where))
+      .groupBy(column);
+    return new Map(
+      rows.flatMap((row) => (row.value === null ? [] : [[String(row.value), row.total] as const])),
+    );
   }
 
   async create<T extends UserOwnedTable>(

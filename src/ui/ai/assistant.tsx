@@ -32,6 +32,11 @@ import styles from "./ai.module.css";
 
 export function GlobalAssistant() {
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const openAssistant = () => setOpen(true);
+    window.addEventListener("flowzone:open-assistant", openAssistant);
+    return () => window.removeEventListener("flowzone:open-assistant", openAssistant);
+  }, []);
   const pending = useQuery("ai:pending", listPendingActions);
   const waiting = pending.data?.actions.length ?? 0;
 

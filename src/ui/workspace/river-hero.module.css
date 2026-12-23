@@ -1,67 +1,32 @@
 .hero {
-  margin-bottom: var(--space-8);
+  margin-bottom: var(--space-10);
 }
 .heading {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
+  align-items: end;
   justify-content: space-between;
-  gap: var(--space-4);
-  margin-bottom: var(--space-5);
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-4);
 }
 .heading p {
   color: var(--ink-soft);
-  margin-top: var(--space-1);
 }
-.heading button {
-  flex-shrink: 0;
+.heading .meter {
+  flex: 0 1 11rem;
+  min-width: 9rem;
 }
-.bank {
-  --world-sky: #253f42;
-  --world-far: #344e49;
-  --world-land: #435e4e;
-  --world-near: #354c3e;
-  --world-bank: #6c795d;
-  --world-bank-shadow: #304e46;
-  --world-water: #36797b;
-  --world-shallows: #78b9ae;
-  --world-foam: #b8e1cf;
-  --world-stone: #8e9a87;
-  --world-reed: #b0c390;
-  --world-tree: #294738;
-  --world-moon: #d5d9a8;
-  --world-leaf: #d8e4a3;
-  --world-leaf-vein: #526b46;
-  border: 1px solid var(--line);
+.board {
+  position: relative;
   border-radius: var(--radius-lg);
-  overflow: clip;
   background: var(--surface);
-}
-.bank[data-night="true"] {
-  --world-sky: #152f38;
-  --world-far: #203d43;
-  --world-land: #294a46;
-  --world-near: #203e39;
-  --world-bank: #536553;
-  --world-bank-shadow: #183e3f;
-  --world-water: #27646d;
-  --world-shallows: #649da5;
-  --world-foam: #a3d8d0;
-  --world-stone: #7d918c;
-  --world-reed: #8eaa86;
-  --world-tree: #183932;
-  --world-moon: #c4d9d4;
-  --world-leaf: #c6dea6;
 }
 .scene {
   position: relative;
-  height: clamp(21rem, 35vw, 32rem);
-  min-width: 0;
   isolation: isolate;
-}
-.landscape {
-  width: 100%;
-  height: 100%;
-  display: block;
+  overflow: hidden;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--world-land);
 }
 .leaves {
   position: absolute;
@@ -69,155 +34,159 @@
 }
 .leaf {
   position: absolute;
-  width: 3.5rem;
-  height: 3.5rem;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0;
+  z-index: 1;
   display: grid;
   place-items: center;
-  transform: translate(-50%, -50%);
-  background: none;
+  /* The drawing is wider than the button, so centre the overflow too. */
+  place-content: center;
+  width: var(--touch);
+  height: var(--touch);
+  padding: 0;
   border: 0;
   border-radius: 50%;
+  background: none;
   cursor: pointer;
+  transform: translate(-50%, -50%);
 }
 .leaf svg {
-  width: 100%;
-  height: 100%;
-  grid-area: 1/1;
-  fill: var(--world-leaf);
-  filter: drop-shadow(0 3px 2px rgb(0 0 0 / 0.22));
+  grid-area: 1 / 1;
+  width: 4rem;
+  height: 3rem;
+  overflow: visible;
+  transform: scale(var(--leaf-scale));
 }
 .leaf span {
-  position: absolute;
-  inset-inline-end: -0.35rem;
-  inset-block-start: 0;
+  grid-area: 1 / 1;
+  z-index: 1;
   display: grid;
   place-items: center;
-  min-width: 1.25rem;
-  height: 1.25rem;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--world-night);
+  color: #fff;
+  font: 700 var(--text-xs) / 1 var(--font-body);
+}
+.leaf[aria-pressed="true"] span {
+  background: #fff;
+  color: var(--world-night);
+}
+.leaf[aria-pressed="true"]::before {
+  content: "";
+  position: absolute;
+  inset: -0.45rem -0.7rem;
+  border: 2.5px solid var(--world-foam);
   border-radius: 50%;
-  background: var(--surface);
-  color: var(--ink);
-  font: 700 var(--text-sm)/1 var(--font-body);
-}
-.leaf[data-completed="true"] svg {
-  fill: var(--world-stone);
-}
-.leaf[aria-pressed="true"] {
-  outline: 2px solid var(--world-foam);
-  outline-offset: 4px;
 }
 .leaf:focus-visible {
+  z-index: 3;
   outline: 3px solid var(--focus);
-  outline-offset: 5px;
+  outline-offset: 6px;
+  border-radius: 50%;
 }
-.sceneControls {
+.boat {
   position: absolute;
-  inset: var(--space-4) var(--space-4) auto;
-  display: flex;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-}
-.sceneControls button {
-  background: var(--surface);
-  color: var(--ink);
-  border-color: var(--control-line);
-}
-.caption {
-  position: absolute;
-  bottom: var(--space-4);
-  left: var(--space-4);
-  right: var(--space-4);
-  width: fit-content;
-  padding: var(--space-1) var(--space-3);
-  background: var(--surface);
-  color: var(--ink-soft);
-  border-radius: var(--radius-sm);
-  font-size: var(--text-sm);
-}
-.next {
-  min-width: 0;
-  padding: var(--space-6);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: flex-start;
-  gap: var(--space-4);
-  border-top: 1px solid var(--line);
-  background: var(--surface);
-}
-.next h2 {
-  font-size: clamp(1.75rem, 2.6vw, 2.5rem);
-  overflow-wrap: anywhere;
-  max-width: 22ch;
-}
-.step,
-.meta,
-.hint {
-  color: var(--ink-soft);
-}
-.step {
-  font-size: var(--text-sm);
-}
-.hint {
-  font-size: var(--text-sm);
-  max-width: 40ch;
-  margin-top: var(--space-2);
-}
-.actions {
-  display: flex;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-}
-@media (min-width: 1100px) {
-  .bank:has(.scene) {
-    display: grid;
-    grid-template-columns: minmax(0, 1.8fr) minmax(16rem, 1fr);
-  }
-  .next {
-    border-top: 0;
-    border-left: 1px solid var(--line);
-  }
+  z-index: 2;
+  width: 3.5rem;
+  pointer-events: none;
+  transform: translate(-50%, -72%) scale(var(--boat-scale));
 }
 @media (max-width: 639px) {
-  .leaf:nth-child(n + 4) {
-    display: none;
-  }
-  .heading {
-    align-items: flex-start;
-  }
-  .heading h1 {
-    font-size: var(--text-3xl);
-  }
-  .scene {
-    height: 20rem;
-  }
-  .sceneControls {
-    inset: var(--space-3) var(--space-3) auto;
-    gap: var(--space-1);
-  }
-  .sceneControls button {
-    padding-inline: var(--space-3);
-  }
-  .next {
-    padding: var(--space-5);
-  }
-  .caption {
-    left: var(--space-3);
-    bottom: var(--space-3);
-    font-size: var(--text-xs);
+  .boat {
+    width: 2.75rem;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  :global(html:not([data-motion="less"])) .scene[data-moving="true"] .current {
-    stroke-dasharray: 14 8;
-    animation: current 8s linear infinite;
+  :global(html:not([data-motion="less"])) .boat {
+    transition:
+      left 1100ms var(--ease-calm),
+      top 1100ms var(--ease-calm),
+      transform 1100ms var(--ease-calm);
   }
 }
-@keyframes current {
-  to {
-    stroke-dashoffset: -88;
+
+.options {
+  position: absolute;
+  z-index: 4;
+  inset-block-start: var(--space-3);
+  inset-inline-start: var(--space-3);
+}
+.options > button {
+  background: var(--surface);
+}
+.optionList {
+  display: grid;
+  width: 15rem;
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-sheet);
+  font-size: var(--text-sm);
+}
+.optionList p {
+  padding-bottom: var(--space-2);
+  color: var(--ink-soft);
+}
+/* With the river hidden the options stay reachable above the next task. */
+.board:not(:has(.scene)) {
+  padding-top: calc(var(--touch) + var(--space-4));
+}
+
+.dock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-6);
+  padding: var(--space-5) var(--space-6);
+}
+.dockText {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+.dockText h2 {
+  max-width: 34ch;
+  font-size: var(--text-2xl);
+  overflow-wrap: anywhere;
+}
+.dockText p {
+  margin-top: var(--space-1);
+  color: var(--ink-soft);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.reward {
+  color: var(--glow-text);
+  font-weight: 700;
+}
+
+/* The side rail already carries the meter on wide screens. */
+@media (min-width: 960px) {
+  .heading .meter {
+    display: none;
+  }
+}
+@media (max-width: 639px) {
+  .dock {
+    padding: var(--space-4);
+  }
+  .actions {
+    width: 100%;
+  }
+  .actions > button {
+    flex: 1 1 auto;
+    padding-inline: var(--space-4);
+  }
+  .leaf svg {
+    width: 3.25rem;
+    height: 2.45rem;
+  }
+  .boat {
+    width: 2.75rem;
   }
 }

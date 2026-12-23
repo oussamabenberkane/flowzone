@@ -68,6 +68,8 @@ export interface ProjectView {
   position: number;
   createdAt: string;
   updatedAt: string;
+  /** Top-level tasks, counted for the project list only. */
+  taskCounts?: { open: number; completed: number };
 }
 
 export interface EntryView {

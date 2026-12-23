@@ -1,0 +1,25 @@
+.editor {
+  max-width: 52rem;
+  min-width: 0;
+}
+.editor :global(.fz-task-body),
+.editor :global(.fz-link-row) {
+  overflow-wrap: anywhere;
+}
+.details {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--space-4);
+}
+.details summary {
+  min-height: var(--touch);
+  cursor: pointer;
+  font-weight: 600;
+}
+.details fieldset {
+  border: 0;
+  padding: 0;
+  margin: var(--space-3) 0 0;
+  min-width: 0;
+}

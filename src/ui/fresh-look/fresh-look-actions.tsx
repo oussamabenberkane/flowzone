@@ -5,7 +5,7 @@
  * Shared by the eddy on Today and by the task detail page, so the words and the behaviour match.
  * Nothing here is automatic. Each option is a deliberate choice the person makes.
  */
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { addDays } from "@/shared/calendar";
 import type { TaskView } from "@/shared/views";
 import { messageFor } from "@/ui/api/client";
@@ -28,12 +28,15 @@ export function FreshLookActions({
 }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const pending = useRef(false);
   const [customDate, setCustomDate] = useState("");
   const [steps, setSteps] = useState("");
   const [dropping, setDropping] = useState(false);
   const isRepeating = task.recurrence !== null;
 
   async function run(action: () => Promise<unknown>, message: string) {
+    if (pending.current) return;
+    pending.current = true;
     setBusy(true);
     try {
       await action();
@@ -43,6 +46,7 @@ export function FreshLookActions({
     } catch (error) {
       toast.show(messageFor(error), { tone: "problem" });
     } finally {
+      pending.current = false;
       setBusy(false);
     }
   }
@@ -114,6 +118,7 @@ export function FreshLookActions({
         {!isRepeating ? (
           <div className="fz-row">
             <TextField
+              disabled={busy}
               label="Or pick a day"
               type="date"
               value={customDate}
@@ -134,6 +139,7 @@ export function FreshLookActions({
       {task.parentTaskId === null ? (
         <div className="fz-stack">
           <TextAreaField
+            disabled={busy}
             label="Break it into steps"
             hint={`One step per line, up to ${MAX_STEPS}. Small enough to start.`}
             value={steps}
@@ -210,7 +216,7 @@ export function FreshLookActions({
           </>
         ) : (
           <div className="fz-row">
-            <Button variant="quiet" onClick={() => setDropping(true)}>
+            <Button disabled={busy} variant="quiet" onClick={() => setDropping(true)}>
               Let it go
             </Button>
           </div>

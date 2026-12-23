@@ -1,0 +1,212 @@
+/* Level meter */
+.meter {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--touch);
+  padding: var(--space-2);
+  border-radius: var(--radius);
+  color: var(--ink);
+  text-decoration: none;
+}
+.meter:hover {
+  background: var(--river-wash);
+}
+.badge {
+  display: grid;
+  place-items: center;
+  min-width: 2.75rem;
+  height: 2.5rem;
+  padding-inline: var(--space-2);
+  /* A river stone, not a medal. */
+  border-radius: 58% 42% 48% 52% / 56% 50% 50% 44%;
+  background: var(--glow);
+  color: var(--glow-contrast);
+  font: 600 var(--text-xl) / 1 var(--font-display);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.meterText {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+.level {
+  font-weight: 700;
+  line-height: 1.1;
+}
+.toGo {
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+  line-height: 1.2;
+}
+.track {
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--track);
+}
+.track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--glow);
+  transform-origin: left;
+  transition: transform calc(var(--dur-drift) * 1.4) var(--ease-calm);
+}
+
+/* Collection */
+.collection {
+  scroll-margin-top: calc(var(--header-height) + var(--space-6));
+}
+.collectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+.collectionHead p,
+.nextFind,
+.footnote {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+.nextFind {
+  margin-block: var(--space-1) var(--space-4);
+}
+.nextFind strong {
+  color: var(--glow-text);
+}
+.footnote {
+  margin-top: var(--space-3);
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.75rem, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tiles li {
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  min-width: 0;
+  padding: var(--space-3) var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.tiles svg {
+  width: 100%;
+  height: 3.5rem;
+  margin-bottom: var(--space-2);
+}
+.tiles li[data-found="true"] {
+  background: var(--surface);
+}
+.tiles li[data-found="false"] {
+  background: var(--track-soft);
+}
+/* Not found yet: the shape is there, the colour is not. */
+.tiles li[data-found="false"] svg {
+  filter: brightness(0) invert(0.62) sepia(0.2) hue-rotate(120deg);
+  opacity: 0.4;
+}
+:global(html[data-palette="daylight"]) .tiles li[data-found="false"] svg {
+  filter: brightness(0);
+  opacity: 0.25;
+}
+.findName {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 1.25;
+}
+.findState {
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+  line-height: 1.3;
+}
+.tiles li[data-found="true"] .findState {
+  color: var(--glow-text);
+}
+
+.reward {
+  max-width: 48ch;
+  color: var(--ink-soft);
+}
+.reward strong {
+  color: var(--glow-text);
+}
+
+/* Moments */
+.moments {
+  position: fixed;
+  z-index: 30;
+  inset-block-start: calc(var(--header-height) + var(--space-3) + env(safe-area-inset-top));
+  inset-inline-end: var(--space-4);
+  display: grid;
+  justify-items: end;
+  gap: var(--space-2);
+  width: min(22rem, calc(100vw - 2rem));
+  pointer-events: none;
+}
+.gain {
+  padding: var(--space-1) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--glow);
+  color: var(--glow-contrast);
+  font-weight: 700;
+  animation: arrive 260ms var(--ease-calm);
+}
+.growth {
+  pointer-events: auto;
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--glow);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-sheet);
+  animation: arrive 420ms var(--ease-calm);
+}
+.growthArt {
+  display: grid;
+  align-content: center;
+  gap: var(--space-2);
+  flex: 0 0 6.5rem;
+  padding: var(--space-3);
+  background: var(--world-near);
+}
+.growthArt svg {
+  width: 100%;
+  max-height: 5rem;
+}
+.growthText {
+  display: grid;
+  align-content: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-4);
+}
+.growthTitle {
+  font: 500 var(--text-xl) / 1.15 var(--font-display);
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gain,
+  .growth {
+    animation: none;
+  }
+}
+:global(html[data-motion="less"]) :is(.gain, .growth) {
+  animation: none;
+}

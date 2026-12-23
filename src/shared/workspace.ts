@@ -34,7 +34,7 @@ export const DEFAULT_WORKSPACE_PREFERENCES: Readonly<WorkspacePreferences> = {
   lightMode: "auto",
   sceneEnabled: true,
   intensity: "still",
-  progressionEnabled: false,
+  progressionEnabled: true,
   focusCollectionEnabled: false,
   companion: { form: "water-spirit", visible: false, decorativeOnly: false },
   proactivity: "off",
@@ -72,15 +72,12 @@ export interface WorkspaceInsightsView {
     historyComplete: false;
     explanation: string;
   };
-  activeDays: Array<{ date: string; source: "task" | "focus" }>;
+  activeDays: Array<{ date: string; source: "task" | "focus"; xp: number }>;
   focus: FocusSummaryView[];
-  cosmeticIds: string[];
+  cosmeticIds: import("./river-finds").RiverFindId[];
+  progress: import("./progress").ProgressSummary;
+  today: string;
 }
-export const COSMETIC_MILESTONES = [
-  { days: 3, id: "river-stones" },
-  { days: 7, id: "bank-reeds" },
-  { days: 14, id: "lantern-glow" },
-] as const;
 /** No client award endpoint exists. These are exported evidence labels only. */
 export const progressEventSchema = z.discriminatedUnion("type", [
   z

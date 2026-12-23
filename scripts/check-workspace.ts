@@ -164,6 +164,19 @@ async function main() {
     await workspace.getWorkspacePreferences(a),
     contracts.DEFAULT_WORKSPACE_PREFERENCES,
   );
+  // Saved while progress was opt-in and never chosen: on. Switched off by the person: stays off.
+  const { ensureWorkspace } = workspace;
+  const legacy = await ensureWorkspace(b);
+  await b.scope.updateById(model.workspacePreferences, legacy.id, {
+    preferences: { ...contracts.DEFAULT_WORKSPACE_PREFERENCES, progressionEnabled: false },
+  });
+  const inherited = await workspace.getWorkspacePreferences(b);
+  assert.equal(inherited.progressionEnabled, true);
+  await workspace.saveWorkspacePreferences(b, { ...inherited, intensity: "subtle" });
+  assert.equal((await workspace.getWorkspacePreferences(b)).progressionEnabled, true);
+  await workspace.saveWorkspacePreferences(b, { ...inherited, progressionEnabled: false });
+  assert.equal((await workspace.getWorkspacePreferences(b)).progressionEnabled, false);
+  console.log("PASS progress is on until a person switches it off, and their choice is kept");
   const originalConsent = (await settings.getSettings(a)).consent;
   const pref = {
     ...contracts.DEFAULT_WORKSPACE_PREFERENCES,
@@ -184,6 +197,7 @@ async function main() {
 
   await Promise.all(Array.from({ length: 8 }, () => taskServices.completeTask(day, task.id, {})));
   assert.equal((await workspace.getWorkspaceInsights(day)).activeDays.length, 1);
+  assert.equal((await workspace.getWorkspaceInsights(day)).progress.totalXp, 30);
   await taskServices.updateTask(day, task.id, { status: "pending" });
   const tomorrow = at(a, "2026-12-12T17:00:00Z");
   await taskServices.completeTask(tomorrow, task.id, {});
@@ -216,6 +230,7 @@ async function main() {
   }
   assert.equal(summary?.activeElapsedMs, 300_000);
   assert.equal((await workspace.getWorkspaceInsights(tomorrow)).activeDays.length, 2);
+  assert.equal((await workspace.getWorkspaceInsights(tomorrow)).progress.todayXp, 15);
   await workspace.pulseFocus(at(a, new Date(start + 330_000).toISOString()), sid, pulse);
   assert.equal((await workspace.getWorkspaceInsights(tomorrow)).focus[0].activeElapsedMs, 300_000);
   const missed = await workspace.pulseFocus(at(a, new Date(start + 900_000).toISOString()), sid, {
@@ -297,7 +312,24 @@ async function main() {
   await taskServices.completeTask(off, undoTask.id, {});
   assert.equal((await workspace.getWorkspaceInsights(off)).activeDays.length, 2);
   await taskServices.completeTask(off, parent.id, {});
-  assert((await workspace.getWorkspaceInsights(off)).cosmeticIds.includes("river-stones"));
+  const grown = await workspace.getWorkspaceInsights(off);
+  assert(grown.cosmeticIds.includes("river-stones"));
+  assert.equal(grown.progress.totalXp, 75);
+  assert.equal(grown.progress.level, 2);
+  // A second task the same day adds experience to the same row, up to the daily maximum.
+  for (let index = 0; index < 13; index++) {
+    const extra = (await taskServices.createTask(off, { title: `Extra ${index}` })).task;
+    await taskServices.completeTask(off, extra.id, {});
+    if (index === 0) assert.equal((await workspace.getWorkspaceInsights(off)).progress.todayXp, 50);
+  }
+  const capped = await workspace.getWorkspaceInsights(off);
+  assert.equal(capped.progress.todayXp, 250);
+  assert.equal(capped.activeDays.length, 3);
+  // Travelling west across midnight adds to the later day and never opens a second one.
+  const west = (await taskServices.createTask(tomorrow, { title: "West" })).task;
+  await taskServices.completeTask(tomorrow, west.id, {});
+  assert.equal((await workspace.getWorkspaceInsights(off)).progress.totalXp, 295);
+  console.log("PASS experience totals, daily maximum, levels and timezone rollback");
   await settings.updateConsent(a, { ai_features: false });
   await assert.rejects(
     runToolBatch(off, access, null, [

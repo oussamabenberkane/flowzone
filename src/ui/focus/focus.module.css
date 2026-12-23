@@ -6,44 +6,80 @@
 }
 .topbar {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 16px;
-  margin-bottom: 24px;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-4);
 }
-.topbar > div {
-  min-width: 0;
+.topbar a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
 }
-.topbar > button {
-  flex-shrink: 0;
-  white-space: nowrap;
+.river {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
 }
-.scene {
-  margin-bottom: 32px;
+.boat {
+  position: absolute;
+  width: clamp(2rem, 9%, 3.5rem);
+  transform: translate(-50%, -72%) scale(var(--boat-scale));
 }
 .sceneTools {
   display: flex;
-  gap: 8px;
   flex-wrap: wrap;
-  margin-top: 12px;
+  margin-top: var(--space-1);
 }
 .work {
   display: grid;
-  justify-items: center;
-  gap: 24px;
+  justify-items: start;
+  gap: var(--space-6);
   max-width: 42rem;
   margin-inline: auto;
-  padding: 24px clamp(0px, 2vw, 24px) 40px;
+  padding-block: var(--space-5) var(--space-10);
   min-width: 0;
   color: var(--ink);
 }
 .current {
   display: grid;
-  justify-items: center;
-  gap: 16px;
-  text-align: center;
+  justify-items: start;
+  gap: var(--space-3);
   width: 100%;
   overflow-wrap: anywhere;
+}
+/* Beside the river on a wide screen, so the step and the clock never scroll out from under it. */
+@media (min-width: 960px) {
+  .focus[data-river="true"] {
+    display: grid;
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1fr);
+    column-gap: var(--space-10);
+    align-items: start;
+  }
+  .focus[data-river="true"] .topbar {
+    grid-column: 1 / -1;
+  }
+  .focus[data-river="true"] .scene {
+    position: sticky;
+    top: calc(var(--header-height) + var(--space-4));
+  }
+  .focus[data-river="true"] .river {
+    max-height: calc(100dvh - var(--header-height) - 7rem);
+    width: 100%;
+  }
+  .focus[data-river="true"] .work {
+    margin-inline: 0;
+    padding-top: 0;
+  }
+}
+.step {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.step > h1 {
+  padding-top: 0.15rem;
 }
 .disclosure {
   font-size: var(--text-sm);
@@ -57,19 +93,4 @@
 }
 .work :is(button, a) {
   min-height: 44px;
-}
-.focus[data-minimal="true"] .work {
-  padding-top: 48px;
-}
-@media (max-width: 480px) {
-  .topbar {
-    align-items: flex-start;
-    flex-wrap: wrap;
-  }
-  .work {
-    padding-inline: 0;
-  }
-  .scene {
-    margin-bottom: 16px;
-  }
 }

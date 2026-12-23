@@ -14,21 +14,26 @@
   color-scheme: dark;
 
   /* Colour. Named after the river. */
-  --paper: #213335; /* dim day variant; no bright page backgrounds */
-  --surface: #293f40;
-  --eddy: #303e35;
-  --ink: #f0f5f1;
-  --ink-soft: #c4d4ce;
-  --river: #a3d8d0;
-  --river-contrast: #102022;
-  --river-wash: #345151;
-  --moss: #b4d6a0;
-  --pebble: #dfc99e;
-  --line: #4e6663;
-  --control-line: #819b95;
-  --focus: #b9dcff;
-  --scrim: rgb(14 28 30 / 0.42);
-  --shadow-sheet: 0 18px 48px rgb(14 28 30 / 0.22);
+  --paper: #2b2039; /* dim day variant; no bright page backgrounds */
+  --surface: #392c4a;
+  --eddy: #49333f;
+  --ink: #f8f1f8;
+  --ink-soft: #d3c5da;
+  --river: #ffad9a;
+  --river-contrast: #2b0f14;
+  --river-wash: #523d60;
+  --moss: #d5e8a0;
+  --pebble: #f5caa2;
+  --glow: #ffd27a; /* what you have gathered: XP, levels and finds only */
+  --glow-text: var(--glow);
+  --glow-contrast: #2e1f06;
+  --track: #221930;
+  --track-soft: #32273f;
+  --line: #5d4b6e;
+  --control-line: #a795b6;
+  --focus: #bcdcff;
+  --scrim: rgb(18 11 27 / 0.5);
+  --shadow-sheet: 0 18px 48px rgb(18 11 27 / 0.35);
 
   /* Type. Newsreader is the voice for headings; Atkinson Hyperlegible Next runs the interface. */
   --font-display: var(--font-newsreader), Georgia, "Times New Roman", serif;
@@ -74,45 +79,84 @@
   --content-max: 40rem;
   --nav-height: 4.25rem;
   --header-height: 3.5rem;
+  --loader-far: #8d7fd0;
 }
 
 /* ---------- 2. Tokens: dark, following the system ---------- */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --paper: #0f1a1c;
-    --surface: #162527;
-    --eddy: #1f2a25;
-    --ink: #e3ece8;
-    --ink-soft: #a9bbb6;
-    --river: #7fc4c1;
-    --river-contrast: #0c1718;
-    --river-wash: #22393b;
-    --moss: #9bcb91;
-    --pebble: #d2bc8c;
-    --line: #3a4f51;
-    --control-line: #738e89;
-    --focus: #9fd8ff;
-    --scrim: rgb(0 0 0 / 0.55);
-    --shadow-sheet: 0 18px 48px rgb(0 0 0 / 0.5);
+    --paper: #1d1528;
+    --surface: #2a1f39;
+    --eddy: #3a2836;
+    --ink: #f4ecf5;
+    --ink-soft: #c3b3cc;
+    --river: #ff9b85;
+    --river-contrast: #2b0f14;
+    --river-wash: #43304f;
+    --moss: #c9e08a;
+    --pebble: #f0bd8f;
+    --glow: #ffc861;
+    --track: #46365a;
+    --track-soft: #211830;
+    --line: #4b3b5c;
+    --control-line: #9682a6;
+    --focus: #a9d4ff;
+    --scrim: rgb(10 6 17 / 0.6);
+    --shadow-sheet: 0 18px 48px rgb(10 6 17 / 0.55);
+    --loader-far: #7a6cc4;
   }
 }
 
 :root[data-theme="dark"] {
-  --paper: #0f1a1c;
-  --surface: #162527;
-  --eddy: #1f2a25;
-  --ink: #e3ece8;
-  --ink-soft: #a9bbb6;
-  --river: #7fc4c1;
-  --river-contrast: #0c1718;
-  --river-wash: #22393b;
-  --moss: #9bcb91;
-  --pebble: #d2bc8c;
-  --line: #3a4f51;
-  --control-line: #738e89;
-  --focus: #9fd8ff;
-  --scrim: rgb(0 0 0 / 0.55);
-  --shadow-sheet: 0 18px 48px rgb(0 0 0 / 0.5);
+  --paper: #1d1528;
+  --surface: #2a1f39;
+  --eddy: #3a2836;
+  --ink: #f4ecf5;
+  --ink-soft: #c3b3cc;
+  --river: #ff9b85;
+  --river-contrast: #2b0f14;
+  --river-wash: #43304f;
+  --moss: #c9e08a;
+  --pebble: #f0bd8f;
+  --glow: #ffc861;
+  --track: #46365a;
+  --track-soft: #211830;
+  --line: #4b3b5c;
+  --control-line: #9682a6;
+  --focus: #a9d4ff;
+  --scrim: rgb(10 6 17 / 0.6);
+  --shadow-sheet: 0 18px 48px rgb(10 6 17 / 0.55);
+  --loader-far: #7a6cc4;
+}
+
+/* ---------- 2b. Tokens: daylight, the bright palette chosen from the top bar ---------- */
+:root[data-palette="daylight"] {
+  color-scheme: light;
+  --paper: #e4f2fc;
+  --surface: #ffffff;
+  --eddy: #ffe9a8;
+  --ink: #14284a;
+  --ink-soft: #435677;
+  --river: #1a56cf;
+  --river-contrast: #ffffff;
+  --river-wash: #d5e6fc;
+  --moss: #2a7438;
+  --pebble: #925400;
+  --glow: #ffc62b;
+  --glow-text: #855600; /* amber is too pale to read as text on white */
+  --glow-contrast: #3a2700;
+  --track: #c6daee;
+  --track-soft: #d4e6f4;
+  --line: #bcd3e8;
+  --control-line: #58769b;
+  --focus: #b5175a;
+  --scrim: rgb(20 40 74 / 0.45);
+  --shadow-sheet: 0 18px 48px rgb(20 40 74 / 0.22);
+  --loader-far: #62b4ec;
+  --boat-sail: #ff7a59;
+  --boat-sail-shade: #e2583a;
+  --boat-hull: #ffc62b;
+  --boat-hull-shade: #eda200;
 }
 
 /* ---------- 3. Accessibility overrides (set on <html> by the in-app controls) ---------- */
@@ -241,40 +285,16 @@ a {
 }
 
 .fz-loading {
-  display: inline-flex;
+  display: flex;
+  flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: var(--space-3);
-  min-height: var(--touch);
-  margin: 0;
+  width: 100%;
+  min-height: 10rem;
+  margin: auto;
   color: var(--ink-soft);
-}
-.fz-loading-ripple {
-  flex: none;
-  width: var(--space-10);
-  height: 1.75rem;
-  color: var(--river);
-}
-.fz-loading-ripple path {
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  opacity: 0.4;
-}
-@media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion="less"]) .fz-loading-ripple path {
-    animation: fz-ripple var(--dur-ripple) ease-in-out infinite;
-  }
-  :root:not([data-motion="less"]) .fz-loading-ripple path:nth-child(2) {
-    animation-delay: 180ms;
-  }
-  :root:not([data-motion="less"]) .fz-loading-ripple path:nth-child(3) {
-    animation-delay: 360ms;
-  }
-}
-@keyframes fz-ripple {
-  50% {
-    opacity: 1;
-  }
+  text-align: center;
 }
 
 /* ---------- 5. App shell ---------- */
@@ -312,6 +332,16 @@ a {
   margin-left: auto;
 }
 
+.fz-palette-toggle {
+  min-width: var(--touch);
+  min-height: var(--touch);
+}
+@media (max-width: 47.99rem) {
+  .fz-palette-toggle span {
+    display: none;
+  }
+}
+
 .fz-main {
   width: 100%;
   max-width: var(--content-max);
@@ -326,7 +356,7 @@ a {
   max-width: 60rem;
 }
 .fz-main--settings {
-  max-width: 52rem;
+  max-width: 68rem;
 }
 
 /* The one navigation: a fixed bottom bar on phones, a side rail on wide screens (see below). */
@@ -428,7 +458,8 @@ a {
   color: var(--ink);
 }
 @media (max-width: 959px) {
-  .fz-account-trigger {
+  .fz-account-trigger,
+  .fz-nav > .fz-rail-meter {
     display: none;
   }
   .fz-nav-list a {
@@ -476,8 +507,14 @@ a {
     grid-template-columns: 1fr;
     gap: var(--space-1);
   }
+  .fz-rail-meter {
+    margin-block: auto var(--space-3);
+  }
   .fz-account-trigger {
     order: 1;
+    margin-inline-start: var(--space-2);
+  }
+  .fz-nav:not(:has(.fz-rail-meter)) .fz-account-trigger {
     margin-top: auto;
   }
   #fz-account-panel {
@@ -493,7 +530,8 @@ a {
   .fz-main {
     padding-bottom: var(--space-12);
   }
-  .fz-main--today {
+  .fz-main--today,
+  .fz-main--settings {
     padding-right: clamp(var(--space-6), 4vw, var(--space-12));
     padding-left: clamp(var(--space-6), 4vw, var(--space-12));
   }
@@ -513,8 +551,6 @@ a {
   gap: var(--space-3);
   margin-bottom: var(--space-5);
   flex-wrap: wrap;
-  padding-bottom: var(--space-4);
-  border-bottom: 1px solid var(--line);
 }
 .fz-screen-title p {
   color: var(--ink-soft);
@@ -697,6 +733,22 @@ textarea.fz-input {
   outline-offset: 3px;
 }
 
+.fz-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--touch);
+  font-weight: 600;
+  cursor: pointer;
+}
+.fz-check input {
+  flex: none;
+  width: 1.4rem;
+  height: 1.4rem;
+  margin: 0;
+  accent-color: var(--river);
+}
+
 .fz-toggle {
   display: flex;
   align-items: center;
@@ -706,11 +758,50 @@ textarea.fz-input {
   font-weight: 600;
   cursor: pointer;
 }
+/* A switch, still a native checkbox underneath. */
 .fz-toggle input {
-  width: 1.5rem;
-  height: 1.5rem;
-  accent-color: var(--river);
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 3rem;
+  height: 1.75rem;
   margin: 0;
+  border: 1.5px solid var(--control-line);
+  border-radius: var(--radius-pill);
+  background: var(--track);
+  cursor: pointer;
+}
+.fz-toggle input::before {
+  content: "";
+  position: absolute;
+  inset-block: 0.2rem;
+  inset-inline-start: 0.2rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--ink);
+  transition: translate var(--dur-quick) ease;
+}
+.fz-toggle input:checked {
+  border-color: var(--river);
+  background: var(--river);
+}
+.fz-toggle input:checked::before {
+  background: var(--river-contrast);
+  translate: 1.22rem 0;
+}
+.fz-toggle input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fz-toggle input::before {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .fz-toggle input {
+    appearance: auto;
+  }
 }
 
 /* ---------- 9. Cards, eddy and empty states ---------- */
@@ -755,22 +846,41 @@ textarea.fz-input {
 /* ---------- 10. Task rows and leaves ---------- */
 .fz-list {
   display: grid;
-  gap: var(--space-1);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* Rows share one surface and are told apart by a hairline, so a long list stays a list. */
+.fz-list:has(> .fz-task) {
+  overflow: clip;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
 .fz-task {
   display: grid;
   grid-template-columns: var(--touch) minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-1) var(--space-2) var(--space-1) 0;
-  border-radius: var(--radius);
+  column-gap: var(--space-2);
+  min-height: 3.75rem;
+  padding: var(--space-1) var(--space-3);
+}
+.fz-task--placed {
+  grid-template-columns: 1.5rem var(--touch) minmax(0, 1fr) auto;
+}
+.fz-task + .fz-task {
+  border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
 }
 .fz-task:hover {
   background: var(--river-wash);
+}
+/* The same number the leaf carries on the river. */
+.fz-task-place {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
 }
 .fz-task-body {
   display: grid;
@@ -789,13 +899,12 @@ textarea.fz-input {
 }
 @media (max-width: 29.99rem) {
   .fz-task {
-    grid-template-columns: var(--touch) minmax(0, 1fr);
+    padding-inline: var(--space-2);
+    column-gap: var(--space-1);
   }
-  .fz-task-actions {
-    grid-column: 2;
-    grid-row: 2;
-    margin-top: calc(var(--space-1) * -1);
-    padding-bottom: var(--space-1);
+  .fz-task-actions:has(> :nth-child(2)) {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
   }
 }
 .fz-task-body a {
@@ -955,7 +1064,8 @@ textarea.fz-input {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
+  min-height: 3.25rem;
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--ink);
@@ -963,7 +1073,12 @@ textarea.fz-input {
   box-shadow: var(--shadow-sheet);
   font-size: var(--text-sm);
 }
+.fz-toast > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .fz-toast button {
+  flex: none;
   margin-left: auto;
   min-height: var(--touch);
   padding: 0 var(--space-3);
@@ -979,35 +1094,7 @@ textarea.fz-input {
   color: var(--river);
 }
 
-/* ---------- 12. Focus screen ---------- */
-.fz-focus {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-5);
-  padding-top: var(--space-4);
-  text-align: center;
-}
-.fz-focus-leaf {
-  width: min(70vw, 14rem);
-}
-.fz-focus-leaf svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  overflow: visible;
-}
-.fz-focus-leaf .fz-leaf-body {
-  fill: var(--surface);
-  stroke: var(--moss);
-  stroke-width: 1.2;
-}
-.fz-focus-leaf .fz-leaf-vein {
-  stroke: var(--moss);
-  stroke-width: 1.2;
-  fill: none;
-  stroke-linecap: round;
-}
-
+/* ---------- 12. Focus screen, slots and link rows ---------- */
 /* A slot adds no box of its own: whatever it holds lays out as if the slot were not there. */
 .fz-slot {
   display: contents;
@@ -1047,6 +1134,23 @@ textarea.fz-input {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
+}
+.fz-project-name {
+  font: 600 var(--text-xl) / var(--leading-heading) var(--font-display);
+}
+.fz-project-track {
+  height: 0.5rem;
+  margin-block: var(--space-2) var(--space-1);
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--track);
+}
+.fz-project-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--river);
+  transform-origin: left;
 }
 .fz-overview-list .fz-link-row {
   height: 100%;
@@ -1122,6 +1226,12 @@ textarea.fz-input {
   align-content: start;
   gap: var(--space-5);
 }
+.fz-today-primary > .fz-section:first-child {
+  margin-top: 0;
+}
+.fz-today-primary > .fz-eddy {
+  margin-top: var(--space-8);
+}
 .fz-today-support:empty {
   display: none;
 }
@@ -1143,11 +1253,6 @@ textarea.fz-input {
 .fz-plan-heading {
   justify-content: space-between;
   margin-bottom: var(--space-3);
-}
-.fz-plan-view-row {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: var(--space-2);
 }
 .fz-view-switch {
   display: inline-flex;
@@ -1177,145 +1282,6 @@ textarea.fz-input {
   background: var(--river);
   color: var(--river-contrast);
 }
-.fz-water-scene {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  padding: var(--space-5) var(--space-4) var(--space-6);
-  border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--river-wash) 34%, var(--paper));
-}
-.fz-water-heading {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--space-1) var(--space-3);
-  margin-bottom: var(--space-5);
-}
-.fz-water-description,
-.fz-water-progress,
-.fz-water-end {
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
-}
-.fz-water-progress {
-  font-weight: 700;
-  color: var(--river);
-}
-.fz-water-current {
-  position: absolute;
-  z-index: 0;
-  top: var(--space-12);
-  bottom: var(--space-10);
-  left: var(--space-3);
-  width: var(--space-12);
-  height: calc(100% - var(--space-12) - var(--space-10));
-  pointer-events: none;
-}
-.fz-water-current-bed,
-.fz-water-current-line,
-.fz-water-current-progress {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.fz-water-current-bed {
-  stroke: color-mix(in srgb, var(--river-wash) 78%, var(--surface));
-  stroke-width: 64;
-}
-.fz-water-current-line {
-  stroke: var(--river);
-  stroke-width: 2;
-  opacity: 0.56;
-}
-.fz-water-current-progress {
-  stroke: var(--moss);
-  stroke-width: 5;
-}
-.fz-water-list {
-  position: relative;
-  z-index: 1;
-  gap: var(--space-6);
-  padding-left: var(--space-8);
-}
-.fz-water-task {
-  position: relative;
-  padding: var(--space-2);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-.fz-water-task::before {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: calc(var(--space-6) * -1);
-  width: var(--space-2);
-  height: var(--space-2);
-  border-radius: var(--radius-pill);
-  background: var(--river);
-  transform: translate(-50%, -50%);
-}
-.fz-water-task.is-done::before {
-  background: var(--moss);
-}
-.fz-water-task:hover {
-  background: var(--river-wash);
-}
-.fz-water-task > .fz-task-actions {
-  gap: var(--space-2);
-}
-.fz-water-step-label {
-  color: var(--ink-soft);
-  font-size: var(--text-xs);
-  font-weight: 700;
-}
-.fz-water-end {
-  position: relative;
-  z-index: 1;
-  margin-top: var(--space-5);
-  padding-left: var(--space-8);
-}
-@media (max-width: 29.99rem) {
-  .fz-water-task > .fz-task-actions {
-    grid-column: 1 / -1;
-    justify-content: flex-end;
-    flex-wrap: wrap;
-  }
-}
-@media (max-width: 22.5rem) {
-  .fz-water-scene {
-    padding-inline: var(--space-2);
-  }
-  .fz-water-current {
-    left: calc(var(--space-2) * -1);
-    width: var(--space-10);
-  }
-  .fz-water-list,
-  .fz-water-end {
-    padding-left: var(--space-6);
-  }
-}
-@media (min-width: 42rem) {
-  .fz-water-scene {
-    padding: var(--space-6) var(--space-8) var(--space-8);
-  }
-  .fz-water-current {
-    left: var(--space-6);
-  }
-  .fz-water-list {
-    padding-left: var(--space-10);
-  }
-  .fz-water-list > li:nth-child(even) {
-    margin-left: var(--space-6);
-  }
-  .fz-water-end {
-    padding-left: var(--space-10);
-  }
-}
-
 .fz-plan-item {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -1823,16 +1789,4 @@ textarea.fz-input {
 /* The interactive hero replaces the old decorative current, keeping every DOM task/action. */
 .fz-main[data-river-hero="true"] > .fz-stream-enter > .fz-screen-title {
   display: none;
-}
-.fz-main[data-river-hero="true"] .fz-water-current,
-.fz-main[data-river-hero="true"] .fz-water-description,
-.fz-main[data-river-hero="true"] .fz-water-end {
-  display: none;
-}
-.fz-main[data-river-hero="true"] .fz-water-scene {
-  background: var(--surface);
-  padding: var(--space-4);
-}
-.fz-main[data-river-hero="true"] .fz-water-list {
-  padding-left: 0;
 }

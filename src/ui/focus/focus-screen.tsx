@@ -14,16 +14,15 @@
 import Link from "next/link";
 import { Component, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
-import { useRouter } from "next/navigation";
 import type { TaskDetailView, TaskView } from "@/shared/views";
 import { messageFor } from "@/ui/api/client";
 import { createEntry, getTask, getSettings } from "@/ui/api/resources";
 import { workspacePreferencesAdapter, WORKSPACE_PREFERENCES_KEY } from "@/ui/api/workspace";
 import { DEFAULT_WORKSPACE_PREFERENCES } from "@/shared/workspace";
-import type { WorldSnapshot } from "@/ui/workspace/contracts";
-import { WorldSurface } from "@/ui/world/world-surface";
 import { useWorldLight } from "@/ui/world/use-world-light";
+import { FocusRiver } from "./focus-river";
 import { useFocusSession } from "./use-focus-session";
+import { FocusReward } from "@/ui/progress/focus-reward";
 import styles from "./focus.module.css";
 import { useQuery } from "@/ui/data/query";
 import { ExtensionSlot } from "@/ui/extensions/slots";
@@ -33,12 +32,11 @@ import { Button, EmptyState, LoadingLine, Notice, TextAreaField } from "@/ui/pri
 import { useToast } from "@/ui/toast";
 import { TaskAssist } from "@/ui/ai/task-assist";
 import { useAi } from "@/ui/ai/use-ai";
-import { Leaf } from "@/ui/leaf";
 
 const DEFAULT_TIMER_MINUTES = 25;
 const AudioControls = dynamic(
   () => import("@/ui/world/audio-controls").then((m) => m.WorldAudioControls),
-  { loading: () => <p>Loading optional sound controls…</p> },
+  { loading: () => <LoadingLine label="Loading optional sound controls…" /> },
 );
 class OptionalSoundBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -90,7 +88,6 @@ function FocusBody({ task }: { task: TaskDetailView }) {
   const [soundOpen, setSoundOpen] = useState(false);
   const [environment, setEnvironment] = useState<"woodland" | "moonlit" | null>(null);
   const [light, setLight] = useState<"day" | "night" | null>(null);
-  const router = useRouter();
   const preferences = useQuery(WORKSPACE_PREFERENCES_KEY, workspacePreferencesAdapter.load);
   const settings = useQuery("settings", getSettings);
   const prefs = preferences.data ?? DEFAULT_WORKSPACE_PREFERENCES;
@@ -163,68 +160,46 @@ function FocusBody({ task }: { task: TaskDetailView }) {
     }
   }
 
-  const snapshot: WorldSnapshot = {
-    tasks: [
-      {
-        id: task.id,
-        title: task.title,
-        status: task.status,
-        position: task.position,
-        projectId: task.projectId,
-      },
-    ],
-    selectedTaskId: task.id,
-    progress: taskDone ? 1 : 0,
-    environment: environment ?? prefs.environment,
-    theme: "dark",
-    light: light ?? accountLight,
-    motion: "still",
-    quality: "still",
-    companion: { form: prefs.companion.form, visible: false, cosmeticIds: [] },
-  };
+  const shownLight = light ?? accountLight;
+  const shownEnvironment = environment ?? prefs.environment;
+  const showRiver = !minimal && prefs.sceneEnabled;
   return (
-    <div className={styles.focus} data-minimal={minimal} data-testid="focus-screen">
+    <div className={styles.focus} data-river={showRiver} data-testid="focus-screen">
       <div className={styles.topbar}>
-        <div
-          className="fz-muted"
-          style={{ fontSize: "var(--text-sm)", textAlign: "left", width: "100%" }}
-        >
-          <Link href={`/tasks/${task.id}`}>Back to this task</Link>
-        </div>
-        <Button variant="line" onClick={() => setMinimal(!minimal)} aria-pressed={minimal}>
+        <Link href={`/tasks/${task.id}`}>Back to this task</Link>
+        <Button variant="line" small onClick={() => setMinimal(!minimal)} aria-pressed={minimal}>
           {minimal ? "Show river" : "Minimal view"}
         </Button>
       </div>
-      {!minimal && prefs.sceneEnabled ? (
+      {showRiver ? (
         <div className={styles.scene}>
-          <WorldSurface
-            snapshot={snapshot}
-            onIntent={(intent) => {
-              if (intent.type === "inspectTask") router.push(`/tasks/${intent.taskId}`);
-            }}
-            fallback={<FocusLeaf done={taskDone} />}
+          <FocusRiver
+            travelled={taskDone ? 1 : session.elapsed / session.duration}
+            light={shownLight}
+            environment={shownEnvironment}
           />
           <div className={styles.sceneTools}>
             <Button
-              variant="line"
+              variant="quiet"
+              small
               onClick={() =>
-                setEnvironment(snapshot.environment === "woodland" ? "moonlit" : "woodland")
+                setEnvironment(shownEnvironment === "woodland" ? "moonlit" : "woodland")
               }
             >
-              Preview {snapshot.environment === "woodland" ? "moonlit" : "woodland"}
+              Preview {shownEnvironment === "woodland" ? "moonlit" : "woodland"}
             </Button>
             <Button
-              variant="line"
-              onClick={() => setLight(snapshot.light === "day" ? "night" : "day")}
+              variant="quiet"
+              small
+              onClick={() => setLight(shownLight === "day" ? "night" : "day")}
             >
-              Preview {snapshot.light === "day" ? "night" : "day"}
+              Preview {shownLight === "day" ? "night" : "day"}
             </Button>
           </div>
         </div>
       ) : null}
       <div className={styles.work}>
         <div className={styles.current}>
-          <p className="fz-muted">{step ? `A step in “${task.title}”` : "This one"}</p>
           {taskDone ? (
             <>
               <h1 className="fz-focus-step">{task.title}</h1>
@@ -235,29 +210,32 @@ function FocusBody({ task }: { task: TaskDetailView }) {
             </>
           ) : (
             <>
-              <h1 className="fz-focus-step" data-testid="focus-step">
-                {current?.title}
-              </h1>
-              {current ? (
-                <LeafCheck
-                  title={current.title}
-                  status={current.status}
-                  disabled={paused || busy}
-                  onToggle={() =>
-                    void complete(
-                      current,
-                      step
-                        ? openSteps.length > 1
-                          ? "Step done."
-                          : "Step done. That's the last one."
-                        : repeating
-                          ? "Done for this time."
-                          : "Done.",
-                    )
-                  }
-                  testId="focus-done"
-                />
-              ) : null}
+              <div className={styles.step}>
+                {current ? (
+                  <LeafCheck
+                    title={current.title}
+                    status={current.status}
+                    disabled={paused || busy}
+                    onToggle={() =>
+                      void complete(
+                        current,
+                        step
+                          ? openSteps.length > 1
+                            ? "Step done."
+                            : "Step done. That's the last one."
+                          : repeating
+                            ? "Done for this time."
+                            : "Done.",
+                      )
+                    }
+                    testId="focus-done"
+                  />
+                ) : null}
+                <h1 className="fz-focus-step" data-testid="focus-step">
+                  {current?.title}
+                </h1>
+              </div>
+              {step ? <p className="fz-muted">A step in “{task.title}”</p> : null}
               {paused ? <p className="fz-muted">This one is paused for now.</p> : null}
               {step && openSteps.length > 1 ? (
                 <p
@@ -273,12 +251,12 @@ function FocusBody({ task }: { task: TaskDetailView }) {
         </div>
 
         <FocusTimer session={session} minutes={task.estimateMinutes ?? DEFAULT_TIMER_MINUTES} />
+        {!minimal ? <FocusReward /> : null}
         <p className={styles.disclosure}>
           {prefs.focusCollectionEnabled && preferences.status === "ready"
-            ? "Optional focus summaries are enabled. Only session references and elapsed time are sent."
-            : "The timer stays on this page. Focus history collection is off or unavailable."}{" "}
-          Leaving pauses the timer. Reloading starts with a new timer; unsaved thoughts are not
-          restored.
+            ? "Your focus time is recorded: only which task and how long."
+            : "The timer stays on this page. Your focus time is not recorded."}{" "}
+          Leaving the page pauses it, and reloading starts a new one.
         </p>
         {session.recordingError ? (
           <Notice role="status">
@@ -342,15 +320,6 @@ function FocusBody({ task }: { task: TaskDetailView }) {
   );
 }
 
-/** The single leaf on screen. Decorative: the text next to it says what to do. */
-function FocusLeaf({ done }: { done: boolean }) {
-  return (
-    <div className="fz-focus-leaf" aria-hidden="true">
-      <Leaf done={done} />
-    </div>
-  );
-}
-
 /**
  * The optional timer. It starts only when the person asks. Counts down in whole seconds and
  * announces the end once, politely, in a live region.
@@ -367,7 +336,7 @@ function FocusTimer({
 
   if (state === "off") {
     return (
-      <div className="fz-stack" style={{ justifyItems: "center" }}>
+      <div className="fz-stack" style={{ justifyItems: "start" }}>
         <Button variant="line" onClick={session.resume} data-testid="timer-start">
           Start a {minutes} minute timer
         </Button>
@@ -384,7 +353,7 @@ function FocusTimer({
   const ss = (remaining % 60).toString().padStart(2, "0");
 
   return (
-    <div className="fz-stack" style={{ justifyItems: "center" }} data-testid="timer">
+    <div className="fz-stack" style={{ justifyItems: "start" }} data-testid="timer">
       <p
         className="fz-timer"
         aria-label={`${Math.floor(remaining / 60)} minutes ${remaining % 60} seconds left`}
@@ -400,7 +369,7 @@ function FocusTimer({
               ? "Paused. Resume when you choose."
               : "Going."}
       </p>
-      <div className="fz-row" style={{ justifyContent: "center" }}>
+      <div className="fz-row">
         {state === "running" ? (
           <Button variant="line" small onClick={session.pause}>
             Pause

@@ -30,7 +30,7 @@ export const DEFAULT_WORKSPACE_PREFERENCES: Readonly<WorkspacePreferences> = {
   lightMode: "auto",
   sceneEnabled: true,
   intensity: "still",
-  progressionEnabled: false,
+  progressionEnabled: true,
   focusCollectionEnabled: false,
   companion: { form: "water-spirit", visible: false, decorativeOnly: false },
   proactivity: "off",
@@ -56,6 +56,7 @@ export interface WorldSnapshot {
 export type WorldIntent =
   | { type: "inspectTask"; taskId: string }
   | { type: "focusTask"; taskId: string }
+  | { type: "completeTask"; taskId: string }
   | { type: "selectProject"; projectId: string }
   | { type: "resetView" }
   | { type: "setImmersed"; immersed: boolean };

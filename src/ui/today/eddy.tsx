@@ -10,6 +10,7 @@
  */
 import { useState } from "react";
 import type { FreshLookItemView, FreshLookReason } from "@/shared/views";
+import { dayLabel } from "@/ui/format";
 import { Sheet, Button } from "@/ui/primitives";
 import { FreshLookActions } from "@/ui/fresh-look/fresh-look-actions";
 import { ExtensionSlot } from "@/ui/extensions/slots";
@@ -41,7 +42,10 @@ export function Eddy({ items, today }: { items: FreshLookItemView[]; today: stri
           <li key={item.task.id} className="fz-fresh-item" data-testid="eddy-item">
             <div className="fz-task-body" style={{ padding: 0 }}>
               <span style={{ fontWeight: 600 }}>{item.task.title}</span>
-              <span className="fz-task-meta">{REASON_TEXT[item.reason]}</span>
+              <span className="fz-task-meta">
+                {REASON_TEXT[item.reason]}
+                {item.task.dueDate ? ` That was ${dayLabel(item.task.dueDate, today)}.` : ""}
+              </span>
             </div>
             <div>
               <Button
@@ -59,7 +63,7 @@ export function Eddy({ items, today }: { items: FreshLookItemView[]; today: stri
       </ul>
       {items.length > SHOWN_AT_ONCE ? (
         <p className="fz-muted" style={{ marginTop: "var(--space-2)", fontSize: "var(--text-sm)" }}>
-          {items.length - SHOWN_AT_ONCE} more are in your Inbox when you want them.
+          {items.length - SHOWN_AT_ONCE} more remain in your task lists when you want them.
         </p>
       ) : null}
 
