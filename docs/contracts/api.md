@@ -179,15 +179,17 @@ Rule objects:
 | Field                    | Type                         | Meaning                                 |
 | ------------------------ | ---------------------------- | --------------------------------------- |
 | `id`                     | uuid                         |                                         |
-| `kind`                   | `note` · `journal`           | notes and journal are one concept       |
 | `title`                  | text up to 200 or null       |                                         |
 | `body`                   | text up to 20 000 characters | may be empty only when there is a title |
 | `entryDate`              | `YYYY-MM-DD`                 | the calendar day the entry belongs to   |
 | `taskId`                 | uuid or null                 | the linked task, if any                 |
 | `projectId`              | uuid or null                 | the linked project, if any              |
+| `quitPlanId`             | uuid or null                 | the quitting plan it is about, if any   |
 | `createdAt`, `updatedAt` | timestamp                    |                                         |
 
-An entry needs a title or some text. An end-of-day reflection is a `journal` entry with that day's `entryDate`.
+An entry needs a title or some text. An end-of-day reflection is an entry with that day's `entryDate`.
+
+Every entry is a journal entry. Notes became journal entries in migration `0006`; the export keeps `wasNote` for those. Requests may still carry the old `kind` field, for example from a device that was offline: it is accepted and ignored.
 
 ### 2.5 Day plan (`DayPlanView`)
 
@@ -399,13 +401,13 @@ Notes:
 
 ### 4.5 Entries
 
-| Method and path           | Body / query                                                                                                | Responses                                       |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| `GET /api/entries`        | `kind` · `taskId` · `projectId` · `from` · `to` (dates, inclusive) · `limit` · `offset`                     | 200 `{ entries, limit, offset, hasMore }` · 400 |
-| `POST /api/entries`       | `{ kind, title?, body?, entryDate?, taskId?, projectId?, clientRequestId? }`. `entryDate` defaults to today | 201 `EntryView` · 200 same id again · 400       |
-| `GET /api/entries/:id`    | —                                                                                                           | 200 `EntryView` · 404                           |
-| `PATCH /api/entries/:id`  | any of `kind`, `title`, `body`, `entryDate`, `taskId`, `projectId` (null clears a link)                     | 200 `EntryView` · 400 · 404                     |
-| `DELETE /api/entries/:id` | —                                                                                                           | 204 · 404                                       |
+| Method and path           | Body / query                                                                                                       | Responses                                       |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------- |
+| `GET /api/entries`        | `taskId` · `projectId` · `quitPlanId` · `from` · `to` (dates, inclusive) · `limit` · `offset`                      | 200 `{ entries, limit, offset, hasMore }` · 400 |
+| `POST /api/entries`       | `{ title?, body?, entryDate?, taskId?, projectId?, quitPlanId?, clientRequestId? }`. `entryDate` defaults to today | 201 `EntryView` · 200 same id again · 400       |
+| `GET /api/entries/:id`    | —                                                                                                                  | 200 `EntryView` · 404                           |
+| `PATCH /api/entries/:id`  | any of `title`, `body`, `entryDate`, `taskId`, `projectId` (null clears a link)                                    | 200 `EntryView` · 400 · 404                     |
+| `DELETE /api/entries/:id` | —                                                                                                                  | 204 · 404                                       |
 
 ### 4.6 Search
 
@@ -438,19 +440,19 @@ Notes:
 
 The ZIP contains:
 
-| Path                            | Content                                                                                         |
-| ------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `README.txt`                    | what each part is, the time zone and the date                                                   |
-| `manifest.json`                 | format name and version, the parts and the file list                                            |
-| `data/account.json`             | email and name                                                                                  |
-| `data/settings.json`            | the settings view                                                                               |
-| `data/projects.json`            | all projects                                                                                    |
-| `data/tasks.json`               | all tasks, including dropped ones (`droppedAt` is set for those), each with its recurrence view |
-| `data/recurrence-records.json`  | every completion and skip record                                                                |
-| `data/day-plans.json`           | every plan, with its tasks in order                                                             |
-| `data/entries.json`             | all entries                                                                                     |
-| `readable/tasks.md`             | tasks as a checklist grouped by project, subtasks indented, dropped tasks at the end            |
-| `readable/notes-and-journal.md` | notes and journal text, newest first                                                            |
+| Path                           | Content                                                                                         |
+| ------------------------------ | ----------------------------------------------------------------------------------------------- |
+| `README.txt`                   | what each part is, the time zone and the date                                                   |
+| `manifest.json`                | format name and version, the parts and the file list                                            |
+| `data/account.json`            | email and name                                                                                  |
+| `data/settings.json`           | the settings view                                                                               |
+| `data/projects.json`           | all projects                                                                                    |
+| `data/tasks.json`              | all tasks, including dropped ones (`droppedAt` is set for those), each with its recurrence view |
+| `data/recurrence-records.json` | every completion and skip record                                                                |
+| `data/day-plans.json`          | every plan, with its tasks in order                                                             |
+| `data/entries.json`            | all entries, with `wasNote` on former notes                                                     |
+| `readable/tasks.md`            | tasks as a checklist grouped by project, subtasks indented, dropped tasks at the end            |
+| `readable/journal.md`          | journal text, newest first                                                                      |
 
 Files are UTF-8. The archive is stored without compression, so any unzip tool can open it.
 
@@ -535,7 +537,7 @@ export interface LifecycleHandler {
 ### 7.2 Rules
 
 - **Export paths** are relative, use forward slashes, do not start with `/`, and never contain `..`. Two handlers may not produce the same path. The export is refused otherwise.
-- **Readable and structured.** Give each part a JSON file for other tools and, where it helps, a Markdown or text file for people. Notes and journal text are always readable.
+- **Readable and structured.** Give each part a JSON file for other tools and, where it helps, a Markdown or text file for people. Journal text is always readable.
 - **Deletion is complete.** A handler deletes its own rows explicitly and also anything outside the database (for example push subscriptions). Rows with `user_id` are removed automatically when the account is deleted (`ON DELETE CASCADE`).
 - **Deletion is retry-safe.** Each `deleteData` deletes what is left, so a repeat after a failure is fine.
 - **Ids and secrets.** Export files should not include secrets or provider keys. Nothing exported is logged.
@@ -554,12 +556,12 @@ The AI agent adds chat history, the action log, pending confirmations, profile i
 
 The four canonical names. They are used as database column names, JSON keys and in code. Never rename them.
 
-| Name               | Turns on                             |
-| ------------------ | ------------------------------------ |
-| `ai_features`      | all AI features                      |
-| `ai_notes_journal` | AI reading of notes and journal text |
-| `ai_profile`       | the AI's profile of the person       |
-| `nudges`           | nudges and push notifications        |
+| Name               | Turns on                       |
+| ------------------ | ------------------------------ |
+| `ai_features`      | all AI features                |
+| `ai_notes_journal` | AI reading of journal text     |
+| `ai_profile`       | the AI's profile of the person |
+| `nudges`           | nudges and push notifications  |
 
 All four default to **off**. The enforcing agents check them on the server, on every path. This API stores them and reports them. See `src/shared/consent.ts`.
 
@@ -604,7 +606,7 @@ All tables below are user-owned (made with `userOwnedTable()`, Foundation sectio
 | `projects`           | `name`, `position`                                                                                                                                                                                                                                                                                                                                                                             | flat                                     |
 | `tasks`              | `title`, `status` (enum `task_status`), `project_id` → projects (set null), `parent_task_id` → tasks (cascade), `due_date`, `due_time`, `priority` (enum `task_priority`), `energy` (enum `task_energy`), `estimate_minutes` (check 1–1440), `recurrence_rule` (jsonb), `recurrence_start`, `recurrence_paused`, `position`, `completed_at`, `last_activity_at`, `snoozed_until`, `dropped_at` | full-text index on the title             |
 | `recurrence_records` | `task_id` → tasks (cascade), `occurrence_date`, `outcome` (enum `recurrence_outcome`)                                                                                                                                                                                                                                                                                                          | unique per (user, task, occurrence date) |
-| `entries`            | `kind` (enum `entry_kind`), `title`, `body`, `entry_date`, `task_id` → tasks (set null), `project_id` → projects (set null)                                                                                                                                                                                                                                                                    | full-text index on title and body        |
+| `entries`            | `kind` (enum `entry_kind`; only `journal` is written since 0006), `was_note`, `quit_plan_id` (no foreign key: an entry outlives its plan), `title`, `body`, `entry_date`, `task_id` → tasks (set null), `project_id` → projects (set null)                                                                                                                                                     | full-text index on title and body        |
 | `day_plans`          | `plan_date`, `confirmed`, `confirmed_at`                                                                                                                                                                                                                                                                                                                                                       | unique per (user, date)                  |
 | `day_plan_items`     | `day_plan_id` → day_plans (cascade), `task_id` → tasks (cascade), `position`                                                                                                                                                                                                                                                                                                                   | unique per (plan, task)                  |
 | `user_settings`      | `time_zone`, `quiet_hours_start`, `quiet_hours_end`, `first_run_completed`, and for each switch its boolean and `*_changed_at`                                                                                                                                                                                                                                                                 | one row per person                       |

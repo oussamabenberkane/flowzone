@@ -292,8 +292,8 @@ function AssistantPanel() {
           <div className={styles.stack}>
             <p>What can I help with?</p>
             <p className={styles.lede}>
-              I can add tasks, plan your day, break a task into steps and save notes. Deleting
-              things, or changing many at once, waits for your yes.
+              I can add tasks, plan your day, break a task into steps and save journal entries.
+              Deleting things, or changing many at once, waits for your yes.
             </p>
           </div>
         ) : null}

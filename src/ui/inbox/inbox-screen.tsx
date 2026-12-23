@@ -79,9 +79,18 @@ export function InboxScreen() {
             : "Tasks without a project. Open one to add details, or choose today's tasks in Today."
         }
         actions={
-          <Button variant="line" small onClick={() => quickAdd.open()}>
-            Capture something
-          </Button>
+          <>
+            {/* On a phone this is the way to Projects; wide screens have it in the side menu. */}
+            <Link
+              href="/projects"
+              className="fz-button fz-button--line fz-button--small fz-phone-only"
+            >
+              Projects
+            </Link>
+            <Button variant="line" small onClick={() => quickAdd.open()}>
+              Capture something
+            </Button>
+          </>
         }
       />
 

@@ -1,0 +1,443 @@
+/* Quitting support. The wave on the urge screen is the one loud thing; the rest stays quiet. */
+
+.screen,
+.help,
+.form {
+  display: grid;
+  gap: var(--space-6);
+}
+.screen > :global(.fz-screen-title),
+.form > :global(.fz-screen-title),
+.help > :global(.fz-screen-title) {
+  margin-bottom: 0;
+}
+.screen > :global(.fz-section) {
+  margin-top: 0;
+}
+.form,
+.help {
+  width: min(100%, 42rem);
+}
+.back {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: var(--touch);
+  margin-bottom: calc(var(--space-4) * -1);
+  color: var(--ink);
+}
+.lead {
+  max-width: 60ch;
+  font-size: var(--text-lg);
+}
+.fine {
+  max-width: 65ch;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
+/* The way through an urge */
+.band {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--river-wash);
+}
+.band > div {
+  flex: 1 1 16rem;
+}
+.band p {
+  color: var(--ink-soft);
+}
+
+/* First visit */
+.first {
+  display: grid;
+  gap: var(--space-4);
+}
+.first ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.first li a {
+  display: grid;
+  align-content: center;
+  height: 100%;
+  min-height: 4rem;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.first li a:hover {
+  background: var(--river-wash);
+}
+
+/* Plans */
+.plans {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.card {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  height: 100%;
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.cardLink {
+  display: grid;
+  min-height: var(--touch);
+  color: var(--ink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.cardLink:hover h2 {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.cardLink span {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+.headline {
+  font: 500 var(--text-2xl) / var(--leading-heading) var(--font-display);
+}
+.total {
+  display: grid;
+  gap: var(--space-3);
+}
+.total .headline {
+  font-size: var(--text-3xl);
+}
+
+/* One stone for each free day */
+.path p {
+  margin-top: var(--space-2);
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+.stones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.stones span {
+  width: 1.5rem;
+  height: 1.05rem;
+  border: 1.5px solid var(--control-line);
+  border-radius: 52% 48% 46% 54% / 60% 56% 44% 40%;
+}
+.stones span[data-laid="true"] {
+  border-color: var(--pebble);
+  background: var(--pebble);
+}
+.stones span[data-cut="1"] {
+  border-radius: 46% 54% 52% 48% / 52% 62% 38% 48%;
+  transform: translateY(2px);
+}
+.stones span[data-cut="2"] {
+  width: 1.3rem;
+  transform: rotate(-6deg);
+}
+.stones span[data-cut="3"] {
+  border-radius: 58% 42% 50% 50% / 56% 48% 52% 44%;
+  transform: translateY(-2px);
+}
+.stones span[data-cut="4"] {
+  width: 1.65rem;
+  transform: rotate(4deg);
+}
+.path[data-small="true"] .stones {
+  gap: 4px;
+}
+.path[data-small="true"] .stones span {
+  width: 0.95rem;
+  height: 0.7rem;
+}
+
+.checkIn {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius);
+  background: var(--eddy);
+}
+.amountRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+.amountRow > :first-child {
+  flex: 1 1 9rem;
+}
+
+/* A plan's own page */
+.layout {
+  display: grid;
+  gap: var(--space-8);
+}
+.main,
+.side {
+  display: grid;
+  align-content: start;
+  gap: var(--space-8);
+  min-width: 0;
+}
+.side > section {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+.side > section > ul {
+  width: 100%;
+}
+.reasons {
+  max-width: 60ch;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+}
+.patterns {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+.patterns dt {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+.patterns dd {
+  margin: 0;
+  font-weight: 600;
+}
+.history {
+  margin: var(--space-2) 0;
+  padding: 0;
+  list-style: none;
+}
+.history li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.history li > button {
+  flex: none;
+}
+.history li > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.history strong,
+.history span {
+  display: block;
+}
+.history span {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+.history p {
+  white-space: pre-line;
+}
+.ending {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--line);
+}
+@media (min-width: 72rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1.6fr) minmax(16rem, 1fr);
+    gap: var(--space-12);
+  }
+}
+
+/* Forms and choices */
+.group {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.group legend {
+  padding-inline: var(--space-2);
+  font-weight: 700;
+}
+.limit {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: var(--space-3);
+}
+.chips fieldset {
+  flex-wrap: wrap;
+}
+.choices {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 42rem;
+}
+.nested {
+  display: grid;
+  gap: var(--space-3);
+  padding-inline-start: var(--space-4);
+  border-inline-start: 2px solid var(--line);
+}
+
+/* Today */
+.today {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.todayPlan {
+  display: grid;
+  gap: var(--space-1);
+  width: 100%;
+}
+.todayPlan > a {
+  justify-self: start;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+.todayPlan > p {
+  font: 500 var(--text-lg) / var(--leading-heading) var(--font-display);
+}
+.todayPlan .checkIn {
+  margin-top: var(--space-2);
+}
+
+/* Riding out an urge */
+.urge {
+  display: grid;
+  gap: var(--space-5);
+}
+.ride {
+  display: grid;
+  gap: var(--space-4);
+}
+.stage {
+  position: relative;
+  height: clamp(15rem, 42vh, 24rem);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.wave {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(var(--world-sky), var(--world-dusk) 85%);
+}
+.wave svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.wave path {
+  stroke-width: 4;
+  vector-effect: non-scaling-stroke;
+}
+.boat {
+  position: absolute;
+  top: -4.1rem;
+  left: -2.5rem;
+  width: 5rem;
+  height: 4.1rem;
+  transform-origin: 50% 100%;
+}
+.breath {
+  position: absolute;
+  inset: auto 0 var(--space-4);
+  text-align: center;
+  color: #fff;
+  font: 500 var(--text-2xl) / 1.2 var(--font-display);
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.clock {
+  font-size: var(--text-3xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.urgeHelp {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: var(--space-8);
+  margin-top: var(--space-3);
+}
+.urgeHelp section {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: var(--space-2);
+}
+.idea {
+  min-height: 3.4rem;
+  font-size: var(--text-lg);
+}
+
+/* Urgent help */
+.help section {
+  display: grid;
+  gap: var(--space-2);
+}
+.lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lines li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.lines li > div:first-child {
+  display: grid;
+  flex: 1 1 14rem;
+}
+.lines span {
+  color: var(--ink-soft);
+}
+.lines a:not(:global(.fz-button)) {
+  justify-self: start;
+  font-size: var(--text-sm);
+}

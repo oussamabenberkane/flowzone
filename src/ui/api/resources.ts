@@ -17,7 +17,6 @@ import type {
 import type {
   DayPlanView,
   EnergyLevel,
-  EntryKind,
   EntryView,
   FreshLookView,
   ProjectView,
@@ -40,7 +39,7 @@ export type UpdateProjectInput = z.input<typeof updateProjectSchema>;
 export type UpdateSettingsInput = z.input<typeof updateSettingsSchema>;
 export type QuickAddInput = z.input<typeof quickAddBody>;
 export type PlanInput = z.input<typeof planBody>;
-export type { RecurrenceRule, EnergyLevel, EntryKind };
+export type { RecurrenceRule, EnergyLevel };
 
 /* ----- Projects ----- */
 export const listProjects = () => api.get<{ projects: ProjectView[] }>("/api/projects");
@@ -89,11 +88,11 @@ export const getFreshLook = (limit = 20) => api.get<FreshLookView>("/api/fresh-l
 export const parseQuickAdd = (body: QuickAddInput) =>
   api.post<QuickAddView>("/api/quick-add/parse", body);
 
-/* ----- Entries (notes and journal) ----- */
+/* ----- Journal entries ----- */
 export const listEntries = (query: {
-  kind?: EntryKind;
   taskId?: string;
   projectId?: string;
+  quitPlanId?: string;
   from?: string;
   to?: string;
   limit?: number;

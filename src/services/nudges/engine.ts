@@ -1,5 +1,6 @@
 import "server-only";
 import { and, desc, eq, gte, inArray } from "drizzle-orm";
+import type { Row } from "@/server/db/scoped";
 import { nudgeLog, nudgeTaskControls, pushSubscriptions } from "@/server/db/schema";
 import type { PushPayload } from "@/server/push/web-push";
 import {
@@ -14,6 +15,7 @@ import { generateNudgeWording } from "../ai/features";
 import { type ServiceContext } from "../context";
 import { type InsertOf, patchFor } from "../db-types";
 import { consentSwitches, getSettings } from "../settings";
+import { quitReminderDue } from "../quit";
 import { deliverToDevices } from "./delivery";
 import { nudgeCandidates } from "./candidates";
 import {
@@ -26,7 +28,7 @@ import {
   localClock,
   pickNudge,
 } from "./policy";
-import { templateNudge } from "./copy";
+import { quitCheckInText, templateNudge } from "./copy";
 
 /**
  * THE nudge engine for one person and one tick window. Contract: docs/contracts/nudges.md,
@@ -36,7 +38,8 @@ import { templateNudge } from "./copy";
  *   2. quiet hours, in the person's time zone;
  *   3. at least one device accepts notifications;
  *   4. the daily cap (every nudge type counts);
- *   5. candidates from the service layer, then the per-task gap, the check-in gap, mutes and
+ *   5. the daily quitting check-in, if the person asked for it and yesterday is still open;
+ *      otherwise candidates from the service layer, then the per-task gap, the check-in gap, mutes and
  *      snoozes, choosing the single best one;
  *   6. the window is reserved (a repeated call in the same window finds it and stops), the cap is
  *      counted again, the wording is chosen, and the nudge is sent and logged.
@@ -45,7 +48,8 @@ import { templateNudge } from "./copy";
  */
 
 export type NudgeDecision =
-  { status: "sent"; kind: NudgeKind; taskId: string } | { status: "skipped"; reason: SkipReason };
+  | { status: "sent"; kind: NudgeKind; taskId: string | null }
+  | { status: "skipped"; reason: SkipReason };
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -83,7 +87,22 @@ export async function decideAndSend(ctx: ServiceContext, window: string): Promis
   const sentToday = recent.filter((row) => row.localDay === ctx.today).length;
   if (dailyCapReached(sentToday)) return skip("daily_cap");
 
-  // 5. Candidates, then the gates.
+  // 5. The check-in the person asked for comes first, at most once a day.
+  if (!recent.some((row) => row.kind === "quit_checkin" && row.localDay === ctx.today)) {
+    const due = await quitReminderDue(ctx, clock.time);
+    if (due) {
+      return send(ctx, window, devices, {
+        kind: "quit_checkin",
+        taskId: null,
+        reasonCode: "daily_check_in",
+        text: quitCheckInText(due.label),
+        url: "/quit",
+        tag: "check-in",
+      });
+    }
+  }
+
+  // Then candidates, and the gates.
   const controls = await ctx.scope.list(nudgeTaskControls, { limit: 500 });
   const now = ctx.now.getTime();
   const gate: GateState = {
@@ -110,13 +129,41 @@ export async function decideAndSend(ctx: ServiceContext, window: string): Promis
   if (picked.candidate === null) return skip(picked.reason);
   const candidate = picked.candidate;
 
-  // 6. Reserve the window. The client request id is the window, so a second call for the same
-  //    window gets the existing row back (created: false) and sends nothing.
-  const reserved = {
+  return send(ctx, window, devices, {
     kind: candidate.kind,
     taskId: candidate.taskId,
     reasonCode: candidate.reasonCode,
     text: templateNudge(candidate),
+    url: `/tasks/${candidate.taskId}`,
+    tag: `nudge-${candidate.taskId}`,
+    reword: () => nudgeText(ctx, candidate, switches.ai_features),
+  });
+}
+
+interface Outgoing {
+  kind: NudgeKind;
+  taskId: string | null;
+  reasonCode: string;
+  text: string;
+  url: string;
+  tag: string;
+  /** A chance to replace the fixed text, once the window is reserved. */
+  reword?: () => Promise<{ text: string; source: "ai" | "template" }>;
+}
+
+async function send(
+  ctx: ServiceContext,
+  window: string,
+  devices: readonly Row<typeof pushSubscriptions>[],
+  nudge: Outgoing,
+): Promise<NudgeDecision> {
+  // 6. Reserve the window. The client request id is the window, so a second call for the same
+  //    window gets the existing row back (created: false) and sends nothing.
+  const reserved = {
+    kind: nudge.kind,
+    taskId: nudge.taskId,
+    reasonCode: nudge.reasonCode,
+    text: nudge.text,
     wording: "template",
     outcome: "pending",
     localDay: ctx.today,
@@ -144,20 +191,24 @@ export async function decideAndSend(ctx: ServiceContext, window: string): Promis
     return skip("daily_cap");
   }
 
-  const wording = await nudgeText(ctx, candidate, switches.ai_features);
-  await ctx.scope.updateById(
-    nudgeLog,
-    row.id,
-    patchFor<typeof nudgeLog>({ text: wording.text, wording: wording.source }),
-  );
+  let text = nudge.text;
+  if (nudge.reword) {
+    const wording = await nudge.reword();
+    text = wording.text;
+    await ctx.scope.updateById(
+      nudgeLog,
+      row.id,
+      patchFor<typeof nudgeLog>({ text, wording: wording.source }),
+    );
+  }
 
   const payload: PushPayload = {
     kind: "nudge",
     title: NUDGE_NOTIFICATION_TITLE,
-    body: wording.text,
-    url: `/tasks/${candidate.taskId}`,
-    taskId: candidate.taskId,
-    tag: `nudge-${candidate.taskId}`,
+    body: text,
+    url: nudge.url,
+    taskId: nudge.taskId,
+    tag: nudge.tag,
   };
   const count = await deliverToDevices(ctx, devices, payload);
   const delivered = count.delivered > 0;
@@ -171,7 +222,7 @@ export async function decideAndSend(ctx: ServiceContext, window: string): Promis
     }),
   );
 
-  if (delivered) return { status: "sent", kind: candidate.kind, taskId: candidate.taskId };
+  if (delivered) return { status: "sent", kind: nudge.kind, taskId: nudge.taskId };
   return skip(count.gone === devices.length ? "no_device" : "error");
 }
 

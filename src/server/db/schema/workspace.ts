@@ -28,7 +28,7 @@ export const habitatCredits = userOwnedTable(
   "habitat_credits",
   {
     day: date("day").notNull(),
-    source: text("source", { enum: ["task", "focus"] }).notNull(),
+    source: text("source", { enum: ["task", "focus", "quit"] }).notNull(),
     eventKey: text("event_key").notNull(),
     /** Experience gathered on this local day. Days from before levels existed count as 10. */
     xp: integer("xp").notNull().default(10),

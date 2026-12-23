@@ -165,7 +165,7 @@ export function AiBehaviorSettings() {
             </select>
           </label>
           <p className="fz-muted">
-            Deletes, note changes, and larger changes always wait for your approval.
+            Deletes, journal changes, and larger changes always wait for your approval.
           </p>
         </div>
       )}

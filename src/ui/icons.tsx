@@ -54,10 +54,19 @@ export const IconProjects = (p: IconProps) => (
   </Icon>
 );
 
-export const IconNotes = (p: IconProps) => (
+export const IconJournal = (p: IconProps) => (
   <Icon {...p}>
     <path d="M5 4.5h10.5L19 8v11.5H5Z" />
     <path d="M8.5 11h7M8.5 14.5h7M8.5 18h4" />
+  </Icon>
+);
+
+/** A small cairn: stones set one on another. */
+export const IconQuit = (p: IconProps) => (
+  <Icon {...p}>
+    <ellipse cx="12" cy="17.5" rx="8" ry="3" />
+    <ellipse cx="11.4" cy="11.8" rx="5.6" ry="2.6" />
+    <ellipse cx="12.4" cy="6.8" rx="3.4" ry="2.2" />
   </Icon>
 );
 

@@ -1,6 +1,6 @@
 # Architecture overview
 
-FlowZone is a Next.js 16 app (App Router, React 19, TypeScript strict) with a Postgres database through Drizzle ORM. It is a personal productivity app, mainly for people with ADHD or focus struggles: calm, low-friction, and never guilt-inducing. Tasks are the foundation. AI chat, notes and the journal complement them, and are opt-in.
+FlowZone is a Next.js 16 app (App Router, React 19, TypeScript strict) with a Postgres database through Drizzle ORM. It is a personal productivity app, mainly for people with ADHD or focus struggles: calm, low-friction, and never guilt-inducing. Tasks are the foundation. AI chat, the journal and quitting support complement them, and are opt-in.
 
 This page explains how the parts fit together. The rules themselves live in the contracts, which are the single source of truth. Read them, do not copy them.
 
@@ -54,7 +54,7 @@ Access to another person's item is answered as **not found** (404), the same ans
 - Every API route is wrapped in `userRoute` (needs a session on the allow-list) or `publicRoute` (health, and the nudge tick with its own secret).
 - Errors use one shape: `{ error: { code, message, traceId } }`. Codes are stable; messages are calm and never contain database text.
 - Creates from user input carry a client request id (`clientRequestId`). A retry with the same id returns the existing row (201 first time, 200 on a retry). The offline queue relies on this.
-- Logs contain event names, route, trace id and error types only, never task text, notes, chat or names.
+- Logs contain event names, route, trace id and error types only, never task text, journal entries, quitting data, chat or names.
 
 ## 4. Sign-in and the allow-list
 
@@ -64,10 +64,10 @@ Test users (`@test.flowzone.invalid`) can sign in only through the test-only log
 
 ## 5. The AI: consent and risk tiers
 
-- **Four switches, all off by default:** `ai_features` (Tasks and chat), `ai_notes_journal` (the assistant may read notes and the journal), `ai_profile` (the assistant may read and propose profile lines), `nudges`. A person can always see and change their own data; the switches govern what the AI may do and read.
+- **Four switches, all off by default:** `ai_features` (Tasks and chat), `ai_notes_journal` (the assistant may read the journal), `ai_profile` (the assistant may read and propose profile lines), `nudges`. A person can always see and change their own data; the switches govern what the AI may do and read.
 - **Opt-in is enforced on the server** before any provider call. With the switch off the chat answers `not_opted_in` and sends nothing.
 - **Context is minimal.** The context builder includes only what the switches allow.
-- **Tiers are decided in code, never by the model.** Low-risk changes (creating or updating a task, adding a note, moving up to three tasks to today, breaking a task into steps, a profile proposal) apply at once and can be undone. Confirm-tier changes (deleting a task, bulk completion, moving more than three items in one turn, editing or deleting notes and journal entries) wait in a pending list until the person confirms or rejects them. Pending items expire after 24 hours.
+- **Tiers are decided in code, never by the model.** Low-risk changes (creating or updating a task, adding a journal entry, moving up to three tasks to today, breaking a task into steps, a profile proposal) apply at once and can be undone. Confirm-tier changes (deleting a task, bulk completion, moving more than three items in one turn, editing or deleting notes and journal entries) wait in a pending list until the person confirms or rejects them. Pending items expire after 24 hours.
 - **The model cannot run a tool outside its registry,** and arguments are checked with a strict schema before anything runs.
 - **Limits and calm failures.** A daily cap per person (default 30 requests) and a provider failure both answer "AI is resting", with everything else still working.
 - **Stand-in mode** (`AI_PROVIDER=standin`) runs the same tool layer with scripted replies, so tiers, the action log and undo are exercised by the tests without any quota. It is refused in production.

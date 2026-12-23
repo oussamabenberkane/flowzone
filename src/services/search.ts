@@ -9,7 +9,8 @@ import { entryView, taskViews } from "./views";
 /**
  * Full-text search over task titles and entry text (Postgres full-text search, "simple"
  * configuration so it works for any language). Every word is matched as a prefix, so
- * "gro" finds "groceries". Usable by the AI agent through the service layer.
+ * "gro" finds "groceries". Usable by the AI agent through the service layer, which leaves out
+ * journal entries written for a quitting plan unless the person shares those with it.
  *
  * The expressions below must match the GIN indexes in the migration exactly, so the
  * database can use them.
@@ -26,6 +27,7 @@ export async function search(
   ctx: ServiceContext,
   text: string,
   limit: number,
+  options: { withQuitting: boolean } = { withQuitting: true },
 ): Promise<SearchResultView> {
   const query = toTsQuery(text);
   if (query === null) {
@@ -42,7 +44,10 @@ export async function search(
   });
 
   const entryRows = await ctx.scope.list(entries, {
-    where: sql`to_tsvector('simple', coalesce(${entries.title}, '') || ' ' || ${entries.body}) @@ to_tsquery('simple', ${query})`,
+    where: and(
+      options.withQuitting ? undefined : isNull(entries.quitPlanId),
+      sql`to_tsvector('simple', coalesce(${entries.title}, '') || ' ' || ${entries.body}) @@ to_tsquery('simple', ${query})`,
+    ),
     orderBy: sql`ts_rank(to_tsvector('simple', coalesce(${entries.title}, '') || ' ' || ${entries.body}), to_tsquery('simple', ${query})) desc`,
     limit,
   });

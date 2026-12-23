@@ -8,6 +8,9 @@ export const XP = {
   task: 20,
   firstOfDay: 10,
   focusBlock: 5,
+  /** A quitting check-in, an urge ridden out or a slip written down. All the same, on purpose. */
+  quitStep: 5,
+  quitStepsPerDay: 3,
   dailyMax: 250,
 } as const;
 

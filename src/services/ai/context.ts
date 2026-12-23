@@ -9,13 +9,16 @@ import {
   type AiAccessView,
 } from "@/shared/ai";
 import type { ServiceContext } from "../context";
+import { type QuitAiSummary, quitSummaryForAi } from "../quit";
 import { search, toTsQuery } from "../search";
 import { taskViews } from "../views";
 
 /**
  * Builds the context a request may use. It only includes what the switches allow:
  *   - tasks: when ai_features is on (the caller has already checked it)
- *   - notes and journal text: only when ai_notes_journal is on
+ *   - journal text: only when ai_notes_journal is on
+ *   - quitting plans, and journal entries written for one: only when the person also switched on
+ *     sharing on the Quit page (docs/contracts/quitting.md)
  *   - the accepted profile: only when ai_profile is on
  * Nothing else is read for the AI. The result is one JSON line (CONTEXT_JSON:), so it is
  * easy to see exactly what was sent. Contract: docs/contracts/ai.md, "Context".
@@ -36,11 +39,11 @@ export interface AiContextData {
   }[];
   entries?: {
     id: string;
-    kind: string;
     title: string | null;
     entryDate: string;
     excerpt: string;
   }[];
+  quitting?: QuitAiSummary[];
   profile?: string[];
   /** Chat only: the card text of changes held until the person taps to confirm. */
   waiting?: string[];
@@ -93,11 +96,15 @@ export async function buildContextData(
     })),
   };
 
+  const quitting = await quitSummaryForAi(ctx);
+  if (quitting && quitting.length > 0) data.quitting = quitting;
+
   if (access.notesJournal && focus !== null && toTsQuery(focus) !== null) {
-    const found = (await search(ctx, focus, AI_CONTEXT_ENTRY_LIMIT)).entries;
+    const found = (
+      await search(ctx, focus, AI_CONTEXT_ENTRY_LIMIT, { withQuitting: quitting !== null })
+    ).entries;
     data.entries = found.map((entry) => ({
       id: entry.id,
-      kind: entry.kind,
       title: entry.title,
       entryDate: entry.entryDate,
       excerpt: truncate(entry.body.replace(/\s+/g, " "), AI_CONTEXT_ENTRY_CHARS),

@@ -1,14 +1,13 @@
 "use client";
 
 /**
- * Notes and journal: one kind of entry, two ways in. A note is for keeping something. A journal
- * entry is for how a day went. Both are the same record with a different kind, and both can be
- * linked to a task or a project.
+ * The journal: everything written down, from a passing thought to how a day went. An entry can be
+ * linked to a task or a project, or written for a quitting plan.
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
-import type { EntryKind, EntryView, ProjectView, TaskView } from "@/shared/views";
+import type { EntryView, ProjectView, TaskView } from "@/shared/views";
 import { isNetworkError, messageFor } from "@/ui/api/client";
 import { saveCapture } from "@/ui/offline/capture-queue";
 import { useOnline } from "@/ui/offline/connection";
@@ -25,7 +24,6 @@ import { invalidate, useQuery } from "@/ui/data/query";
 import { dayLabel } from "@/ui/format";
 import {
   Button,
-  ChoiceGroup,
   EmptyState,
   LoadingLine,
   Notice,
@@ -38,66 +36,44 @@ import { useToast } from "@/ui/toast";
 import { useToday } from "@/ui/today/today-data";
 import { WorkspaceFrame } from "@/ui/workspace/workspace-frame";
 import { useWorkspacePresence } from "@/ui/world/use-workspace-presence";
-import styles from "./notes.module.css";
+import styles from "./journal.module.css";
 import { EntryRequestKey } from "./request-key";
 
-export type Filter = "all" | EntryKind;
-const listHref = (filter: Filter) => (filter === "all" ? "/notes" : `/notes?filter=${filter}`);
+const GENERAL_PROMPTS = [
+  "What is on your mind today?",
+  "What felt easier than expected?",
+  "What would you like to remember?",
+];
+const QUIT_PROMPTS = [
+  "What was going on just before the urge?",
+  "What do I get back by not doing it?",
+  "What would I tell a friend in my place?",
+  "What will I do next time it comes up?",
+];
 
-export function NotesScreen({ initialFilter = "all" }: { initialFilter?: Filter }) {
+/** The first words of an entry, for lists. */
+export const entryHeading = (entry: Pick<EntryView, "title" | "body">) =>
+  entry.title ||
+  entry.body
+    .split("\n")
+    .find((line) => line.trim())
+    ?.slice(0, 100) ||
+  "Untitled";
+
+export function JournalScreen() {
   const today = useToday();
-  const router = useRouter();
-  const [filter, setFilter] = useState<Filter>(initialFilter);
   const [offset, setOffset] = useState(0);
-  const query = useQuery(`entries:list:${filter}:${offset}`, () =>
-    listEntries({ kind: filter === "all" ? undefined : filter, limit: 50, offset }),
-  );
+  const query = useQuery(`entries:list:${offset}`, () => listEntries({ limit: 50, offset }));
   const entries = query.data?.entries ?? [];
-  function changeFilter(next: Filter) {
-    setFilter(next);
-    setOffset(0);
-    router.replace(listHref(next), { scroll: false });
-  }
 
   return (
     <div className={styles.index}>
-      <ScreenTitle title="Notes" detail="A quiet place for notes and your journal." />
+      <ScreenTitle title="Journal" detail="Thoughts to keep, and how your days went." />
 
-      <div className={styles.create}>
-        <Link
-          href={`/notes/new?kind=note&from=${filter}`}
-          className={styles.createLink}
-          data-testid="new-note"
-        >
-          <strong>New note</strong>
-          <span className="fz-muted" style={{ fontSize: "var(--text-sm)" }}>
-            Write something down
-          </span>
-        </Link>
-        <Link
-          href={`/notes/new?kind=journal&from=${filter}`}
-          className={styles.createLink}
-          data-testid="new-journal"
-        >
-          <strong>Journal entry</strong>
-          <span className="fz-muted" style={{ fontSize: "var(--text-sm)" }}>
-            Write about your day
-          </span>
-        </Link>
-      </div>
-
-      <ChoiceGroup<Filter>
-        legend="Show"
-        name="notes-filter"
-        testId="notes-filter"
-        value={filter}
-        onChange={changeFilter}
-        options={[
-          { value: "all", label: "All" },
-          { value: "note", label: "Notes" },
-          { value: "journal", label: "Journal" },
-        ]}
-      />
+      <Link href="/journal/new" className={styles.createLink} data-testid="new-entry">
+        <strong>New entry</strong>
+        <span>A passing thought or a line about your day</span>
+      </Link>
 
       <div className={styles.library}>
         {query.status === "loading" && !query.data ? <LoadingLine /> : null}
@@ -110,35 +86,21 @@ export function NotesScreen({ initialFilter = "all" }: { initialFilter?: Filter 
           </Notice>
         ) : null}
         {query.status === "ready" && entries.length === 0 ? (
-          <EmptyState
-            title={
-              filter === "all"
-                ? "Nothing written yet."
-                : `No ${filter === "note" ? "notes" : "journal entries"} here yet.`
-            }
-          >
-            {filter === "all"
-              ? "Jot down a thought or write a line about your day."
-              : "Try All to see everything you have written."}
+          <EmptyState title="Nothing written yet.">
+            Jot down a thought or write a line about your day.
           </EmptyState>
         ) : null}
         {entries.length > 0 ? (
-          <ul className={styles.entries} data-testid="notes-list">
+          <ul className={styles.entries} data-testid="journal-list">
             {entries.map((entry) => (
               <li key={entry.id}>
-                <Link href={`/notes/${entry.id}?from=${filter}`} className={styles.entryLink}>
+                <Link href={`/journal/${entry.id}`} className={styles.entryLink}>
                   <span style={{ fontWeight: 600, overflowWrap: "anywhere" }}>
-                    {entry.title ||
-                      entry.body
-                        .split("\n")
-                        .find((line) => line.trim())
-                        ?.slice(0, 100) ||
-                      "Untitled"}
+                    {entryHeading(entry)}
                   </span>
                   <span className="fz-task-meta">
-                    {entry.kind === "journal" ? "Journal" : "Note"},{" "}
                     {dayLabel(entry.entryDate, today)}
-                    {entry.taskId || entry.projectId ? ", linked" : ""}
+                    {entry.taskId || entry.projectId || entry.quitPlanId ? ", linked" : ""}
                   </span>
                 </Link>
               </li>
@@ -170,15 +132,20 @@ export function NotesScreen({ initialFilter = "all" }: { initialFilter?: Filter 
 }
 
 export interface EntryFormStart {
-  kind: EntryKind;
   taskId?: string | null;
   projectId?: string | null;
+  quitPlanId?: string | null;
   entryDate?: string | null;
-  from?: Filter;
 }
 
-/** Create a note or journal entry (mode "new"), or edit an existing one (mode "edit"). */
-export function EntryForm({ entryId, start }: { entryId: string | null; start: EntryFormStart }) {
+/** Writes a new entry (`entryId` null) or edits an existing one. */
+export function EntryForm({
+  entryId,
+  start = {},
+}: {
+  entryId: string | null;
+  start?: EntryFormStart;
+}) {
   const existing = useQuery(entryId ? `entry:${entryId}` : null, () => getEntry(entryId ?? ""));
   if (entryId && !existing.data) {
     if (existing.status === "error") {
@@ -186,8 +153,8 @@ export function EntryForm({ entryId, start }: { entryId: string | null; start: E
         <EmptyState
           title="We couldn't find that."
           action={
-            <Link href={listHref(start.from ?? "all")} className="fz-button fz-button--small">
-              Back to notes
+            <Link href="/journal" className="fz-button fz-button--small">
+              Back to journal
             </Link>
           }
         >
@@ -200,8 +167,7 @@ export function EntryForm({ entryId, start }: { entryId: string | null; start: E
   return (
     <EntryEditor
       // A new entry is keyed by its entry point, so a second new entry started in the app (for
-      // example a journal entry right after a note) never reuses the first one's form state
-      // and request id, which the server would treat as a retry and silently drop.
+      // example from another task) never reuses the first one's form state and request id, which the server would treat as a retry and silently drop.
       key={existing.data ? existing.data.id : `new:${JSON.stringify(start)}`}
       entry={existing.data ?? null}
       start={start}
@@ -221,7 +187,6 @@ function EntryEditor({ entry, start }: { entry: EntryView | null; start: EntryFo
   const saving = useRef(false);
   const leaving = useRef(false);
 
-  const [kind, setKind] = useState<EntryKind>(entry?.kind ?? start.kind);
   const [title, setTitle] = useState(entry?.title ?? "");
   const [body, setBody] = useState(entry?.body ?? "");
   // Today can arrive after the form opens, so it fills the date until the person picks one.
@@ -236,22 +201,14 @@ function EntryEditor({ entry, start }: { entry: EntryView | null; start: EntryFo
   const [showDetails, setShowDetails] = useState(
     Boolean(entry?.taskId || entry?.projectId || start.taskId || start.projectId),
   );
-  const [showPrompts, setShowPrompts] = useState(false);
+  const quitPlanId = entry ? entry.quitPlanId : (start.quitPlanId ?? null);
+  const [showPrompts, setShowPrompts] = useState(quitPlanId !== null && entry === null);
 
   const isNew = entry === null;
-  const isJournal = kind === "journal";
-  const heading = isNew
-    ? isJournal
-      ? "New journal entry"
-      : "New note"
-    : isJournal
-      ? "Journal entry"
-      : "Note";
   const taskOptions: TaskView[] = tasks.data?.tasks ?? [];
   const projectOptions: ProjectView[] = projects.data?.projects ?? [];
-  const backTo = listHref(start.from ?? "all");
+  const backTo = quitPlanId ? `/quit/${quitPlanId}` : "/journal";
   const dirty =
-    kind !== (entry?.kind ?? start.kind) ||
     title !== (entry?.title ?? "") ||
     body !== (entry?.body ?? "") ||
     entryDate !== startingDate ||
@@ -308,7 +265,6 @@ function EntryEditor({ entry, start }: { entry: EntryView | null; start: EntryFo
     setBusy(true);
     setProblem(null);
     const values = {
-      kind,
       title: title.trim() || null,
       body,
       entryDate: entryDate || undefined,
@@ -334,12 +290,15 @@ function EntryEditor({ entry, start }: { entry: EntryView | null; start: EntryFo
       if (entry) {
         await updateEntry(entry.id, values);
       } else {
-        const created = await createEntry({ ...values, clientRequestId: idempotencyKey });
+        const created = await createEntry({
+          ...values,
+          quitPlanId,
+          clientRequestId: idempotencyKey,
+        });
         createdOnServer = true;
         if (
           created.body !== values.body ||
           created.title !== values.title ||
-          created.kind !== values.kind ||
           created.taskId !== values.taskId ||
           created.projectId !== values.projectId ||
           (values.entryDate && created.entryDate !== values.entryDate)
@@ -348,7 +307,7 @@ function EntryEditor({ entry, start }: { entry: EntryView | null; start: EntryFo
         }
       }
       requestId.release();
-      await invalidate("entries", "notes", "task:", "tasks:");
+      await invalidate("entries", "task:", "tasks:");
       toast.show("Saved.");
       leaving.current = true;
       router.push(destination);
@@ -365,7 +324,10 @@ function EntryEditor({ entry, start }: { entry: EntryView | null; start: EntryFo
 
     async function keepOnDevice() {
       try {
-        await saveCapture({ entry: values, clientRequestId: idempotencyKey });
+        await saveCapture({
+          entry: { ...values, quitPlanId },
+          clientRequestId: idempotencyKey,
+        });
         requestId.release();
         toast.show("Saved on this device. It will arrive when you're back online.");
         leaving.current = true;
@@ -385,7 +347,7 @@ function EntryEditor({ entry, start }: { entry: EntryView | null; start: EntryFo
     setBusy(true);
     try {
       await deleteEntry(entry.id);
-      await invalidate("entries", "notes");
+      await invalidate("entries");
       toast.show("Deleted.");
       leaving.current = true;
       router.push(backTo);
@@ -401,26 +363,12 @@ function EntryEditor({ entry, start }: { entry: EntryView | null; start: EntryFo
     <WorkspaceFrame writing>
       <div className={styles.editor}>
         <Link href={backTo} className={styles.back} onClick={cancel}>
-          Back to notes
+          {quitPlanId ? "Back to your plan" : "Back to journal"}
         </Link>
         <form onSubmit={save} className={styles.form} data-testid="entry-form">
           <ScreenTitle
-            title={heading}
-            detail={
-              isJournal ? "Write freely. Prompts are optional." : "A place to keep what matters."
-            }
-          />
-
-          <ChoiceGroup<EntryKind>
-            legend="Type"
-            name="entry-kind"
-            testId="entry-kind"
-            value={kind}
-            onChange={setKind}
-            options={[
-              { value: "note", label: "Note" },
-              { value: "journal", label: "Journal" },
-            ]}
+            title={isNew ? "New entry" : "Journal entry"}
+            detail="Write freely. Prompts are optional."
           />
 
           <TextField
@@ -432,7 +380,7 @@ function EntryEditor({ entry, start }: { entry: EntryView | null; start: EntryFo
           />
           <div className={styles.bodyField}>
             <TextAreaField
-              label={isJournal ? "Journal entry" : "Your note"}
+              label="Your entry"
               hint="Plain text. Your spacing and line breaks are kept."
               value={body}
               maxLength={20000}
@@ -442,34 +390,34 @@ function EntryEditor({ entry, start }: { entry: EntryView | null; start: EntryFo
             />
           </div>
 
-          {isJournal ? (
-            <div className={styles.prompts}>
-              <Button
-                variant="quiet"
-                aria-expanded={showPrompts}
-                onClick={() => setShowPrompts(!showPrompts)}
-              >
-                Optional writing prompts
-              </Button>
-              {showPrompts ? (
-                <div className={styles.promptList}>
-                  {[
-                    "What is on your mind today?",
-                    "What felt easier than expected?",
-                    "What would you like to remember?",
-                  ].map((prompt) => (
-                    <Button
-                      key={prompt}
-                      variant="line"
-                      onClick={() => setBody(body ? `${body}\n${prompt}\n` : `${prompt}\n`)}
-                    >
-                      {prompt}
-                    </Button>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-          ) : null}
+          <div className={styles.prompts}>
+            <Button
+              variant="quiet"
+              aria-expanded={showPrompts}
+              onClick={() => setShowPrompts(!showPrompts)}
+            >
+              Optional writing prompts
+            </Button>
+            {showPrompts ? (
+              <div className={styles.promptList}>
+                {(quitPlanId ? QUIT_PROMPTS : GENERAL_PROMPTS).map((prompt) => (
+                  <Button
+                    key={prompt}
+                    variant="line"
+                    onClick={() => setBody(body ? `${body}\n${prompt}\n` : `${prompt}\n`)}
+                  >
+                    {prompt}
+                  </Button>
+                ))}
+              </div>
+            ) : null}
+            {quitPlanId ? (
+              <p className="fz-muted">
+                Written for your quitting plan. The assistant never reads it unless you share your
+                plans on the Quit page.
+              </p>
+            ) : null}
+          </div>
 
           <div className={styles.details}>
             <TextField

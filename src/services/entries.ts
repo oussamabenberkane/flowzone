@@ -3,15 +3,15 @@ import { and, desc, eq, gte, lte } from "drizzle-orm";
 import type { z } from "zod";
 import type { createEntrySchema, listEntriesQuery, updateEntrySchema } from "@/shared/api-schemas";
 import { notFound, validationFailed } from "@/server/http/errors";
-import { entries, projects, tasks } from "@/server/db/schema";
+import { entries, projects, quitPlans, tasks } from "@/server/db/schema";
 import type { EntryView } from "@/shared/views";
 import type { ServiceContext } from "./context";
 import { entryView } from "./views";
 import type { InsertOf } from "./db-types";
 
 /**
- * Notes and journal entries: one concept. An entry can link to a task, to a project,
- * both, or neither (a journal entry with a date). Its text is never logged.
+ * Journal entries. An entry can link to a task, to a project, to a quitting plan, or to nothing
+ * but its day. Its text is never logged.
  */
 
 export type CreateEntryInput = z.infer<typeof createEntrySchema>;
@@ -25,7 +25,7 @@ function fieldError(field: string, message: string) {
 /** Links must point at the person's own, visible items. Anything else looks like "not found". */
 async function ensureLinks(
   ctx: ServiceContext,
-  links: { taskId?: string | null; projectId?: string | null },
+  links: { taskId?: string | null; projectId?: string | null; quitPlanId?: string | null },
 ): Promise<void> {
   if (links.taskId) {
     const task = await ctx.scope.findById(tasks, links.taskId);
@@ -36,6 +36,9 @@ async function ensureLinks(
   if (links.projectId) {
     const project = await ctx.scope.findById(projects, links.projectId);
     if (!project) throw fieldError("projectId", "That project could not be found.");
+  }
+  if (links.quitPlanId && !(await ctx.scope.findById(quitPlans, links.quitPlanId))) {
+    throw fieldError("quitPlanId", "That plan could not be found.");
   }
 }
 
@@ -50,14 +53,15 @@ export async function createEntry(
   if (!hasText(input.title, input.body)) {
     throw fieldError("body", "Write a title or some text for this entry.");
   }
-  await ensureLinks(ctx, { taskId: input.taskId, projectId: input.projectId });
+  await ensureLinks(ctx, input);
   const values = {
-    kind: input.kind,
+    kind: "journal",
     title: input.title?.trim() || null,
     body: input.body ?? "",
     entryDate: input.entryDate ?? ctx.today,
     taskId: input.taskId ?? null,
     projectId: input.projectId ?? null,
+    quitPlanId: input.quitPlanId ?? null,
   } satisfies InsertOf<typeof entries>;
   const { row, created } = await ctx.scope.create(entries, values, {
     clientRequestId: input.clientRequestId,
@@ -70,9 +74,9 @@ export async function listEntries(
   query: ListEntriesInput,
 ): Promise<{ entries: EntryView[]; limit: number; offset: number; hasMore: boolean }> {
   const conditions = [];
-  if (query.kind) conditions.push(eq(entries.kind, query.kind));
   if (query.taskId) conditions.push(eq(entries.taskId, query.taskId));
   if (query.projectId) conditions.push(eq(entries.projectId, query.projectId));
+  if (query.quitPlanId) conditions.push(eq(entries.quitPlanId, query.quitPlanId));
   if (query.from) conditions.push(gte(entries.entryDate, query.from));
   if (query.to) conditions.push(lte(entries.entryDate, query.to));
 
@@ -103,7 +107,7 @@ export async function updateEntry(
 ): Promise<EntryView> {
   const current = await ctx.scope.findById(entries, id);
   if (!current) throw notFound();
-  await ensureLinks(ctx, { taskId: patch.taskId, projectId: patch.projectId });
+  await ensureLinks(ctx, patch);
 
   const nextTitle = patch.title !== undefined ? patch.title : current.title;
   const nextBody = patch.body !== undefined ? patch.body : current.body;
@@ -112,7 +116,6 @@ export async function updateEntry(
   }
 
   const values: Partial<typeof entries.$inferInsert> = {};
-  if (patch.kind !== undefined) values.kind = patch.kind;
   if (patch.title !== undefined) values.title = patch.title?.trim() || null;
   if (patch.body !== undefined) values.body = patch.body;
   if (patch.entryDate !== undefined) values.entryDate = patch.entryDate;

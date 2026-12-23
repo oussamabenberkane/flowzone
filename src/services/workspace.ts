@@ -6,6 +6,8 @@ import {
   habitatCredits,
   focusSessions,
   workspaceSuggestionLog,
+  quitPlans,
+  quitSettings,
   tasks,
 } from "@/server/db/schema";
 import { conflict, notFound } from "@/server/http/errors";
@@ -83,7 +85,7 @@ export async function saveWorkspacePreferences(ctx: ServiceContext, input: Works
 
 async function creditDay(
   ctx: ServiceContext,
-  source: "task" | "focus",
+  source: "task" | "focus" | "quit",
   eventKey: string,
   xp: number,
 ) {
@@ -137,6 +139,25 @@ export async function recordTaskCompletion(
     });
   } catch {
     logWarn("workspace.completion_unavailable");
+  }
+}
+
+/**
+ * Experience for showing up while quitting: a check-in, an urge ridden out and a slip written down
+ * all earn the same, so nobody gains by hiding one. The caller holds the owner lock.
+ */
+export async function recordQuitStep(ctx: ServiceContext) {
+  for (let n = 1; n <= XP.quitStepsPerDay; n += 1) {
+    const eventKey = `quit:${ctx.today}:${n}`;
+    const { created } = await ctx.scope.create(
+      workspaceCompletionEvents,
+      { eventKey },
+      { clientRequestId: eventKey },
+    );
+    if (!created) continue;
+    if ((await getWorkspacePreferences(ctx)).progressionEnabled)
+      await creditDay(ctx, "quit", eventKey, XP.quitStep);
+    return;
   }
 }
 
@@ -241,6 +262,12 @@ export async function pulseFocus(ctx: ServiceContext, sessionId: string, input: 
     return focusView(updated);
   });
 }
+/** The most free days any quitting plan reached. Null when someone has never used quitting support. */
+async function bestFreeDays(ctx: ServiceContext): Promise<number | null> {
+  const [settings] = await ctx.scope.list(quitSettings, { limit: 1 });
+  if (settings && settings.bestFreeDays > 0) return settings.bestFreeDays;
+  return (await ctx.scope.count(quitPlans, eq(quitPlans.status, "active"))) > 0 ? 0 : null;
+}
 export async function getWorkspaceInsights(ctx: ServiceContext): Promise<WorkspaceInsightsView> {
   const preferences = await getWorkspacePreferences(ctx);
   const [settings] = await ctx.scope.list(workspacePreferences, { limit: 1 });
@@ -251,6 +278,7 @@ export async function getWorkspaceInsights(ctx: ServiceContext): Promise<Workspa
   });
   const activeDays = credits.map((row) => ({ date: row.day, source: row.source, xp: row.xp }));
   const progress = summarizeProgress(activeDays, ctx.today);
+  const quitFreeDays = await bestFreeDays(ctx);
   return {
     version: 1,
     coverage: {
@@ -262,8 +290,9 @@ export async function getWorkspaceInsights(ctx: ServiceContext): Promise<Workspa
     },
     activeDays,
     focus: focus.map(focusView),
-    cosmeticIds: foundIds(progress),
+    cosmeticIds: foundIds({ ...progress, quitFreeDays: quitFreeDays ?? 0 }),
     progress,
+    quitFreeDays,
     today: ctx.today,
   };
 }

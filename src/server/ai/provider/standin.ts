@@ -180,8 +180,8 @@ function chatEvents(messages: NeutralMessage[]): ProviderEvent[] {
   if ((match = text.match(/^add (.+)$/i))) {
     return toolReply(call("create_task", { title: match[1] }));
   }
-  if ((match = text.match(/^note (.+)$/i))) {
-    return toolReply(call("add_note", { body: match[1] }));
+  if ((match = text.match(/^journal (.+)$/i))) {
+    return toolReply(call("add_journal_entry", { body: match[1] }));
   }
   if ((match = text.match(/^complete (.+)$/i))) {
     const task = findTask(context, match[1] ?? "");

@@ -10,7 +10,7 @@ import {
   NUDGE_TASK_GAP_HOURS,
   NUDGE_TICK_WINDOW_MINUTES,
 } from "@/shared/nudge-tuning";
-import type { NudgeKind } from "@/shared/nudges";
+import type { TaskNudgeKind } from "@/shared/nudges";
 
 /** Why a person was not nudged in a run. Stable codes; they appear in the tick summary. */
 export type SkipReason =
@@ -28,7 +28,7 @@ export type SkipReason =
 
 /** One thing that could be nudged about, before the caps and gaps are applied. */
 export interface NudgeCandidate {
-  kind: NudgeKind;
+  kind: TaskNudgeKind;
   taskId: string;
   /** The task's title, as the person wrote it. Used in the notification text only. */
   title: string;
@@ -117,7 +117,7 @@ export function gapWindowStart(now: Date): Date {
 }
 
 /** Priority between kinds: the most time-sensitive first. */
-const KIND_RANK: Record<NudgeKind, number> = { due_soon: 0, check_in: 1, resurface: 2 };
+const KIND_RANK: Record<TaskNudgeKind, number> = { due_soon: 0, check_in: 1, resurface: 2 };
 
 /**
  * Chooses the single best candidate that passes every gate, or explains why none does.

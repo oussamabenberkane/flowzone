@@ -18,7 +18,7 @@ function readme(handlerTitles: readonly string[], timeZone: string, exportedOn: 
     `Exported on ${exportedOn} (time zone: ${timeZone}).`,
     "",
     "What is in here:",
-    "  readable/   the same information written for reading: tasks and notes/journal",
+    "  readable/   the same information written for reading: tasks and journal",
     "  data/       the same information as structured JSON, for other tools",
     "  manifest.json  the export format version and what each part covers",
     "",

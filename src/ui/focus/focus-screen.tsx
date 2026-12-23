@@ -6,7 +6,7 @@
  * - The current step is the first open step, or the task itself when it has no steps.
  * - The timer is OFF until the person starts it. It counts down from the task's estimate
  *   (or 25 minutes). When it ends it says so once, without sound or pressure.
- * - "Park a thought" saves a note linked to this task, so an idea is not lost or acted on now.
+ * - "Park a thought" saves a journal entry linked to this task, so an idea is not lost or acted on now.
  * - Completing a step offers the next one. Optional recording is separately consented.
  *
  * The extension point `task-assist` sits under the step ("I'm stuck", break down).
@@ -144,7 +144,6 @@ function FocusBody({ task }: { task: TaskDetailView }) {
       if (pendingThought.current?.body !== body)
         pendingThought.current = { body, id: crypto.randomUUID() };
       await createEntry({
-        kind: "note",
         body,
         taskId: task.id,
         clientRequestId: pendingThought.current.id,
@@ -300,7 +299,7 @@ function FocusBody({ task }: { task: TaskDetailView }) {
             </Button>
             {parked > 0 ? (
               <span role="status" className="fz-muted" style={{ fontSize: "var(--text-sm)" }}>
-                Parked. It is in this task&apos;s notes.
+                Parked. It is in your journal, linked to this task.
               </span>
             ) : null}
           </div>

@@ -199,9 +199,11 @@ export const updateProjectSchema = z
 
 /* ----- Entries ----- */
 
-export const entryKindSchema = z.enum(["note", "journal"], {
-  message: "Kind is note or journal.",
-});
+/**
+ * Entries used to be notes or journal entries. An entry written offline by an older version of the
+ * app may still arrive with its kind, so the field is accepted and ignored.
+ */
+const retiredEntryKind = { kind: z.enum(["note", "journal"]).optional() };
 
 const entryTitle = z
   .string()
@@ -216,20 +218,22 @@ const entryBody = z.string().max(ENTRY_BODY_MAX_LENGTH, {
 
 export const createEntrySchema = z
   .object({
-    kind: entryKindSchema,
+    ...retiredEntryKind,
     title: entryTitle.nullish(),
     body: entryBody.optional(),
     /** Defaults to today in the owner's time zone. */
     entryDate: calendarDate.optional(),
     taskId: uuid.nullish(),
     projectId: uuid.nullish(),
+    /** The quitting plan this is written for. Set once: it also keeps the entry from the AI. */
+    quitPlanId: uuid.nullish(),
     ...idempotentCreate,
   })
   .strict();
 
 export const updateEntrySchema = z
   .object({
-    kind: entryKindSchema.optional(),
+    ...retiredEntryKind,
     title: entryTitle.nullable().optional(),
     body: entryBody.optional(),
     entryDate: calendarDate.optional(),
@@ -240,9 +244,9 @@ export const updateEntrySchema = z
 
 export const listEntriesQuery = z
   .object({
-    kind: entryKindSchema.optional(),
     taskId: uuid.optional(),
     projectId: uuid.optional(),
+    quitPlanId: uuid.optional(),
     from: calendarDate.optional(),
     to: calendarDate.optional(),
     limit: listLimit(LIST_MAX_LIMIT, LIST_DEFAULT_LIMIT),

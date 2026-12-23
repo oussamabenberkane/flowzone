@@ -9,7 +9,6 @@ import type { RecurrenceRule } from "./recurrence";
 export type TaskStatus = "pending" | "in_progress" | "completed";
 export type TaskPriority = "low" | "normal" | "high";
 export type EnergyLevel = "low" | "medium" | "high";
-export type EntryKind = "note" | "journal";
 export type RecurrenceOutcome = "completed" | "skipped";
 export type FreshLookReason = "date_passed" | "stale";
 export type SuggestionReason =
@@ -74,12 +73,13 @@ export interface ProjectView {
 
 export interface EntryView {
   id: string;
-  kind: EntryKind;
   title: string | null;
   body: string;
   entryDate: string;
   taskId: string | null;
   projectId: string | null;
+  /** The quitting plan it was written for, even if that plan was deleted since. */
+  quitPlanId: string | null;
   createdAt: string;
   updatedAt: string;
 }

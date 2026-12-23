@@ -373,6 +373,85 @@ export const FIND_DRAWINGS: Record<RiverFindId, FindDrawing> = {
       </>
     ),
   },
+  swan: {
+    tile: "-46 -62 92 74",
+    places: { wide: [at(560, 470, 0.9)], tall: [at(250, 545, 0.85)] },
+    art: (
+      <>
+        <ellipse cx="0" cy="4" rx="42" ry="7" fill="var(--world-shallows)" opacity=".6" />
+        <path
+          d="M-38-16C-30 2-10 6 8 5c18-1 26-12 22-24-3-9-12-14-6-24"
+          stroke="var(--world-petal)"
+          strokeWidth="7"
+          strokeLinecap="round"
+          fill="none"
+        />
+        <path
+          d="M-42-20c4 18 18 26 40 26 20 0 32-8 31-20-10-8-22-12-36-10-14 1-26 2-35 4Z"
+          fill="var(--world-petal)"
+        />
+        <path d="M-34-20c10-12 32-16 48-6-6 12-30 18-48 6Z" fill="var(--world-heron)" />
+        <path d="M22-48c4-8 14-8 17-1l9 5-12 2c-7 2-13-1-14-6Z" fill="var(--world-petal)" />
+        <path d="m37-49 13 6-13 3Z" fill="var(--world-ember)" />
+        <circle cx="33" cy="-47" r="1.8" fill="var(--world-night)" />
+      </>
+    ),
+  },
+  "blossom-tree": {
+    tile: "-66 -128 132 134",
+    places: { wide: [at(262, 372, 0.78)], tall: [at(150, 372, 0.66)] },
+    art: (
+      <>
+        <path
+          d="M-7 3c4-24 3-40-3-58l-20-22 8-4 18 18 4-34h9l-1 36 20-20 7 5L14-52c-4 20-3 36 2 55Z"
+          fill="var(--world-wood)"
+        />
+        <g fill="var(--world-petal)">
+          <circle cx="-34" cy="-78" r="24" />
+          <circle cx="-8" cy="-100" r="27" />
+          <circle cx="26" cy="-94" r="25" />
+          <circle cx="42" cy="-70" r="19" />
+        </g>
+        <g fill="var(--world-shallows)">
+          <circle cx="-42" cy="-72" r="5" />
+          <circle cx="-22" cy="-96" r="5" />
+          <circle cx="2" cy="-84" r="5" />
+          <circle cx="16" cy="-108" r="5" />
+          <circle cx="38" cy="-82" r="5" />
+          <circle cx="-24" cy="-68" r="4" />
+        </g>
+        <path
+          d="M-46-24h.1M34-30h.1M-28-8h.1M44-6h.1"
+          stroke="var(--world-petal)"
+          strokeWidth="6"
+          strokeLinecap="round"
+        />
+      </>
+    ),
+  },
+  balloon: {
+    tile: "-46 -112 92 116",
+    sky: true,
+    places: { wide: [at(905, 170, 0.8)], tall: [at(455, 175, 0.66)] },
+    art: (
+      <>
+        <path
+          d="M0-108c26 0 42 18 42 40 0 20-18 34-30 48h-24c-12-14-30-28-30-48 0-22 16-40 42-40Z"
+          fill="var(--world-ember)"
+        />
+        <path
+          d="M0-108c12 0 18 18 18 40 0 20-6 34-10 48H-8c-4-14-10-28-10-48 0-22 6-40 18-40Z"
+          fill="var(--world-petal)"
+        />
+        <path
+          d="M0-108c4 0 6 18 6 40S3-34 2-20h-4C-3-34-6-46-6-68s2-40 6-40Z"
+          fill="var(--world-ember)"
+        />
+        <path d="M-10-20-7-8M10-20 7-8" stroke="var(--world-wood)" strokeWidth="2" />
+        <path d="M-9-10H9L7 2H-7Z" fill="var(--world-plank)" />
+      </>
+    ),
+  },
 };
 
 export function FindPlaced({ id, course }: { id: RiverFindId; course: CourseName }) {

@@ -2,7 +2,7 @@
 
 /**
  * Projects: a flat set of named areas (Work, Home). The list, and a single project with its open
- * tasks. Deleting a project keeps its tasks and notes; they simply lose the project name.
+ * tasks. Deleting a project keeps its tasks and journal entries; they simply lose the project name.
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -221,7 +221,7 @@ function ProjectBody({ id, name }: { id: string; name: string }) {
     setBusy(true);
     try {
       await deleteProject(id);
-      await invalidate("projects", "inbox", "tasks", "notes", "today");
+      await invalidate("projects", "inbox", "tasks", "entries", "today");
       toast.show(`Removed ${name}. Its tasks are still here.`);
       router.push("/projects");
     } catch (error) {
@@ -298,8 +298,8 @@ function ProjectBody({ id, name }: { id: string; name: string }) {
         {confirmDelete ? (
           <div className="fz-stack">
             <p>
-              Remove the project “{name}”? Its tasks and notes stay. They just lose the project
-              name.
+              Remove the project “{name}”? Its tasks and journal entries stay. They just lose the
+              project name.
             </p>
             <div className="fz-row">
               <Button

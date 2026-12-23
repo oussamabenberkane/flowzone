@@ -18,3 +18,4 @@ export * from "./settings";
 export * from "./ai";
 export * from "./nudges";
 export * from "./workspace";
+export * from "./quit";

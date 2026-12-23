@@ -16,6 +16,7 @@ export function useProgress() {
     preferences: preferences.data,
     progress: enabled ? insights.data?.progress : undefined,
     finds: enabled ? (insights.data?.cosmeticIds ?? []) : [],
+    quitFreeDays: enabled ? (insights.data?.quitFreeDays ?? null) : null,
     failed: enabled && !insights.data && insights.status === "error",
     refresh: insights.refresh,
   };

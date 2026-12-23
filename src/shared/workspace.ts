@@ -72,10 +72,12 @@ export interface WorkspaceInsightsView {
     historyComplete: false;
     explanation: string;
   };
-  activeDays: Array<{ date: string; source: "task" | "focus"; xp: number }>;
+  activeDays: Array<{ date: string; source: "task" | "focus" | "quit"; xp: number }>;
   focus: FocusSummaryView[];
   cosmeticIds: import("./river-finds").RiverFindId[];
   progress: import("./progress").ProgressSummary;
+  /** The most free days any quitting plan reached. Null when quitting support is not in use. */
+  quitFreeDays: number | null;
   today: string;
 }
 /** No client award endpoint exists. These are exported evidence labels only. */

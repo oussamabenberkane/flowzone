@@ -82,12 +82,12 @@ Every AI entry point calls `gateAiRequest(ctx)` in `src/services/ai/access.ts` *
 
 Within a permitted call, the context builder includes only what the other switches allow (section 5):
 
-| Switch             | What it allows                                                                                      |
-| ------------------ | --------------------------------------------------------------------------------------------------- |
-| `ai_features`      | Tasks and chat, feature calls. Gates everything.                                                    |
-| `ai_notes_journal` | Note and journal text in context and in profile suggestions. Off: no entry text is read for the AI. |
-| `ai_profile`       | The accepted profile is read into requests; the AI may propose profile items.                       |
-| `nudges`           | Not used by AI code; the Nudges agent enforces it.                                                  |
+| Switch             | What it allows                                                                             |
+| ------------------ | ------------------------------------------------------------------------------------------ |
+| `ai_features`      | Tasks and chat, feature calls. Gates everything.                                           |
+| `ai_notes_journal` | Journal text in context and in profile suggestions. Off: no entry text is read for the AI. |
+| `ai_profile`       | The accepted profile is read into requests; the AI may propose profile items.              |
+| `nudges`           | Not used by AI code; the Nudges agent enforces it.                                         |
 
 **Profile interpretation (for owner review):** the person can always list, add, edit, accept and delete their own profile items; those calls never reach a provider. What `ai_profile` gates is the AI's **use** of the profile: reading it into a request and proposing items. Turning it off stops all AI use at once.
 
@@ -128,11 +128,12 @@ Built by `buildContextData` in `src/services/ai/context.ts`, sent as **one syste
 | ------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `today`, `timeZone` | always                                                  | the person's date and time zone                                                                                                                                                                                                      |
 | `tasks`             | `ai_features`                                           | up to 12 tasks: the 6 open tasks most recently touched, plus matches for the person's latest words (Backend full-text search). Each: `id`, `title` (≤200 chars), `status`, `dueDate`, `dueTime`, `priority`, `energy`, `projectName` |
-| `entries`           | `ai_notes_journal` **and** matches for the latest words | up to 3 notes or journal entries: `id`, `kind`, `title`, `entryDate`, `excerpt` (≤400 chars)                                                                                                                                         |
+| `entries`           | `ai_notes_journal` **and** matches for the latest words | up to 3 journal entries: `id`, `title`, `entryDate`, `excerpt` (≤400 chars)                                                                                                                                                          |
+| `quitting`          | sharing switched on on the Quit screen                  | each active plan: name, goal, free days, limit, reasons, common triggers, what helped. Entries linked to a plan are left out of `entries` while it is off. See quitting.md                                                           |
 | `profile`           | `ai_profile`                                            | accepted and edited profile items (up to 30). Proposed items are never sent.                                                                                                                                                         |
 | `waiting`           | chat only, when actions are pending                     | the card sentence of each action held for confirmation (up to 5), so a typed "do it" is not proposed twice                                                                                                                           |
 
-Chat sends the system prompt, the context line, and the last 8 completed messages. Feature calls send only the fields their purpose needs (for example, wording sends the task title and the reason, never notes).
+Chat sends the system prompt, the context line, and the last 8 completed messages. Feature calls send only the fields their purpose needs (for example, wording sends the task title and the reason, never journal text).
 
 ---
 
@@ -148,19 +149,20 @@ Tools are defined in `src/services/ai/tools.ts`. Each calls the Backend service 
 | `reschedule_task`      | Move one task to a date (or remove the date)                      | low                                                       | restore the previous date and time |
 | `move_to_today`        | Add tasks to today's plan (plan is not confirmed)                 | low **if the batch changes ≤ 3 items**, otherwise confirm | restore the previous plan          |
 | `add_subtask`          | Add a step under a main task                                      | low                                                       | delete the step                    |
-| `add_note`             | Save a note, optionally linked to a task                          | low                                                       | delete the note                    |
+| `add_journal_entry`    | Save a journal entry, optionally linked to a task                 | low                                                       | delete the entry                   |
 | `break_down_task`      | Split a main task into 1 to 10 steps                              | low                                                       | delete the steps                   |
 | `propose_profile_item` | Suggest one profile item (a proposal only)                        | low; needs `ai_profile`                                   | delete the proposal                |
 | `delete_task`          | Delete one task                                                   | **confirm** (always)                                      | none                               |
 | `bulk_complete_tasks`  | Complete several tasks                                            | **confirm** (always)                                      | none                               |
-| `edit_note`            | Change a note or journal entry                                    | **confirm** (always)                                      | none                               |
-| `delete_note`          | Delete a note or journal entry                                    | **confirm** (always)                                      | none                               |
+| `edit_journal_entry`   | Change a journal entry                                            | **confirm** (always)                                      | none                               |
+| `delete_journal_entry` | Delete a journal entry                                            | **confirm** (always)                                      | none                               |
 
 **Batch rule (code-enforced).** The tool layer counts the items each call changes (`move_to_today` counts its tasks; most others count 1). If the calls in one assistant turn together change **more than 3 items**, every change in that turn is held as pending. This implements "any change affecting more than 3 items at once". The constant is `AI_CONFIRMATION_THRESHOLD`.
 
 **Interpretations to review:**
 
-- Editing a note or journal entry is treated as **confirm** (the brief lists editing and deleting journal entries as confirm; notes were not listed, so the conservative choice was made).
+- Editing or deleting a journal entry is always **confirm**.
+- These three tools were called `add_note`, `edit_note` and `delete_note` before notes joined the journal. A change still waiting under an old name can be confirmed or undone as before.
 - Repeating tasks cannot be completed from chat in v1. The person uses the task's own control. This keeps undo simple: a completion record cannot be removed through the service layer.
 - A breakdown started by the person tapping "break it down" (`POST /api/ai/tasks/:id/breakdown`) runs through the same tool and is low-tier, logged and undoable.
 
@@ -205,7 +207,7 @@ Each feature passes the gate in section 3 and returns a **fallback** when the AI
 
 **Wording rules (code-enforced):** text is accepted only if it is at most 160 characters, contains no forbidden phrase (section 13), and contains the given reason. Otherwise the template is used.
 
-**Nudges use.** `generateNudgeWording(ctx, { taskId, reason })` honors `ai_features` and sends the task title and the reason only, never notes. The Nudges agent must still check its own `nudges` switch and quiet hours before calling it.
+**Nudges use.** `generateNudgeWording(ctx, { taskId, reason })` honors `ai_features` and sends the task title and the reason only, never journal text. The Nudges agent must still check its own `nudges` switch and quiet hours before calling it.
 
 ---
 
@@ -315,7 +317,7 @@ It reads task ids from the `CONTEXT_JSON:` line.
 | Message                                                   | Result                                                                                                                                    |
 | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `add <title>`                                             | `create_task` (low, applied, undoable)                                                                                                    |
-| `note <text>`                                             | `add_note` (low, applied, undoable)                                                                                                       |
+| `journal <text>`                                          | `add_journal_entry` (low, applied, undoable)                                                                                              |
 | `complete <title>`                                        | `complete_task` (low, applied, undoable) — the title must match a task in context                                                         |
 | `delete <title>`                                          | `delete_task` (confirm, **pending**)                                                                                                      |
 | `bulk complete`                                           | `bulk_complete_tasks` over open tasks in context (confirm, **pending**)                                                                   |

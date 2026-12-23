@@ -3,6 +3,7 @@ import type { ServiceContext } from "../context";
 import { coreLifecycleHandler } from "./core";
 import { aiLifecycleHandler } from "../ai/lifecycle";
 import { nudgesLifecycleHandler } from "../nudges/lifecycle";
+import { quitLifecycleHandler } from "../quit-lifecycle";
 import { workspaceLifecycleHandler } from "../workspace-lifecycle";
 
 /**
@@ -10,7 +11,7 @@ import { workspaceLifecycleHandler } from "../workspace-lifecycle";
  * goes through. Each domain contributes one handler with two jobs:
  *
  *   exportFiles(ctx)  readable files for the person's export (structured data as JSON,
- *                     and readable text such as Markdown for notes and journal)
+ *                     and readable text such as Markdown for the journal)
  *   deleteData(ctx)   removes everything this domain stores for the person, including
  *                     anything outside the database (for example push subscriptions)
  *
@@ -44,6 +45,7 @@ export const LIFECYCLE_HANDLERS: readonly LifecycleHandler[] = [
   aiLifecycleHandler,
   nudgesLifecycleHandler,
   workspaceLifecycleHandler,
+  quitLifecycleHandler,
 ];
 
 const SAFE_PATH = /^(?!\/)(?!.*(^|\/)\.\.(\/|$))[^\\\u0000]+$/;

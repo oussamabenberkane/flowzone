@@ -41,15 +41,16 @@ One credit row per account-local day, holding that day's XP. A latest-day floor 
 
 The rules live in `src/shared/progress.ts` and `src/shared/river-finds.ts`; nothing else decides an amount.
 
-| Event                                            | XP                             |
-| ------------------------------------------------ | ------------------------------ |
-| First completion of a top-level task occurrence  | 20                             |
-| First credited thing of the day                  | 10 more                        |
-| Each five recorded minutes of focus              | 5                              |
-| Most in one account-local day                    | 250                            |
-| Subtasks, AI completions, reopen and re-complete | 0, and nothing is ever removed |
+| Event                                                | XP                             |
+| ---------------------------------------------------- | ------------------------------ |
+| First completion of a top-level task occurrence      | 20                             |
+| First credited thing of the day                      | 10 more                        |
+| Each five recorded minutes of focus                  | 5                              |
+| Quitting: a check-in, an urge or a slip written down | 5, up to three times a day     |
+| Most in one account-local day                        | 250                            |
+| Subtasks, AI completions, reopen and re-complete     | 0, and nothing is ever removed |
 
-Level `n` starts at `20 × (n − 1) × (n + 1)` total XP: 0, 60, 160, 300, 480, 700. Fourteen river finds unlock by level or by a count of active days. Active days only ever increase; there is no consecutive-day streak. Finds are derived from the durable credits, so there is no separate unlock counter. Woodland and moonlit remain available from the start.
+Level `n` starts at `20 × (n − 1) × (n + 1)` total XP: 0, 60, 160, 300, 480, 700. Fourteen river finds unlock by level or by a count of active days. Three more (swan, blossom tree, balloon) unlock at 7, 30 and 90 free days and are shown only to people who have a quitting plan; the most free days ever reached is kept, so deleting a plan keeps its finds. Active days only ever increase; there is no consecutive-day streak. Finds are derived from the durable credits, so there is no separate unlock counter. Woodland and moonlit remain available from the start.
 
 Migration `0005_river_levels.sql` adds `habitat_credits.xp` (default 10, so earlier credits keep their old worth) and the nullable `workspace_preferences.progress_chosen_at`. **Progress is on for everyone** until a person uses the switch: while `progress_chosen_at` is null the service reports `progressionEnabled: true` without rewriting the stored value. After that their choice is kept. Off hides the displays and pauses new credits; it does not erase earlier ones.
 
@@ -57,7 +58,7 @@ Focus recording remains a separate opt-in, so focus time earns XP only for peopl
 
 ## Focus policy for 03/07
 
-Use a UUID independent of task.updatedAt. Without collection opt-in, keep the timer local and do not call persistence. Send no intention text, titles, notes, journal/chat contents, keystrokes or interaction events. Stored summaries contain only task/session references, server timestamps, state, sequence and elapsed totals.
+Use a UUID independent of task.updatedAt. Without collection opt-in, keep the timer local and do not call persistence. Send no intention text, titles, journal/chat contents, keystrokes or interaction events. Stored summaries contain only task/session references, server timestamps, state, sequence and elapsed totals.
 
 Implementation proposal: accumulate active milliseconds with a monotonic client clock; pulse every **15 seconds**, without concurrent requests. Each increasing sequence sends at most 30,000 interval milliseconds. Reuse sequence on retry and use the returned sequence before advancing. The server bounds time by its elapsed interval, requires an already-active session, rejects gaps over 30 seconds and omits cross-midnight intervals. A five-minute claimed total in one request cannot qualify. Lost intervals are never reconstructed.
 

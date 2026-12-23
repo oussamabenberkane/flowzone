@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * A single task: its title, when, where, how it feels, its steps, its notes and the options
+ * A single task: its title, when, where, how it feels, its steps, its journal entries and the options
  * for a task that needs a fresh look. Edits are saved together with "Save changes", and each
  * save sends only the fields that changed, so untouched fields are never overwritten.
  */
@@ -460,7 +460,7 @@ function TaskEditor({ task, projects }: { task: TaskDetailView; projects: Projec
       </div>
 
       {!isSubtask ? <StepsSection task={task} /> : null}
-      <NotesSection taskId={task.id} />
+      <JournalSection taskId={task.id} />
 
       {!completed ? (
         <details className="fz-card" data-testid="task-options">
@@ -590,31 +590,32 @@ function StepsSection({ task }: { task: TaskDetailView }) {
   );
 }
 
-function NotesSection({ taskId }: { taskId: string }) {
-  const notes = useQuery(`entries:task:${taskId}`, () => listEntries({ taskId, limit: 20 }));
-  const entries = notes.data?.entries ?? [];
+function JournalSection({ taskId }: { taskId: string }) {
+  const today = useToday();
+  const written = useQuery(`entries:task:${taskId}`, () => listEntries({ taskId, limit: 20 }));
+  const entries = written.data?.entries ?? [];
 
   return (
-    <section className="fz-stack" aria-labelledby="task-notes-title" data-testid="task-notes">
+    <section className="fz-stack" aria-labelledby="task-journal-title" data-testid="task-journal">
       <div className="fz-row" style={{ justifyContent: "space-between" }}>
-        <h2 id="task-notes-title">Notes about this</h2>
+        <h2 id="task-journal-title">Written about this</h2>
         <Link
-          href={`/notes/new?taskId=${taskId}`}
+          href={`/journal/new?taskId=${taskId}`}
           className="fz-button fz-button--line fz-button--small"
         >
-          Add a note
+          Write an entry
         </Link>
       </div>
-      {notes.status === "loading" ? <LoadingLine label="Loading linked notes..." /> : null}
-      {notes.status === "error" ? (
+      {written.status === "loading" ? <LoadingLine label="Getting what you wrote…" /> : null}
+      {written.status === "error" ? (
         <Notice role="alert">
-          {messageFor(notes.error)}{" "}
-          <Button variant="line" onClick={() => void notes.refresh()}>
+          {messageFor(written.error)}{" "}
+          <Button variant="line" onClick={() => void written.refresh()}>
             Try again
           </Button>
         </Notice>
       ) : null}
-      {notes.status === "ready" && entries.length === 0 ? (
+      {written.status === "ready" && entries.length === 0 ? (
         <p className="fz-muted">
           Nothing written here yet. Parked thoughts from Focus also land here.
         </p>
@@ -622,13 +623,11 @@ function NotesSection({ taskId }: { taskId: string }) {
         <ul className="fz-list">
           {entries.map((entry) => (
             <li key={entry.id}>
-              <Link href={`/notes/${entry.id}`} className="fz-link-row">
+              <Link href={`/journal/${entry.id}`} className="fz-link-row">
                 <span style={{ fontWeight: 600 }}>
                   {entry.title || entry.body.slice(0, 60) || "Untitled"}
                 </span>
-                <span className="fz-task-meta">
-                  {entry.kind === "journal" ? "Journal" : "Note"}
-                </span>
+                <span className="fz-task-meta">{dayLabel(entry.entryDate, today)}</span>
               </Link>
             </li>
           ))}

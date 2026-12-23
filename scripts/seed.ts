@@ -7,7 +7,7 @@
  *   on Vercel. Point DATABASE_URL at your development branch, never production.
  * - Uses every email in ALLOWED_EMAILS. Creates their sign-in records if they do
  *   not exist yet (a later Google sign-in links to the same record).
- * - Replaces their core data (tasks, projects, notes, plans, settings) with the sample set.
+ * - Replaces their core data (tasks, projects, journal, plans, settings) with the sample set.
  *   Other people's data is never touched.
  * - Dates are relative to today in each account's time zone, so the sample always shows
  *   due-today, due-soon, need-a-fresh-look and consecutive-skip cases.
@@ -155,21 +155,18 @@ async function main(): Promise<void> {
     const bill = (await createTask(ctx, { title: "Pay the electricity bill" })).task;
     await completeTask(ctx, bill.id, {});
 
-    // Notes and journal.
+    // Journal.
     await createEntry(ctx, {
-      kind: "note",
       title: "Brief outline",
       body: "Three sections: context, the proposal and the timeline. Keep it to two pages.",
       taskId: brief.id,
       projectId: work.id,
     });
     await createEntry(ctx, {
-      kind: "journal",
       body: "A slow walk after lunch helped. Felt calmer than yesterday.",
       entryDate: ctx.today,
     });
     await createEntry(ctx, {
-      kind: "journal",
       body: "Too many tabs open. Closed half of them and it helped.",
       entryDate: addDays(ctx.today, -1),
     });

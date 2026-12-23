@@ -28,6 +28,7 @@ import { PlanSheet } from "./plan-sheet";
 import { ReflectionCard } from "./reflection-card";
 import { Insights } from "./insights";
 import { Collection } from "@/ui/progress/collection";
+import { QuitTodayCard } from "@/ui/quit/today-card";
 import { movePlannedTask, writePlan } from "./planning";
 
 import { loadToday, TODAY_KEY, type TodayData } from "./today-data";
@@ -156,6 +157,7 @@ export function TodayScreen() {
         <aside className="fz-today-support" aria-label="More from today">
           {!readOnly ? (
             <>
+              <QuitTodayCard />
               <Collection />
               <Insights today={date} chosenCount={today.plan.tasks.length} />
             </>

@@ -21,7 +21,15 @@ import {
 } from "@/ui/offline/capture-queue";
 import { useOnline } from "@/ui/offline/connection";
 import { ExtensionSlot } from "@/ui/extensions/slots";
-import { IconInbox, IconNotes, IconPlus, IconProjects, IconSettings, IconToday } from "@/ui/icons";
+import {
+  IconInbox,
+  IconJournal,
+  IconPlus,
+  IconProjects,
+  IconQuit,
+  IconSettings,
+  IconToday,
+} from "@/ui/icons";
 import { Button } from "@/ui/primitives";
 import { SignOutButton } from "@/ui/sign-out-button";
 import { ToastProvider } from "@/ui/toast";
@@ -50,13 +58,18 @@ interface AppShellProps {
   onboarding?: ReactNode;
 }
 
-const NAV = [
+/**
+ * Six places. A phone has room for five, so there Projects opens from the top of Inbox instead,
+ * and Inbox stays marked while someone is in a project.
+ */
+const NAV: { href: string; label: string; Icon: typeof IconToday; railOnly?: boolean }[] = [
   { href: "/today", label: "Today", Icon: IconToday },
   { href: "/inbox", label: "Inbox", Icon: IconInbox },
-  { href: "/projects", label: "Projects", Icon: IconProjects },
-  { href: "/notes", label: "Notes", Icon: IconNotes },
+  { href: "/projects", label: "Projects", Icon: IconProjects, railOnly: true },
+  { href: "/journal", label: "Journal", Icon: IconJournal },
+  { href: "/quit", label: "Quit", Icon: IconQuit },
   { href: "/settings", label: "Settings", Icon: IconSettings },
-] as const;
+];
 
 export function AppShell({ children, search, onboarding }: AppShellProps) {
   return (
@@ -113,7 +126,7 @@ function ShellFrame({ children, search, onboarding }: AppShellProps) {
           <SyncLine />
           <main
             id="main"
-            className={`fz-main${pathname === "/today" || pathname.startsWith("/focus/") ? " fz-main--today" : ""}${["/inbox", "/projects", "/notes"].includes(pathname) ? " fz-main--overview" : ""}${pathname === "/settings" ? " fz-main--settings" : ""}`}
+            className={`fz-main${pathname === "/today" || pathname.startsWith("/focus/") ? " fz-main--today" : ""}${["/inbox", "/projects", "/journal", "/quit"].includes(pathname) ? " fz-main--overview" : ""}${pathname === "/settings" ? " fz-main--settings" : ""}`}
             tabIndex={-1}
             data-river-hero={pathname === "/today" && todayQuery.data ? "true" : undefined}
           >
@@ -302,11 +315,12 @@ function Navigation() {
         <SignOutButton label="Log out" />
       </div>
       <ul className="fz-nav-list">
-        {NAV.map(({ href, label, Icon }) => (
-          <li key={href}>
+        {NAV.map(({ href, label, Icon, railOnly }) => (
+          <li key={href} data-rail-only={railOnly}>
             <Link
               href={href}
               aria-current={isActive(pathname, href) ? "page" : undefined}
+              data-within={href === "/inbox" && isActive(pathname, "/projects") ? "" : undefined}
               data-testid={`nav-${label.toLowerCase()}`}
             >
               <Icon aria-hidden="true" />

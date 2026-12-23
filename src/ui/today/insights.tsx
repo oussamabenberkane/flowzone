@@ -7,6 +7,12 @@ import { useQuery } from "@/ui/data/query";
 import { Button, LoadingLine, Notice, TextField } from "@/ui/primitives";
 import styles from "./today.module.css";
 
+const STARTED_WITH = {
+  task: "Task completion",
+  focus: "Active focus",
+  quit: "Quitting check-in",
+} as const;
+
 export function Insights({ today, chosenCount }: { today: string; chosenCount: number }) {
   const [open, setOpen] = useState(false);
   return (
@@ -83,7 +89,7 @@ function InsightsBody({ today, chosenCount }: { today: string; chosenCount: numb
                     {rows.map((row) => (
                       <tr key={`${row.date}:${row.source}`}>
                         <td>{row.date}</td>
-                        <td>{row.source === "task" ? "Task completion" : "Active focus"}</td>
+                        <td>{STARTED_WITH[row.source]}</td>
                         <td>{row.xp}</td>
                       </tr>
                     ))}

@@ -35,13 +35,16 @@ test("a timezone rollback keeps experience from the later local day", () => {
 });
 
 test("finds unlock by level or by active days, and ids are unique", () => {
-  assert.deepEqual(foundIds({ level: 1, activeDayCount: 0 }), []);
+  assert.deepEqual(foundIds({ level: 1, activeDayCount: 0, quitFreeDays: 0 }), []);
   // Everyone who reached the original day milestones keeps them, whatever their level.
-  assert.deepEqual(foundIds({ level: 1, activeDayCount: 14 }), [
+  assert.deepEqual(foundIds({ level: 1, activeDayCount: 14, quitFreeDays: 0 }), [
     "river-stones",
     "bank-reeds",
     "lantern-glow",
   ]);
-  assert.equal(foundIds({ level: 12, activeDayCount: 14 }).length, RIVER_FINDS.length);
+  assert.equal(
+    foundIds({ level: 12, activeDayCount: 14, quitFreeDays: 90 }).length,
+    RIVER_FINDS.length,
+  );
   assert.equal(new Set(RIVER_FINDS.map((find) => find.id)).size, RIVER_FINDS.length);
 });

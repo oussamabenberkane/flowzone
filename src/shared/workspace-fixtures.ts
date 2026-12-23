@@ -27,6 +27,7 @@ export const emptyWorkspaceInsightsFixture: WorkspaceInsightsView = {
   activeDays: [],
   focus: [],
   cosmeticIds: [],
+  quitFreeDays: null,
   progress: {
     totalXp: 0,
     todayXp: 0,

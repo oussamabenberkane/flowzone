@@ -2,12 +2,6 @@
   max-width: 70rem;
   margin-inline: auto;
 }
-.create {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
-  margin-block: var(--space-5) var(--space-6);
-}
 .createLink {
   min-width: 0;
   min-height: 5.5rem;
@@ -17,6 +11,7 @@
   gap: var(--space-1);
   padding: var(--space-4) var(--space-5);
   border-radius: var(--radius-lg);
+  margin-top: var(--space-5);
   background: var(--river-wash);
   color: var(--ink);
   text-decoration: none;
@@ -36,6 +31,7 @@
 }
 .createLink span {
   color: var(--ink-soft);
+  font-size: var(--text-sm);
 }
 .library {
   margin-top: var(--space-6);
@@ -148,9 +144,6 @@
   max-width: 74ch;
 }
 @media (max-width: 640px) {
-  .create {
-    grid-template-columns: 1fr;
-  }
   .entryLink {
     flex-direction: column;
     gap: var(--space-1);

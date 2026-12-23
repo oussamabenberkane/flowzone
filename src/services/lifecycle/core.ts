@@ -19,7 +19,7 @@ import type { TaskView } from "@/shared/views";
 /**
  * The core domain's lifecycle handler: projects, tasks, recurrence records, day plans,
  * entries and settings. Exports them as structured JSON, plus two readable Markdown files
- * (tasks and notes/journal). Deletion removes every row of the person in these tables.
+ * (tasks and journal). Deletion removes every row of the person in these tables.
  */
 
 const JSON_INDENT = 2;
@@ -105,14 +105,11 @@ function readableTasks(
 }
 
 function readableEntries(
-  rows: readonly { kind: string; title: string | null; body: string; entryDate: string }[],
+  rows: readonly { title: string | null; body: string; entryDate: string }[],
 ): string {
-  const lines = ["# Notes and journal", ""];
+  const lines = ["# Journal", ""];
   for (const row of rows) {
-    const kind = row.kind === "journal" ? "Journal" : "Note";
-    const heading = row.title
-      ? `${row.entryDate} · ${kind} · ${row.title}`
-      : `${row.entryDate} · ${kind}`;
+    const heading = row.title ? `${row.entryDate} · ${row.title}` : row.entryDate;
     lines.push(`## ${heading}`, "", row.body.trim() === "" ? "(no text)" : row.body.trim(), "");
   }
   return `${lines.join("\n")}\n`;
@@ -120,7 +117,7 @@ function readableEntries(
 
 export const coreLifecycleHandler: LifecycleHandler = {
   id: "core",
-  title: "Tasks, projects, recurring tasks, notes and journal, day plans and settings",
+  title: "Tasks, projects, recurring tasks, journal, day plans and settings",
 
   async exportFiles(ctx: ServiceContext): Promise<ExportFile[]> {
     const projectRows = await ctx.scope.list(projects, {
@@ -179,12 +176,15 @@ export const coreLifecycleHandler: LifecycleHandler = {
           })),
         ),
       },
-      { path: "data/entries.json", content: json(entryRows.map(entryView)) },
+      {
+        path: "data/entries.json",
+        content: json(entryRows.map((row) => ({ ...entryView(row), wasNote: row.wasNote }))),
+      },
       {
         path: "readable/tasks.md",
         content: readableTasks(taskExport, projectNames, settings.timeZone),
       },
-      { path: "readable/notes-and-journal.md", content: readableEntries(entryRows) },
+      { path: "readable/journal.md", content: readableEntries(entryRows) },
     ];
   },
 

@@ -38,12 +38,12 @@ export function projectView(row: ProjectRow): ProjectView {
 export function entryView(row: EntryRow): EntryView {
   return {
     id: row.id,
-    kind: row.kind,
     title: row.title,
     body: row.body,
     entryDate: row.entryDate,
     taskId: row.taskId,
     projectId: row.projectId,
+    quitPlanId: row.quitPlanId,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
