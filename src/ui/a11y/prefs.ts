@@ -1,6 +1,6 @@
 /**
  * Accessibility preferences that live on this device: text size, the dyslexia-friendly font
- * and "less motion". They are stored in localStorage (a per-device convenience, not account
+ * "less motion" and the colour palette. They are stored in localStorage (a per-device convenience, not account
  * data), and applied as data attributes on <html> so the CSS in globals.css does the rest.
  *
  * Everything here is wrapped in try/catch: storage can be blocked (private windows, strict
@@ -17,16 +17,26 @@ export type FontChoice = "default" | "dyslexia";
 /** "system" follows the device's reduced-motion setting. "less" forces less motion on top of it. */
 export type MotionChoice = "system" | "less";
 
+/** Dusk is the dark default. Daylight is the bright one. */
+export type PaletteChoice = "dusk" | "daylight";
+
+/** The water behind the pages moves unless someone asks it not to. Less motion always wins. */
+export type WaterChoice = "moving" | "still";
+
 export interface AccessibilityPrefs {
   textSize: TextSize;
   font: FontChoice;
   motion: MotionChoice;
+  palette: PaletteChoice;
+  water: WaterChoice;
 }
 
 export const DEFAULT_PREFS: AccessibilityPrefs = {
   textSize: "standard",
   font: "default",
   motion: "system",
+  palette: "dusk",
+  water: "moving",
 };
 
 const CHANGED_EVENT = "flowzone:prefs";
@@ -39,6 +49,8 @@ function parsePrefs(raw: string | null): AccessibilityPrefs {
       textSize: isTextSize(parsed.textSize) ? parsed.textSize : DEFAULT_PREFS.textSize,
       font: parsed.font === "dyslexia" ? "dyslexia" : DEFAULT_PREFS.font,
       motion: parsed.motion === "less" ? "less" : DEFAULT_PREFS.motion,
+      palette: parsed.palette === "daylight" ? "daylight" : DEFAULT_PREFS.palette,
+      water: parsed.water === "still" ? "still" : DEFAULT_PREFS.water,
     };
   } catch {
     return DEFAULT_PREFS;
@@ -95,6 +107,7 @@ export function applyPrefs(prefs: AccessibilityPrefs): void {
   setAttr(root, "data-text-size", prefs.textSize === "standard" ? null : prefs.textSize);
   setAttr(root, "data-font", prefs.font === "dyslexia" ? "dyslexia" : null);
   setAttr(root, "data-motion", prefs.motion === "less" ? "less" : null);
+  setAttr(root, "data-palette", prefs.palette === "daylight" ? "daylight" : null);
 }
 
 function setAttr(el: HTMLElement, name: string, value: string | null) {
@@ -112,4 +125,4 @@ function isTextSize(value: unknown): value is TextSize {
  */
 export const BOOT_SCRIPT = `(function(){try{var p=JSON.parse(localStorage.getItem(${JSON.stringify(
   PREFS_STORAGE_KEY,
-)})||"{}");var r=document.documentElement;if(p.textSize==="larger"||p.textSize==="largest")r.setAttribute("data-text-size",p.textSize);if(p.font==="dyslexia")r.setAttribute("data-font","dyslexia");if(p.motion==="less")r.setAttribute("data-motion","less");}catch(e){}})();`;
+)})||"{}");var r=document.documentElement;if(p.textSize==="larger"||p.textSize==="largest")r.setAttribute("data-text-size",p.textSize);if(p.font==="dyslexia")r.setAttribute("data-font","dyslexia");if(p.motion==="less")r.setAttribute("data-motion","less");if(p.palette==="daylight")r.setAttribute("data-palette","daylight");}catch(e){}})();`;

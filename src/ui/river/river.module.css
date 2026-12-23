@@ -1,0 +1,185 @@
+/* The river's own palette: sunset by day, violet after dark. Gold comes only from what has been found. */
+.palette {
+  --world-sky: #54397a;
+  --world-dusk: #d9827a;
+  --world-far: #7d5382;
+  --world-ridge: #664672;
+  --world-land: #5d4263;
+  --world-near: #472f52;
+  --world-bank: #c4917f;
+  --world-bank-shadow: #35234a;
+  --world-deep: #483d98;
+  --world-water: #6f62c0;
+  --world-shallows: #f0a79c;
+  --world-foam: #ffe0d3;
+  --world-stone: #a899b4;
+  --world-reed: #d9b36a;
+  --world-moss: #a9b668;
+  --world-tree: #40305c;
+  --world-tree-shade: #31244b;
+  --world-moon: #ffe0a3;
+  --world-wood: #3d2b38;
+  --world-plank: #b98368;
+  --world-ember: #d96a4d;
+  --world-petal: #ffe9ee;
+  --world-heron: #d3cbe6;
+  --world-accent: #49b6d9;
+  --world-night: #1d1528;
+  --world-glow: #ffc861;
+  --world-leaf: #c9e08a;
+  --world-leaf-vein: #5f7333;
+}
+.palette[data-night="true"] {
+  --world-sky: #150f2b;
+  --world-dusk: #5a3468;
+  --world-far: #3c2857;
+  --world-ridge: #33234d;
+  --world-land: #3a2949;
+  --world-near: #2a1c39;
+  --world-bank: #80657c;
+  --world-bank-shadow: #1a1129;
+  --world-deep: #2d2870;
+  --world-water: #4a42a0;
+  --world-shallows: #a87fc0;
+  --world-foam: #dccbf2;
+  --world-stone: #857996;
+  --world-reed: #b8935a;
+  --world-moss: #84915a;
+  --world-tree: #261b40;
+  --world-tree-shade: #1b1332;
+  --world-moon: #f8e8cf;
+  --world-wood: #2a1e2e;
+  --world-plank: #966c52;
+  --world-ember: #b9573f;
+}
+.palette[data-environment="moonlit"] {
+  --world-land: #2f3563;
+  --world-near: #232850;
+  --world-ridge: #2b2f5a;
+  --world-bank: #7078a4;
+  --world-tree: #1f244a;
+  --world-tree-shade: #171b3a;
+  --world-moss: #7f93aa;
+  --world-reed: #a5add4;
+}
+
+/* Daylight: blue water through green meadows, and a bright starry evening. */
+:global(html[data-palette="daylight"]) .palette {
+  --world-sky: #4fb3f4;
+  --world-dusk: #ffe2a0;
+  --world-far: #8ccbd8;
+  --world-ridge: #6cc09a;
+  --world-land: #8fd36e;
+  --world-near: #5db858;
+  --world-bank: #f5d78f;
+  --world-bank-shadow: #3d8f52;
+  --world-deep: #1c7bd4;
+  --world-water: #3aa6ef;
+  --world-shallows: #a2e3f6;
+  --world-foam: #ffffff;
+  --world-stone: #b7c3cf;
+  --world-reed: #dfa634;
+  --world-moss: #4aa94e;
+  --world-tree: #2c9055;
+  --world-tree-shade: #1e7245;
+  --world-moon: #ffd23f;
+  --world-wood: #7a4b2c;
+  --world-plank: #d9985a;
+  --world-ember: #ff6b4a;
+  --world-petal: #ffd3e4;
+  --world-heron: #7d95b4;
+  --world-accent: #ff7a59;
+  --world-night: #14284a;
+  --world-glow: #ffc62b;
+  --world-leaf: #c9f060;
+  --world-leaf-vein: #3f7a1f;
+}
+:global(html[data-palette="daylight"]) .palette[data-night="true"] {
+  --world-sky: #1b2a6b;
+  --world-dusk: #e07fa8;
+  --world-far: #4a5fae;
+  --world-ridge: #33609a;
+  --world-land: #2f7d78;
+  --world-near: #1f5f66;
+  --world-bank: #d9b98a;
+  --world-bank-shadow: #16424f;
+  --world-deep: #1c3f9e;
+  --world-water: #2f6fd6;
+  --world-shallows: #8fc7f5;
+  --world-foam: #e6f4ff;
+  --world-stone: #8fa0bd;
+  --world-reed: #d0a24a;
+  --world-moss: #3f9a6a;
+  --world-tree: #1c5a5c;
+  --world-tree-shade: #123f48;
+  --world-moon: #fff0b8;
+  --world-wood: #4a3030;
+  --world-plank: #b98050;
+  --world-ember: #ff7d57;
+}
+:global(html[data-palette="daylight"]) .palette[data-environment="moonlit"] {
+  --world-land: #79b2de;
+  --world-near: #5490c8;
+  --world-ridge: #86aee0;
+  --world-bank: #dbe1f5;
+  --world-tree: #3a66ac;
+  --world-tree-shade: #2b4e8a;
+  --world-moss: #78c0b6;
+  --world-reed: #cbbaea;
+}
+
+.art {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* On Today the land runs off the frame, behind the WebGL water (.fz-water is -1). */
+.art[data-layer] {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.art[data-layer="far"] {
+  z-index: -2;
+}
+/* Once the real water runs, the drawn current underneath it has nothing left to do. */
+:global(html[data-water="live"]) .art[data-layer="far"] .painted {
+  display: none;
+}
+.stars {
+  opacity: 0;
+}
+.palette[data-night="true"] .stars {
+  opacity: 0.7;
+}
+
+.boat {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :global(html:not([data-motion="less"])) .palette[data-moving="true"] .current path {
+    animation: drift 14s linear infinite;
+  }
+  :global(html:not([data-motion="less"])) .palette[data-moving="true"] [data-twinkle] > g {
+    animation: twinkle 3.6s ease-in-out infinite;
+  }
+  :global(html:not([data-motion="less"])) .palette [data-twinkle] > g:nth-child(even) {
+    animation-delay: -1.8s;
+  }
+}
+/* The path is drawn from your feet upstream, so the water runs toward its start. */
+@keyframes drift {
+  to {
+    stroke-dashoffset: 720;
+  }
+}
+@keyframes twinkle {
+  50% {
+    opacity: 0.25;
+  }
+}

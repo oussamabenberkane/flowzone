@@ -19,10 +19,12 @@ const DESTINATIONS = [
   ["Today", "/today"],
   ["Inbox", "/inbox"],
   ["Projects", "/projects"],
-  ["Notes", "/notes"],
+  ["Journal", "/journal"],
+  ["Quit", "/quit"],
   ["Settings", "/settings"],
-  ["New note", "/notes/new?kind=note"],
-  ["Journal entry", "/notes/new?kind=journal"],
+  ["New journal entry", "/journal/new"],
+  ["Ride out an urge", "/quit/urge"],
+  ["Urgent help", "/quit/help"],
 ] as const;
 
 export function WorkspaceTools({ search = existingSearch }: { search?: SearchAdapter }) {
@@ -119,7 +121,7 @@ function WorkspaceSearch({
   return (
     <div className="fz-stack">
       <TextField
-        label="Search tasks, notes and journal"
+        label="Search tasks and journal"
         value={query}
         maxLength={200}
         onChange={(event) => setQuery(event.target.value)}
@@ -131,7 +133,7 @@ function WorkspaceSearch({
           Search needs a connection. Your query stays here; capture is still available offline.
         </Notice>
       ) : !term ? (
-        <p className="fz-muted">Find a task by its title, or words in a note or journal entry.</p>
+        <p className="fz-muted">Find a task by its title, or words in a journal entry.</p>
       ) : !current || current.status === "loading" ? (
         <LoadingLine label="Searching your workspace…" />
       ) : current.status === "error" ? (
@@ -180,22 +182,20 @@ function WorkspaceSearch({
             )}
           </section>
           <section aria-labelledby="fz-search-entries">
-            <h3 id="fz-search-entries">Notes and journal</h3>
+            <h3 id="fz-search-entries">Journal</h3>
             {current.results.entries.length ? (
               <ul>
                 {current.results.entries.map((entry) => (
                   <li key={entry.id}>
-                    <Link href={`/notes/${encodeURIComponent(entry.id)}`} onClick={onNavigate}>
+                    <Link href={`/journal/${encodeURIComponent(entry.id)}`} onClick={onNavigate}>
                       <span>{entry.title || entry.body.slice(0, 100) || "Untitled entry"}</span>
-                      <small>
-                        {entry.kind === "journal" ? "Journal" : "Note"} · {entry.entryDate}
-                      </small>
+                      <small>{entry.entryDate}</small>
                     </Link>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="fz-muted">No matching notes or journal entries.</p>
+              <p className="fz-muted">No matching journal entries.</p>
             )}
           </section>
         </div>
@@ -233,7 +233,7 @@ function CommandList({ onNavigate, onCapture }: { onNavigate: () => void; onCapt
         ))}
       </ul>
       {!destinations.length && !matches("Capture a task") ? (
-        <p role="status">No matching commands. Try Today, Notes or Capture.</p>
+        <p role="status">No matching commands. Try Today, Journal or Capture.</p>
       ) : null}
     </div>
   );

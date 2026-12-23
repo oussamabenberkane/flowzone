@@ -37,6 +37,16 @@ export function templateNudge(candidate: NudgeCandidate): string {
   }
 }
 
+/**
+ * The daily quitting check-in. A notification can be read by anyone near the screen, so it says
+ * nothing about quitting unless the person asked for the name. Never worded by the AI.
+ */
+export function quitCheckInText(label: string | null): string {
+  return label === null
+    ? "Your daily check-in is ready."
+    : `Your check-in for “${shownTitle(label)}” is ready.`;
+}
+
 /** The note sent when someone asks for a test from Settings. It says why it was sent. */
 export const TEST_NUDGE_BODY =
   "You asked for this test in Settings. Notifications are working on this device.";

@@ -19,7 +19,7 @@ export function WorldAudioControls() {
   );
   return (
     <details className={styles.controls}>
-      <summary>Sound · off until enabled</summary>
+      <summary>Sound controls (off until you enable them)</summary>
       <p>
         Optional quiet tone. Returning to this tab keeps sound paused until you enable it again.
       </p>

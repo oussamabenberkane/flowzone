@@ -12,7 +12,9 @@ The app is running locally at [http://localhost:3000](http://localhost:3000).
 
 - Add a task to **Today**, then open **Focus** and try its timer and “park a thought” option.
 - Create a **Project**, then add or group tasks under it.
-- Create a **Note** or journal entry and check it in **Notes**.
+- Write a **Journal** entry and link it to a task. An old `/notes` address should open the Journal.
+- On a phone, open **Projects** from the top of **Inbox**.
+- In **Quit**, start a plan, answer the check-in, ride out an urge, and write down a slip. The total should never drop. Pick your country in **Urgent help**.
 - In **Settings**, switch between light and dark themes and review accessibility and privacy options.
 - In **Settings → AI**, choose **Continue with ChatGPT** and approve FlowZone's requested plan access in ChatGPT. Return to FlowZone, enable **Tasks and chat**, then try the assistant. This uses your ChatGPT plan allowance and follows its limits; it does not require an API key.
 - Try the app at a narrow mobile width and with keyboard navigation (Tab, Enter, and Escape).

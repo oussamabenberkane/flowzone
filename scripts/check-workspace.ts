@@ -3,53 +3,13 @@
  */
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { readFileSync, readdirSync } from "node:fs";
-import { Client } from "pg";
 import type { InsertOf } from "../src/services/db-types";
+import { MIGRATIONS, openFixtureDatabase } from "./check-fixture";
 
 async function main() {
-  const database = `flowzone_check_${randomUUID().replaceAll("-", "")}`;
-  const admin = new Client({
-    host: "127.0.0.1",
-    port: 55439,
-    user: "flowzone_test",
-    password: "local_fixture_only",
-    database: "flowzone_data_check",
-  });
-  await admin.connect();
-  await admin.query(`CREATE DATABASE "${database}"`);
-  await admin.end();
-  const url = `postgresql://flowzone_test:local_fixture_only@127.0.0.1:55439/${database}`;
-  Object.assign(process.env, {
-    NODE_ENV: "test",
-    APP_ENV: "test",
-    VERCEL_ENV: "",
-    DATABASE_URL: url,
-    DATABASE_URL_UNPOOLED: url,
-    BETTER_AUTH_SECRET: "fixture-only-secret-with-thirty-two-characters",
-    BETTER_AUTH_URL: "http://localhost:3000",
-    GOOGLE_CLIENT_ID: "fixture",
-    GOOGLE_CLIENT_SECRET: "fixture",
-    ALLOWED_EMAILS: "a@fixture.invalid,b@fixture.invalid",
-    AI_PROVIDER: "none",
-    AI_API_KEY: "",
-    ENABLE_TEST_LOGIN: "false",
-    NUDGE_TICK_SECRET: "fixture-tick-secret-with-thirty-two-characters",
-    NUDGE_TEST_CLOCK: "false",
-    VAPID_PUBLIC_KEY: "",
-    VAPID_PRIVATE_KEY: "",
-    VAPID_SUBJECT: "",
-  });
-  const sql = new Client({ connectionString: url });
-  await sql.connect();
-  const migrations = readdirSync("drizzle")
-    .filter((name) => name.endsWith(".sql"))
-    .sort();
-  for (const name of migrations.slice(0, 4))
-    await sql.query(readFileSync(`drizzle/${name}`, "utf8"));
-  await sql.query(
-    `INSERT INTO "user" (id,name,email) VALUES ('fixture-a','A','a@fixture.invalid'),('fixture-b','B','b@fixture.invalid')`,
-  );
+  const { sql, addPeople, close } = await openFixtureDatabase();
+  for (const migration of MIGRATIONS.slice(0, 4)) await sql.query(migration.text);
+  await addPeople();
   const { contextForUser } = await import("../src/server/auth/system-context");
   const { createServiceContext } = await import("../src/services/context");
   const { todayIn } = await import("../src/shared/calendar");
@@ -59,7 +19,6 @@ async function main() {
   const settings = await import("../src/services/settings");
   const contracts = await import("../src/shared/workspace");
   const { createProject } = await import("../src/services/projects");
-  const { createEntry } = await import("../src/services/entries");
   const { coreLifecycleHandler } = await import("../src/services/lifecycle/core");
   const { aiLifecycleHandler } = await import("../src/services/ai/lifecycle");
   const { nudgesLifecycleHandler } = await import("../src/services/nudges/lifecycle");
@@ -77,12 +36,13 @@ async function main() {
   const task = (
     await taskServices.createTask(a, { title: "Fixture task", projectId: project.project.id })
   ).task;
-  await createEntry(a, {
-    kind: "note",
-    title: "Fixture note",
-    body: "Fixture content",
-    taskId: task.id,
-  });
+  // Written the old way, because today's code no longer makes notes.
+  await sql.query(
+    `INSERT INTO entries (user_id,kind,title,body,entry_date,task_id) VALUES
+      ('fixture-a','note','Fixture note','Fixture content','2026-12-01',$1),
+      ('fixture-a','journal',NULL,'Fixture journal','2026-12-02',NULL)`,
+    [task.id],
+  );
   const recurring = (
     await taskServices.createTask(a, {
       title: "Fixture recurrence",
@@ -145,25 +105,64 @@ async function main() {
     return result;
   };
   const before = await snapshot();
+  // The core export reads the newest columns, so it is checked after the last migration.
   const oldExports = async () =>
     Promise.all(
-      [coreLifecycleHandler, aiLifecycleHandler, nudgesLifecycleHandler].map((handler) =>
-        handler.exportFiles(a),
-      ),
+      [aiLifecycleHandler, nudgesLifecycleHandler].map((handler) => handler.exportFiles(a)),
     );
   const beforeExport = await oldExports();
-  for (const name of migrations.slice(4)) {
-    const migration = readFileSync(`drizzle/${name}`, "utf8");
-    assert(!/(?:^|;)\s*(DROP|TRUNCATE|UPDATE|DELETE)\b/i.test(migration), "additive SQL only");
-    await sql.query(migration);
+  const notesToJournal = `UPDATE "entries" SET "was_note" = true, "kind" = 'journal' WHERE "kind" = 'note';`;
+  const additive = (text: string) =>
+    assert(!/(?:^|;)\s*(DROP|TRUNCATE|UPDATE|DELETE)\b/i.test(text), "additive SQL only");
+  for (const migration of MIGRATIONS.slice(4)) {
+    // One reviewed change to existing rows is allowed, and it is undone below.
+    additive(migration.text.replace(/^--(?!>).*$/gm, "").replace(notesToJournal, ""));
+    await sql.query(migration.text);
   }
-  assert.deepEqual(await snapshot(), before);
+  const { entries: movedEntries, ...afterRest } = await snapshot();
+  const { entries: oldEntries, ...beforeRest } = before;
+  assert.deepEqual(afterRest, beforeRest);
+  assert.deepEqual(
+    movedEntries,
+    (oldEntries as { kind: string }[]).map((entry) => ({
+      ...entry,
+      kind: "journal",
+      was_note: entry.kind === "note",
+      quit_plan_id: null,
+    })),
+  );
   assert.deepEqual(await oldExports(), beforeExport);
-  console.log("PASS additive migration: all existing fixture rows and exports unchanged");
+  const core = JSON.stringify(await coreLifecycleHandler.exportFiles(a));
+  assert(core.includes("Fixture content") && core.includes("Fixture journal"));
+  // The way back, exactly as written in the migration.
+  const undo = `UPDATE "entries" SET "kind" = 'note' WHERE "was_note";`;
+  assert(MIGRATIONS.some((migration) => migration.text.includes(undo)));
+  await sql.query("BEGIN");
+  await sql.query(undo);
+  const undone = await sql.query("SELECT id, kind FROM entries ORDER BY id");
+  assert.deepEqual(
+    undone.rows,
+    (oldEntries as { id: string; kind: string }[]).map(({ id, kind }) => ({ id, kind })),
+  );
+  await sql.query("ROLLBACK");
+  console.log("PASS migrations: rows and exports unchanged, notes moved to the journal and back");
   assert.deepEqual(
     await workspace.getWorkspacePreferences(a),
     contracts.DEFAULT_WORKSPACE_PREFERENCES,
   );
+  // Saved while progress was opt-in and never chosen: on. Switched off by the person: stays off.
+  const { ensureWorkspace } = workspace;
+  const legacy = await ensureWorkspace(b);
+  await b.scope.updateById(model.workspacePreferences, legacy.id, {
+    preferences: { ...contracts.DEFAULT_WORKSPACE_PREFERENCES, progressionEnabled: false },
+  });
+  const inherited = await workspace.getWorkspacePreferences(b);
+  assert.equal(inherited.progressionEnabled, true);
+  await workspace.saveWorkspacePreferences(b, { ...inherited, intensity: "subtle" });
+  assert.equal((await workspace.getWorkspacePreferences(b)).progressionEnabled, true);
+  await workspace.saveWorkspacePreferences(b, { ...inherited, progressionEnabled: false });
+  assert.equal((await workspace.getWorkspacePreferences(b)).progressionEnabled, false);
+  console.log("PASS progress is on until a person switches it off, and their choice is kept");
   const originalConsent = (await settings.getSettings(a)).consent;
   const pref = {
     ...contracts.DEFAULT_WORKSPACE_PREFERENCES,
@@ -184,6 +183,7 @@ async function main() {
 
   await Promise.all(Array.from({ length: 8 }, () => taskServices.completeTask(day, task.id, {})));
   assert.equal((await workspace.getWorkspaceInsights(day)).activeDays.length, 1);
+  assert.equal((await workspace.getWorkspaceInsights(day)).progress.totalXp, 30);
   await taskServices.updateTask(day, task.id, { status: "pending" });
   const tomorrow = at(a, "2026-12-12T17:00:00Z");
   await taskServices.completeTask(tomorrow, task.id, {});
@@ -216,6 +216,7 @@ async function main() {
   }
   assert.equal(summary?.activeElapsedMs, 300_000);
   assert.equal((await workspace.getWorkspaceInsights(tomorrow)).activeDays.length, 2);
+  assert.equal((await workspace.getWorkspaceInsights(tomorrow)).progress.todayXp, 15);
   await workspace.pulseFocus(at(a, new Date(start + 330_000).toISOString()), sid, pulse);
   assert.equal((await workspace.getWorkspaceInsights(tomorrow)).focus[0].activeElapsedMs, 300_000);
   const missed = await workspace.pulseFocus(at(a, new Date(start + 900_000).toISOString()), sid, {
@@ -297,7 +298,24 @@ async function main() {
   await taskServices.completeTask(off, undoTask.id, {});
   assert.equal((await workspace.getWorkspaceInsights(off)).activeDays.length, 2);
   await taskServices.completeTask(off, parent.id, {});
-  assert((await workspace.getWorkspaceInsights(off)).cosmeticIds.includes("river-stones"));
+  const grown = await workspace.getWorkspaceInsights(off);
+  assert(grown.cosmeticIds.includes("river-stones"));
+  assert.equal(grown.progress.totalXp, 75);
+  assert.equal(grown.progress.level, 2);
+  // A second task the same day adds experience to the same row, up to the daily maximum.
+  for (let index = 0; index < 13; index++) {
+    const extra = (await taskServices.createTask(off, { title: `Extra ${index}` })).task;
+    await taskServices.completeTask(off, extra.id, {});
+    if (index === 0) assert.equal((await workspace.getWorkspaceInsights(off)).progress.todayXp, 50);
+  }
+  const capped = await workspace.getWorkspaceInsights(off);
+  assert.equal(capped.progress.todayXp, 250);
+  assert.equal(capped.activeDays.length, 3);
+  // Travelling west across midnight adds to the later day and never opens a second one.
+  const west = (await taskServices.createTask(tomorrow, { title: "West" })).task;
+  await taskServices.completeTask(tomorrow, west.id, {});
+  assert.equal((await workspace.getWorkspaceInsights(off)).progress.totalXp, 295);
+  console.log("PASS experience totals, daily maximum, levels and timezone rollback");
   await settings.updateConsent(a, { ai_features: false });
   await assert.rejects(
     runToolBatch(off, access, null, [
@@ -405,10 +423,7 @@ async function main() {
   console.log(
     "PASS exact scheduler proxy exemption and missing/wrong/unconfigured secret guards; no pushes",
   );
-  await sql.end();
-  await (
-    globalThis as unknown as { __flowzonePool: { end(): Promise<void> } }
-  ).__flowzonePool.end();
+  await close();
 }
 main().catch((error) => {
   console.error(error);

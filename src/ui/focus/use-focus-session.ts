@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { pulseFocusSession, startFocusSession } from "@/ui/api/workspace";
+import { invalidate } from "@/ui/data/query";
 import { useWorkspacePresence } from "@/ui/world/use-workspace-presence";
 import { FocusRecorder } from "./focus-recorder";
 import { SessionClock, type ClockState } from "./session-clock";
@@ -85,6 +86,7 @@ export function useFocusSession(taskId: string, minutes: number, collection: boo
         taskId,
         { start: startFocusSession, pulse: pulseFocusSession },
         () => setRecordingError(true),
+        () => void invalidate("workspace-insights:"),
       );
     }
     if (collection) void recorder.current?.send("resume", clock.elapsed, true);

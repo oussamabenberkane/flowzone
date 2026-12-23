@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { date, index, pgEnum, text, uuid } from "drizzle-orm/pg-core";
+import { boolean, date, index, pgEnum, text, uuid } from "drizzle-orm/pg-core";
 import { userOwnedTable } from "../user-owned-table";
 import { projects } from "./projects";
 import { tasks } from "./tasks";
@@ -7,20 +7,30 @@ import { tasks } from "./tasks";
 export const entryKind = pgEnum("entry_kind", ["note", "journal"]);
 
 /**
- * Notes and journal entries: one concept. A journal entry is a note with kind "journal"
- * and usually no task or project. An optional end-of-day reflection is a journal entry.
- * Deleting a task or project keeps its entries (the link is cleared).
+ * Journal entries. An entry can link to a task or a project; deleting either keeps the entry (the
+ * link is cleared).
+ *
+ * Notes used to be a second kind. Migration 0006 turned them into journal entries and marked them
+ * with `was_note`, so that step can be undone. `kind` stays in the table for that reason only: the
+ * app always writes "journal" and never reads it.
  */
 export const entries = userOwnedTable(
   "entries",
   {
     kind: entryKind("kind").notNull(),
+    /** True for an entry that was written as a note before notes joined the journal. */
+    wasNote: boolean("was_note").notNull().default(false),
     title: text("title"),
     body: text("body").notNull().default(""),
     /** The calendar day the entry belongs to, in the owner's time zone. */
     entryDate: date("entry_date", { mode: "string" }).notNull(),
     taskId: uuid("task_id").references(() => tasks.id, { onDelete: "set null" }),
     projectId: uuid("project_id").references(() => projects.id, { onDelete: "set null" }),
+    /**
+     * The quitting plan this was written for. Deliberately not a foreign key: it stays after the
+     * plan is deleted, so the entry is still kept away from the AI (see docs/contracts/quitting.md).
+     */
+    quitPlanId: uuid("quit_plan_id"),
   },
   (t) => [
     index("entries_user_date_idx").on(t.userId, t.entryDate),

@@ -29,6 +29,10 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  async redirects() {
+    // Notes joined the journal. Old links and bookmarks keep working.
+    return [{ source: "/notes/:path*", destination: "/journal/:path*", permanent: true }];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

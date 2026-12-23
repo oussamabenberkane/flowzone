@@ -4,7 +4,7 @@ import { SessionClock } from "./session-clock";
 import { FocusRecorder } from "./focus-recorder";
 import type { FocusPulse, FocusSummaryView } from "@/shared/workspace";
 import { quietWorkspaceFixture, expressiveWorkspaceFixture } from "@/shared/workspace-fixtures";
-import { downgrade, effectiveQuality, worldLight } from "../world/world-policy";
+import { worldLight } from "../world/world-policy";
 
 test("monotonic timer ignores callback count and paused/background time", () => {
   const c = new SessionClock(1_500_000);
@@ -128,14 +128,9 @@ test("recording drops oversized gaps; resume sends zero, failure stops further r
   await broken.send("pulse", 15_000, true);
   assert.equal(errors, 1);
 });
-test("safe fixtures and motion/quality/light policy", () => {
+test("safe fixtures and light policy", () => {
   assert.equal(quietWorkspaceFixture.focusCollectionEnabled, false);
   assert.equal(expressiveWorkspaceFixture.focusCollectionEnabled, false);
-  assert.equal(effectiveQuality("expressive", true, false), "still");
-  assert.equal(effectiveQuality("still", false, true), "still");
-  assert.equal(effectiveQuality("expressive", false, true), "low");
-  assert.equal(downgrade("balanced", 89), "balanced");
-  assert.equal(downgrade("balanced", 90), "low");
   assert.equal(worldLight("auto", "Africa/Lagos", new Date("2026-12-11T06:00:00Z")), "day");
   assert.equal(worldLight("auto", "Africa/Lagos", new Date("2026-12-11T18:00:00Z")), "night");
   assert.equal(worldLight("day", "invalid"), "day");

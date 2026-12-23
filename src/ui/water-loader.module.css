@@ -1,0 +1,60 @@
+.loader {
+  position: relative;
+  width: 9rem;
+  height: 5rem;
+  overflow: hidden;
+  /* The water fades out at both sides instead of being cut off. */
+  mask-image: linear-gradient(90deg, transparent, #000 28%, #000 72%, transparent);
+}
+.back,
+.front {
+  position: absolute;
+  inset-inline: 0;
+  width: 100%;
+  fill: none;
+  stroke-linecap: round;
+  stroke-width: 2.5;
+}
+.back {
+  bottom: 0.95rem;
+  stroke: var(--loader-far);
+}
+.front {
+  bottom: 0.2rem;
+  stroke: var(--river);
+}
+.boat {
+  --world-deep: transparent;
+  position: absolute;
+  bottom: 0.95rem;
+  left: calc(50% - 1.6rem);
+  width: 3.2rem;
+  height: 2.6rem;
+  transform-origin: 50% 85%;
+}
+/* Every movement repeats within the same 4.8 seconds and ends exactly where it began. */
+@media (prefers-reduced-motion: no-preference) {
+  :global(html:not([data-motion="less"])) .boat {
+    animation: rock 2.4s ease-in-out infinite;
+  }
+  :global(html:not([data-motion="less"])) .front path {
+    animation: flow 2.4s linear infinite;
+  }
+  :global(html:not([data-motion="less"])) .back path {
+    animation: flow 4.8s linear infinite reverse;
+  }
+}
+@keyframes rock {
+  0%,
+  100% {
+    transform: translateY(1px) rotate(-5deg);
+  }
+  50% {
+    transform: translateY(-3px) rotate(5deg);
+  }
+}
+@keyframes flow {
+  to {
+    transform: translateX(-48px);
+  }
+}

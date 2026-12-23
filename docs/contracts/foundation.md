@@ -16,7 +16,7 @@ src/
   ui/             Browser components. Never imports from src/server.
   shared/         Types and constants used by both browser and server (error shape, ids).
                   Never imports from src/server.
-  services/       Domain logic (tasks, notes, ...). Empty for now. Server-only.
+  services/       Domain logic (tasks, journal, ...). Empty for now. Server-only.
   server/         Server-only infrastructure. Everything in here starts with `import "server-only"`.
     env.ts          the ONE place settings are read and validated
     log.ts          privacy-safe logging
@@ -289,7 +289,7 @@ Current variables: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `BETTER_AUTH_SECRET`
 ## 12. Logging and privacy
 
 - Use `logError`, `logWarn`, `logInfo` from `@/server/log`. They print one JSON line.
-- **Never log personal content**: task text, notes, journal entries, chat messages, names, emails, request or response bodies, or `error.message` from a library (database errors can quote values). Log an event name, the route, the `traceId`, and for errors only the type, a machine code (for example a Postgres SQLSTATE) and stack frames; `logError` already does exactly that.
+- **Never log personal content**: task text, journal entries, quitting data, chat messages, names, emails, request or response bodies, or `error.message` from a library (database errors can quote values). Log an event name, the route, the `traceId`, and for errors only the type, a machine code (for example a Postgres SQLSTATE) and stack frames; `logError` already does exactly that.
 - No third-party analytics, tracking or error-reporting services.
 
 ---

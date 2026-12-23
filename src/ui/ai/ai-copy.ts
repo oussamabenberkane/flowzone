@@ -19,7 +19,7 @@ export const OFFLINE_CHAT =
 /** Recommended first-run warning, verbatim from docs/contracts/ai.md, section 13.4. */
 export const WARNING_HEADING = "Before you use AI";
 export const WARNING_TEXT =
-  "When you ask FlowZone's assistant something, your message and only the task or note details it needs are sent to the provider you use. If you connect ChatGPT, requests use the plan access you approve and count toward its usage limits. Check your provider's data settings. You can turn AI off or limit what it can see in Settings.";
+  "When you ask FlowZone's assistant something, your message and only the task or journal details it needs are sent to the provider you use. If you connect ChatGPT, requests use the plan access you approve and count toward its usage limits. Check your provider's data settings. You can turn AI off or limit what it can see in Settings.";
 
 export const SWITCH_COPY: Record<ConsentSwitch, { label: string; hint: string }> = {
   ai_features: {
@@ -27,8 +27,8 @@ export const SWITCH_COPY: Record<ConsentSwitch, { label: string; hint: string }>
     hint: "The assistant can add and plan tasks, and help with them. It sends only what it needs for what you ask.",
   },
   ai_notes_journal: {
-    label: "Notes and journal",
-    hint: "Lets the assistant read your notes and journal to help. Off, it never reads them.",
+    label: "Journal",
+    hint: "Lets the assistant read your journal to help. Off, it never reads it. Entries for a quitting plan have their own switch on the Quit page.",
   },
   ai_profile: {
     label: "Your profile",

@@ -54,10 +54,19 @@ export const IconProjects = (p: IconProps) => (
   </Icon>
 );
 
-export const IconNotes = (p: IconProps) => (
+export const IconJournal = (p: IconProps) => (
   <Icon {...p}>
     <path d="M5 4.5h10.5L19 8v11.5H5Z" />
     <path d="M8.5 11h7M8.5 14.5h7M8.5 18h4" />
+  </Icon>
+);
+
+/** A small cairn: stones set one on another. */
+export const IconQuit = (p: IconProps) => (
+  <Icon {...p}>
+    <ellipse cx="12" cy="17.5" rx="8" ry="3" />
+    <ellipse cx="11.4" cy="11.8" rx="5.6" ry="2.6" />
+    <ellipse cx="12.4" cy="6.8" rx="3.4" ry="2.2" />
   </Icon>
 );
 
@@ -148,5 +157,18 @@ export const IconCalendar = (p: IconProps) => (
 export const IconSend = (p: IconProps) => (
   <Icon {...p}>
     <path d="M4.5 12h14M13 6.5 18.5 12 13 17.5" />
+  </Icon>
+);
+
+export const IconSun = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4" />
+  </Icon>
+);
+
+export const IconMoon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z" />
   </Icon>
 );

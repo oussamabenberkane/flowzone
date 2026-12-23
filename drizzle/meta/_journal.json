@@ -36,6 +36,20 @@
       "when": 1796986757313,
       "tag": "0004_flippant_red_shift",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798044352601,
+      "tag": "0005_river_levels",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798047831828,
+      "tag": "0006_quitting_and_journal",
+      "breakpoints": true
     }
   ]
 }

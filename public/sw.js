@@ -41,13 +41,13 @@ const OFFLINE_HTML = `<!doctype html>
 <style>
   :root { color-scheme: light dark; }
   body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px;
-    background: #0f1a1c; color: #e3ece8; font: 17px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    background: #1d1528; color: #f4ecf5; font: 17px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
   main { max-width: 26rem; display: grid; gap: 14px; }
-  h1 { font: 500 1.75rem/1.2 Georgia, serif; margin: 0; color: #7fc4c1; }
-  a { color: #7fc4c1; font-weight: 700; }
+  h1 { font: 500 1.75rem/1.2 Georgia, serif; margin: 0; color: #ff9b85; }
+  a { color: #ff9b85; font-weight: 700; }
   @media (prefers-color-scheme: dark) {
-    body { background: #0f1a1c; color: #e3ece8; }
-    h1, a { color: #7fc4c1; }
+    body { background: #1d1528; color: #f4ecf5; }
+    h1, a { color: #ff9b85; }
   }
 </style>
 </head>

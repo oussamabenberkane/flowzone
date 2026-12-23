@@ -5,9 +5,11 @@ import { execFileSync } from "node:child_process";
 import vm from "node:vm";
 import ts from "typescript";
 
+/** The last commit before the account-safety fixes, so the original faults can be reproduced. */
+const BASELINE = "a35b2bd^";
 const read = (path: string, baseline = false) =>
   baseline
-    ? execFileSync("git", ["show", `HEAD:${path}`], { encoding: "utf8" })
+    ? execFileSync("git", ["show", `${BASELINE}:${path}`], { encoding: "utf8" })
     : readFileSync(path, "utf8");
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 function deferred<T>() {

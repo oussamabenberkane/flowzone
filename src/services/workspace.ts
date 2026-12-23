@@ -6,6 +6,8 @@ import {
   habitatCredits,
   focusSessions,
   workspaceSuggestionLog,
+  quitPlans,
+  quitSettings,
   tasks,
 } from "@/server/db/schema";
 import { conflict, notFound } from "@/server/http/errors";
@@ -14,7 +16,6 @@ import {
   DEFAULT_WORKSPACE_PREFERENCES,
   workspacePreferencesSchema,
   acceptedFocusMs,
-  COSMETIC_MILESTONES,
   FOCUS_CREDIT_MS,
   type FocusPulse,
   type FocusSummaryView,
@@ -22,11 +23,27 @@ import {
   type WorkspacePreferences,
 } from "@/shared/workspace";
 import type { ServiceContext } from "./context";
-import { patchFor } from "./db-types";
+import { patchFor, type InsertOf } from "./db-types";
+import { summarizeProgress, XP } from "@/shared/progress";
+import { foundIds } from "@/shared/river-finds";
+
+/**
+ * River progress is on for everyone until they choose otherwise. Rows saved while it was still
+ * opt-in hold `false` without anyone having decided that, so only a recorded choice counts.
+ */
+function effectivePreferences(
+  row:
+    Pick<typeof workspacePreferences.$inferSelect, "preferences" | "progressChosenAt"> | undefined,
+): WorkspacePreferences {
+  const preferences = workspacePreferencesSchema.parse(
+    row?.preferences ?? DEFAULT_WORKSPACE_PREFERENCES,
+  );
+  return row?.progressChosenAt ? preferences : { ...preferences, progressionEnabled: true };
+}
 
 export async function getWorkspacePreferences(ctx: ServiceContext): Promise<WorkspacePreferences> {
   const [row] = await ctx.scope.list(workspacePreferences, { limit: 1 });
-  return workspacePreferencesSchema.parse(row?.preferences ?? DEFAULT_WORKSPACE_PREFERENCES);
+  return effectivePreferences(row);
 }
 export async function ensureWorkspace(ctx: ServiceContext) {
   const { row } = await ctx.scope.create(
@@ -50,6 +67,9 @@ export async function saveWorkspacePreferences(ctx: ServiceContext, input: Works
         ...(!row.focusStartedAt && preferences.focusCollectionEnabled
           ? { focusStartedAt: ctx.now }
           : {}),
+        ...(preferences.progressionEnabled !== effectivePreferences(row).progressionEnabled
+          ? { progressChosenAt: ctx.now }
+          : {}),
       }),
     );
     if (!preferences.focusCollectionEnabled) {
@@ -63,19 +83,35 @@ export async function saveWorkspacePreferences(ctx: ServiceContext, input: Works
   });
 }
 
-async function creditDay(ctx: ServiceContext, source: "task" | "focus", eventKey: string) {
+async function creditDay(
+  ctx: ServiceContext,
+  source: "task" | "focus" | "quit",
+  eventKey: string,
+  xp: number,
+) {
   // Called under the owner lock. Lexical date floor also prevents timezone rollback farming.
   const [latest] = await ctx.scope.list(habitatCredits, {
     orderBy: desc(habitatCredits.day),
     limit: 1,
   });
-  if (latest && latest.day >= ctx.today) return;
+  if (latest && latest.day >= ctx.today) {
+    const total = Math.min(XP.dailyMax, latest.xp + xp);
+    if (total > latest.xp)
+      await ctx.scope.updateById(
+        habitatCredits,
+        latest.id,
+        patchFor<typeof habitatCredits>({ xp: total }),
+      );
+    return;
+  }
   if (await ctx.scope.find(habitatCredits, eq(habitatCredits.eventKey, eventKey))) return;
-  await ctx.scope.create(
-    habitatCredits,
-    { day: ctx.today, source, eventKey },
-    { clientRequestId: `day:${ctx.today}` },
-  );
+  const credit = {
+    day: ctx.today,
+    source,
+    eventKey,
+    xp: Math.min(XP.dailyMax, XP.firstOfDay + xp),
+  } satisfies InsertOf<typeof habitatCredits>;
+  await ctx.scope.create(habitatCredits, credit, { clientRequestId: `day:${ctx.today}` });
 }
 
 /** Only canonical task services call this; no request body can assert eligibility. */
@@ -99,10 +135,29 @@ export async function recordTaskCompletion(
       if (!result.created || !eligible) return;
       const tx = { ...ctx, scope };
       const preferences = await getWorkspacePreferences(tx);
-      if (preferences.progressionEnabled) await creditDay(tx, "task", eventKey);
+      if (preferences.progressionEnabled) await creditDay(tx, "task", eventKey, XP.task);
     });
   } catch {
     logWarn("workspace.completion_unavailable");
+  }
+}
+
+/**
+ * Experience for showing up while quitting: a check-in, an urge ridden out and a slip written down
+ * all earn the same, so nobody gains by hiding one. The caller holds the owner lock.
+ */
+export async function recordQuitStep(ctx: ServiceContext) {
+  for (let n = 1; n <= XP.quitStepsPerDay; n += 1) {
+    const eventKey = `quit:${ctx.today}:${n}`;
+    const { created } = await ctx.scope.create(
+      workspaceCompletionEvents,
+      { eventKey },
+      { clientRequestId: eventKey },
+    );
+    if (!created) continue;
+    if ((await getWorkspacePreferences(ctx)).progressionEnabled)
+      await creditDay(ctx, "quit", eventKey, XP.quitStep);
+    return;
   }
 }
 
@@ -198,10 +253,20 @@ export async function pulseFocus(ctx: ServiceContext, sessionId: string, input: 
       }),
     );
     if (!updated) throw notFound();
-    if (preferences.progressionEnabled && dayActiveMs >= FOCUS_CREDIT_MS)
-      await creditDay(tx, "focus", `focus:${sessionId}:${ctx.today}`);
+    // One award for each five minutes completed in this session today, counted once.
+    const blocks =
+      Math.floor(dayActiveMs / FOCUS_CREDIT_MS) -
+      Math.floor((dayActiveMs - delta) / FOCUS_CREDIT_MS);
+    if (preferences.progressionEnabled && blocks > 0)
+      await creditDay(tx, "focus", `focus:${sessionId}:${ctx.today}`, blocks * XP.focusBlock);
     return focusView(updated);
   });
+}
+/** The most free days any quitting plan reached. Null when someone has never used quitting support. */
+async function bestFreeDays(ctx: ServiceContext): Promise<number | null> {
+  const [settings] = await ctx.scope.list(quitSettings, { limit: 1 });
+  if (settings && settings.bestFreeDays > 0) return settings.bestFreeDays;
+  return (await ctx.scope.count(quitPlans, eq(quitPlans.status, "active"))) > 0 ? 0 : null;
 }
 export async function getWorkspaceInsights(ctx: ServiceContext): Promise<WorkspaceInsightsView> {
   const preferences = await getWorkspacePreferences(ctx);
@@ -211,6 +276,9 @@ export async function getWorkspaceInsights(ctx: ServiceContext): Promise<Workspa
     orderBy: desc(focusSessions.startedAt),
     limit: 100,
   });
+  const activeDays = credits.map((row) => ({ date: row.day, source: row.source, xp: row.xp }));
+  const progress = summarizeProgress(activeDays, ctx.today);
+  const quitFreeDays = await bestFreeDays(ctx);
   return {
     version: 1,
     coverage: {
@@ -220,9 +288,12 @@ export async function getWorkspaceInsights(ctx: ServiceContext): Promise<Workspa
       explanation:
         "Only opted-in sessions are recorded. Pauses, background time and missed heartbeats do not count. Up to 100 recent sessions are shown; gaps and earlier work are not reconstructed.",
     },
-    activeDays: credits.map((row) => ({ date: row.day, source: row.source })),
+    activeDays,
     focus: focus.map(focusView),
-    cosmeticIds: COSMETIC_MILESTONES.filter((m) => credits.length >= m.days).map((m) => m.id),
+    cosmeticIds: foundIds({ ...progress, quitFreeDays: quitFreeDays ?? 0 }),
+    progress,
+    quitFreeDays,
+    today: ctx.today,
   };
 }
 export async function deleteFocusHistory(ctx: ServiceContext) {

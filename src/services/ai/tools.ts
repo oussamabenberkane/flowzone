@@ -360,8 +360,8 @@ export const TOOLS: readonly AnyTool[] = [
   }),
 
   tool({
-    name: "add_note",
-    description: "Save a short note, optionally linked to a task.",
+    name: "add_journal_entry",
+    description: "Save a short journal entry, optionally linked to a task.",
     parameters: {
       type: "object",
       properties: {
@@ -382,13 +382,12 @@ export const TOOLS: readonly AnyTool[] = [
     affected: () => 1,
     async apply(ctx, args) {
       const { entry } = await createEntry(ctx, {
-        kind: "note",
         body: args.body,
         title: args.title ?? null,
         taskId: args.taskId ?? null,
         projectId: null,
       });
-      return { summary: "Saved a note.", undo: { op: "delete_entry", id: entry.id } };
+      return { summary: "Saved to your journal.", undo: { op: "delete_entry", id: entry.id } };
     },
   }),
 
@@ -482,9 +481,9 @@ export const TOOLS: readonly AnyTool[] = [
   }),
 
   tool({
-    name: "edit_note",
+    name: "edit_journal_entry",
     description:
-      "Change the title or text of a note or journal entry. Always waits for the person to confirm.",
+      "Change the title or text of a journal entry. Always waits for the person to confirm.",
     parameters: {
       type: "object",
       properties: {
@@ -507,13 +506,13 @@ export const TOOLS: readonly AnyTool[] = [
     async apply(ctx, args) {
       const { entryId, ...patch } = args;
       await updateEntry(ctx, entryId, patch);
-      return { summary: "Changed a note.", undo: null };
+      return { summary: "Changed a journal entry.", undo: null };
     },
   }),
 
   tool({
-    name: "delete_note",
-    description: "Delete a note or journal entry. Always waits for the person to confirm.",
+    name: "delete_journal_entry",
+    description: "Delete a journal entry. Always waits for the person to confirm.",
     parameters: {
       type: "object",
       properties: { entryId: { type: "string" } },
@@ -525,7 +524,7 @@ export const TOOLS: readonly AnyTool[] = [
     alwaysConfirm: true,
     async apply(ctx, args) {
       await deleteEntry(ctx, args.entryId);
-      return { summary: "Deleted a note.", undo: null };
+      return { summary: "Deleted a journal entry.", undo: null };
     },
   }),
 
@@ -559,8 +558,16 @@ export const TOOLS: readonly AnyTool[] = [
   }),
 ];
 
+/** Names these tools had before notes joined the journal. A change may still be waiting under one. */
+const FORMER_NAMES: Record<string, string> = {
+  add_note: "add_journal_entry",
+  edit_note: "edit_journal_entry",
+  delete_note: "delete_journal_entry",
+};
+
 export function findTool(name: string): AnyTool | undefined {
-  return TOOLS.find((candidate) => candidate.name === name);
+  const current = FORMER_NAMES[name] ?? name;
+  return TOOLS.find((candidate) => candidate.name === current);
 }
 
 /** The tool specs the model may see. The profile tool is left out when ai_profile is off. */

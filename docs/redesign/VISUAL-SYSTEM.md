@@ -1,5 +1,7 @@
 # A working riverbank
 
+> **Colours replaced 23 December 2026.** The owner chose the dusk palette. The colour values below are history; the current ones are in [the design system contract](../contracts/design-system.md). The layout, type and accessibility rules still apply.
+
 ## Interactive hero amendment (v1.2)
 
 User direction now explicitly makes the river the page hero. The foundation ships a broad S-bend landscape in carved color planes: staggered cut banks, shallow water bands, sparse reeds, stones and conifers, with muted moonlight. Task leaves select an adjacent solid inspector; focus/open are explicit buttons. The previous thin decorative current is visually suppressed while the hero is present, keeping its canonical DOM rows. Mobile stacks compact scene then next action; scene hide retains inspector and list. Scene buttons toggle local daylight and optional movement. No sound, reward loop or automatic motion. Ten objects maximum desktop; first three on phones, with every task retained in the full list.

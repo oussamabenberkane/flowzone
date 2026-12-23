@@ -1,5 +1,18 @@
 import "server-only";
+import { isNo, isYes } from "@/shared/answers";
 import { newToolCallId } from "./openai-compatible";
+import {
+  gentleReply,
+  NOTHING_OFFERED,
+  OFFER_DECLINED,
+  offerText,
+  openOffer,
+  plannedTasks,
+  waitingText,
+  withoutPoliteness,
+  type ChatLine,
+  type PlannedTask,
+} from "./standin-language";
 import {
   AiProviderError,
   type ChatProvider,
@@ -27,6 +40,7 @@ interface StandinContext {
   tasks?: { id: string; title: string; status: string }[];
   candidates?: { id: string; title: string }[];
   reason?: string;
+  waiting?: string[];
 }
 
 function readContext(messages: NeutralMessage[]): StandinContext {
@@ -68,25 +82,62 @@ function findTask(context: StandinContext, phrase: string) {
   return (context.tasks ?? []).find((task) => task.title.toLowerCase().includes(wanted));
 }
 
+/** What the tools reported since the model's last turn, as one plain reply. */
+function toolSummary(messages: NeutralMessage[]): string {
+  const said: string[] = [];
+  let held = 0;
+  for (const message of messages.slice(
+    messages.findLastIndex((item) => item.role !== "tool") + 1,
+  )) {
+    try {
+      const result = JSON.parse(message.content ?? "") as {
+        ok?: boolean;
+        status?: string;
+        summary?: string;
+        error?: string;
+      };
+      if (result.status === "waiting_for_confirmation") held += 1;
+      else
+        said.push(
+          result.ok ? (result.summary ?? "Done.") : (result.error ?? "I couldn't do that."),
+        );
+    } catch {
+      said.push("Done.");
+    }
+  }
+  if (held > 0) {
+    said.push(
+      `Nothing has changed yet. Choose “Yes, do it” on the ${held === 1 ? "card" : "cards"} below to go ahead.`,
+    );
+  }
+  return said.join(" ");
+}
+
+/** Everything said before the latest message, as plain lines. */
+function earlierLines(messages: NeutralMessage[]): ChatLine[] {
+  const lines = messages.flatMap((message): ChatLine[] =>
+    message.role === "user" || (message.role === "assistant" && message.content)
+      ? [{ role: message.role, content: message.content ?? "" }]
+      : [],
+  );
+  return lines.slice(
+    0,
+    lines.findLastIndex((line) => line.role === "user"),
+  );
+}
+
 /** The scripted reply for one chat turn, as events. */
 function chatEvents(messages: NeutralMessage[]): ProviderEvent[] {
   const last = messages[messages.length - 1];
   if (last?.role === "tool") {
-    let summary = "Done.";
-    try {
-      const parsed = JSON.parse(last.content) as { ok?: boolean; summary?: string; error?: string };
-      summary = parsed.ok ? (parsed.summary ?? "Done.") : (parsed.error ?? "I couldn't do that.");
-    } catch {
-      summary = "Done.";
-    }
     return [
-      { type: "text", text: summary },
+      { type: "text", text: toolSummary(messages) },
       { type: "finish", reason: "stop" },
     ];
   }
 
   const context = readContext(messages);
-  const text = lastUserText(messages);
+  const text = withoutPoliteness(lastUserText(messages));
   const lower = text.toLowerCase();
 
   if (lower === "error") throw new AiProviderError("unavailable");
@@ -101,12 +152,36 @@ function chatEvents(messages: NeutralMessage[]): ProviderEvent[] {
     { type: "finish", reason: "stop" },
   ];
 
+  const addAll = (planned: PlannedTask[]): ProviderEvent[] => [
+    ...planned.map((task): ProviderEvent => {
+      const today = context.today;
+      const dueDate = task.day && today ? addDays(today, task.day === "tomorrow" ? 1 : 0) : null;
+      return { type: "tool_call", call: call("create_task", { title: task.title, dueDate }) };
+    }),
+    { type: "finish", reason: "tool_calls" },
+  ];
+
+  // A short answer refers to the latest thing on the table: an offer just made, then a change
+  // held on a card, then an older offer that was never answered.
+  if (isYes(text) || isNo(text)) {
+    const offer = openOffer(earlierLines(messages));
+    const waiting = context.waiting ?? [];
+    const answersCard = waiting.length > 0 && !offer?.justMade;
+    if (isNo(text)) {
+      return textReply(
+        answersCard ? "Okay. Choose “No, leave it” on the card below to clear it." : OFFER_DECLINED,
+      );
+    }
+    if (answersCard) return textReply(waitingText(waiting));
+    return offer ? addAll(offer.planned) : textReply(NOTHING_OFFERED);
+  }
+
   let match: RegExpMatchArray | null;
   if ((match = text.match(/^add (.+)$/i))) {
     return toolReply(call("create_task", { title: match[1] }));
   }
-  if ((match = text.match(/^note (.+)$/i))) {
-    return toolReply(call("add_note", { body: match[1] }));
+  if ((match = text.match(/^journal (.+)$/i))) {
+    return toolReply(call("add_journal_entry", { body: match[1] }));
   }
   if ((match = text.match(/^complete (.+)$/i))) {
     const task = findTask(context, match[1] ?? "");
@@ -146,9 +221,8 @@ function chatEvents(messages: NeutralMessage[]): ProviderEvent[] {
   if ((match = text.match(/^remember (.+)$/i))) {
     return toolReply(call("propose_profile_item", { text: match[1] }));
   }
-  return textReply(
-    "I can add, note, complete, delete, break down, plan or remember. Try “add buy oat milk”.",
-  );
+  const planned = plannedTasks(text);
+  return textReply(planned ? offerText(planned) : gentleReply(text));
 }
 
 /** The scripted JSON reply for a feature call, or null for purposes handled as text. */

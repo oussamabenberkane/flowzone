@@ -58,8 +58,9 @@ For each allowed person, in one window (`src/services/nudges/engine.ts`, `decide
 2. **Quiet hours.** The person's local time (their time zone, `settings.timeZone`) is not inside `quietHours` (default 21:00 to 08:00; a window that crosses midnight is handled). Otherwise `quiet_hours`.
 3. **A device.** At least one device accepts notifications, else `no_device`.
 4. **Daily cap.** Fewer than `NUDGE_DAILY_CAP` nudges already belong to today (the person's local day) with outcome `pending` or `sent`. Every nudge type counts. Otherwise `daily_cap`.
-5. **Candidates and gates** (section 3.3): choose the single best candidate that passes every gate, else the first blocking reason (`task_gap`, `muted`, `snoozed`, `check_in_gap`) or `no_candidate`.
-6. **Reserve, word, send, log.** The window is reserved (duplicate windows stop here, `already_handled`). The daily cap is counted again including the reservation, in case a parallel run took the last place (`daily_cap`, and the reservation is marked `cancelled`). The wording is chosen (section 5.2). The push is sent to each device, and the log row is set to `sent` (at least one device accepted) or `failed`.
+5. **The daily quitting check-in**, if the person asked for one: at most once a day, from the time they chose, only while yesterday has no answer. It counts toward the daily cap and is never sent to the AI. The text names no plan unless they switched that on (quitting.md). Otherwise:
+6. **Candidates and gates** (section 3.3): choose the single best candidate that passes every gate, else the first blocking reason (`task_gap`, `muted`, `snoozed`, `check_in_gap`) or `no_candidate`.
+7. **Reserve, word, send, log.** The window is reserved (duplicate windows stop here, `already_handled`). The daily cap is counted again including the reservation, in case a parallel run took the last place (`daily_cap`, and the reservation is marked `cancelled`). The wording is chosen (section 5.2). The push is sent to each device, and the log row is set to `sent` (at least one device accepted) or `failed`.
 
 At most one nudge is sent per person per window.
 
@@ -127,7 +128,7 @@ Chosen per nudge, in this order:
    - `due_soon`: `“<title>” is <reason>.` (for example: “Call Sam” is due at 5:00 pm.)
    - `check_in`: `“<title>” <reason>. A fresh look may help.`
    - `resurface`: `“<title>” <reason>. Want a fresh look?`
-2. **AI wording**, only when `ai_features` is on and within `NUDGE_WORDING_TIMEOUT_MS`. It calls `generateNudgeWording` (`ai.md`), which sends only the task title and the reason, never notes, and accepts the text only if it contains the reason and no forbidden phrase. Any failure or timeout uses the template. AI never blocks a nudge.
+2. **AI wording**, only when `ai_features` is on and within `NUDGE_WORDING_TIMEOUT_MS`. It calls `generateNudgeWording` (`ai.md`), which sends only the task title and the reason, never journal text, and accepts the text only if it contains the reason and no forbidden phrase. Any failure or timeout uses the template. AI never blocks a nudge.
 
 The title is shown shortened to 80 characters. Titles are the person's own words; a title containing a forbidden phrase is not used at all (section 3.3).
 
@@ -173,11 +174,11 @@ It logs nothing and stores no message content.
 
 All are user-owned (`userOwnedTable()`), with the standard columns. Schema: `src/server/db/schema/nudges.ts`. Migration: `drizzle/0003_conscious_zombie.sql`.
 
-| Table                 | Columns (besides the standard ones)                                                                                                                                                                                   | Notes                                                                                                     |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `nudge_log`           | `kind` (`due_soon`/`check_in`/`resurface`), `task_id` → tasks (set null), `reason_code`, `text`, `wording` (`ai`/`template`), `outcome` (`pending`/`sent`/`failed`/`cancelled`), `local_day`, `decided_at`, `sent_at` | `client_request_id` = `tick-<window>` (once per window). Counts toward the cap while `pending` or `sent`. |
-| `nudge_task_controls` | `task_id` → tasks (cascade), `muted`, `snoozed_until`                                                                                                                                                                 | One row per task, only while muted or snoozed. Never changes the task.                                    |
-| `push_subscriptions`  | `endpoint`, `p256dh`, `auth_secret`, `label`, `last_success_at`, `failure_count`                                                                                                                                      | Unique per (user, endpoint). Keys are stored as given.                                                    |
+| Table                 | Columns (besides the standard ones)                                                                                                                                                                                                  | Notes                                                                                                     |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| `nudge_log`           | `kind` (`due_soon`/`check_in`/`resurface`/`quit_checkin`), `task_id` → tasks (set null), `reason_code`, `text`, `wording` (`ai`/`template`), `outcome` (`pending`/`sent`/`failed`/`cancelled`), `local_day`, `decided_at`, `sent_at` | `client_request_id` = `tick-<window>` (once per window). Counts toward the cap while `pending` or `sent`. |
+| `nudge_task_controls` | `task_id` → tasks (cascade), `muted`, `snoozed_until`                                                                                                                                                                                | One row per task, only while muted or snoozed. Never changes the task.                                    |
+| `push_subscriptions`  | `endpoint`, `p256dh`, `auth_secret`, `label`, `last_success_at`, `failure_count`                                                                                                                                                     | Unique per (user, endpoint). Keys are stored as given.                                                    |
 
 ## 9. Interface
 

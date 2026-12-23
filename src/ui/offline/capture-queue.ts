@@ -27,7 +27,7 @@ import {
 import { invalidate } from "@/ui/data/query";
 import { CAPTURES, deleteOne, getAll, getOne, putOne } from "./db";
 
-/** A note or journal entry written offline. Same shape as the API input, without the request id. */
+/** A journal entry written offline. Same shape as the API input, without the request id. */
 export type EntryDraft = Omit<CreateEntryInput, "clientRequestId">;
 
 export interface PendingCapture {
@@ -42,7 +42,7 @@ export interface PendingCapture {
   text: string | null;
   /** The fields the person reviewed (when they captured it while online). */
   fields: Omit<CreateTaskInput, "clientRequestId"> | null;
-  /** A note or journal entry written offline. Set instead of text and fields. */
+  /** A journal entry written offline. Set instead of text and fields. */
   entry: EntryDraft | null;
   attempts: number;
   /** A calm sentence when the server refused this capture. Null while it is simply waiting. */
@@ -261,7 +261,7 @@ async function runFlush(): Promise<void> {
     await loadCaptures();
     publish({ syncing: false });
     if (created > 0) {
-      await invalidate("inbox", "today", "tasks", "fresh-look", "projects", "entries", "notes");
+      await invalidate("inbox", "today", "tasks", "fresh-look", "projects", "entries");
     }
   }
 }

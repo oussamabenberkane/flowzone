@@ -99,21 +99,18 @@ export async function populateDemoAccount(ctx: ServiceContext): Promise<void> {
   const bill = (await createTask(ctx, { title: "Pay the electricity bill" })).task;
   await completeTask(ctx, bill.id, {});
 
-  // Notes and journal.
+  // Journal.
   await createEntry(ctx, {
-    kind: "note",
     title: "Brief outline",
     body: "Three sections: context, the proposal and the timeline. Keep it to two pages.",
     taskId: brief.id,
     projectId: work.id,
   });
   await createEntry(ctx, {
-    kind: "journal",
     body: "A slow walk after lunch helped. Felt calmer than yesterday.",
     entryDate: ctx.today,
   });
   await createEntry(ctx, {
-    kind: "journal",
     body: "Too many tabs open. Closed half of them and it helped.",
     entryDate: addDays(ctx.today, -1),
   });

@@ -9,6 +9,8 @@ export const workspacePreferences = userOwnedTable(
     focusStartedAt: timestamp("focus_started_at", { withTimezone: true }),
     focusUntil: timestamp("focus_until", { withTimezone: true }),
     writingUntil: timestamp("writing_until", { withTimezone: true }),
+    /** When the person last switched river progress on or off. Null means they never chose. */
+    progressChosenAt: timestamp("progress_chosen_at", { withTimezone: true }),
   },
   (t) => [uniqueIndex("workspace_preferences_owner_uq").on(t.userId)],
 );
@@ -26,8 +28,10 @@ export const habitatCredits = userOwnedTable(
   "habitat_credits",
   {
     day: date("day").notNull(),
-    source: text("source", { enum: ["task", "focus"] }).notNull(),
+    source: text("source", { enum: ["task", "focus", "quit"] }).notNull(),
     eventKey: text("event_key").notNull(),
+    /** Experience gathered on this local day. Days from before levels existed count as 10. */
+    xp: integer("xp").notNull().default(10),
   },
   (t) => [
     uniqueIndex("habitat_credits_owner_day_uq").on(t.userId, t.day),

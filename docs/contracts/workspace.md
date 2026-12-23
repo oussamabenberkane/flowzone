@@ -8,16 +8,16 @@ Canonical runtime schemas/types: `src/shared/workspace.ts`. Synthetic fixtures: 
 
 Every route uses existing authenticated/allow-listed user scope, error envelopes and `Cache-Control: private, no-store`. No body accepts userId. The optional `x-flowzone-owner` header asserts expected ownership on all user routes; a mismatch returns not found. Old clients may omit it.
 
-| Method/path                       | Input                                                                     | Output                                                                                        |
-| --------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| GET `/api/workspace/preferences`  | —                                                                         | WorkspacePreferences v1; absent row returns Quiet/dark defaults                               |
-| PUT `/api/workspace/preferences`  | Complete WorkspacePreferences v1                                          | Saved preferences, after persistence resolves                                                 |
-| POST `/api/workspace/focus`       | `{sessionId: UUID, taskId: UUID}`                                         | FocusSummaryView; ownership and collection opt-in required                                    |
-| POST `/api/workspace/focus/:id`   | `{sequence, action: pulse\|pause\|resume\|end, visible, activeElapsedMs}` | FocusSummaryView; elapsed is the current interval, not lifetime total                         |
-| DELETE `/api/workspace/focus`     | —                                                                         | 204; delete optional summaries, keep earned progress                                          |
-| GET `/api/workspace/insights`     | —                                                                         | WorkspaceInsightsView: date/source rows, recent summaries, coverage explanation, cosmetic IDs |
-| POST `/api/workspace/presence`    | `{focusing, writing}`                                                     | 204; temporary suppression leases, no content                                                 |
-| POST `/api/workspace/suggestions` | `{clientRequestId: UUID, focusing, writing}`                              | WorkspaceSuggestionView or suppression reason                                                 |
+| Method/path                       | Input                                                                     | Output                                                                                                                  |
+| --------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| GET `/api/workspace/preferences`  | —                                                                         | WorkspacePreferences v1; absent row returns Quiet/dark defaults                                                         |
+| PUT `/api/workspace/preferences`  | Complete WorkspacePreferences v1                                          | Saved preferences, after persistence resolves                                                                           |
+| POST `/api/workspace/focus`       | `{sessionId: UUID, taskId: UUID}`                                         | FocusSummaryView; ownership and collection opt-in required                                                              |
+| POST `/api/workspace/focus/:id`   | `{sequence, action: pulse\|pause\|resume\|end, visible, activeElapsedMs}` | FocusSummaryView; elapsed is the current interval, not lifetime total                                                   |
+| DELETE `/api/workspace/focus`     | —                                                                         | 204; delete optional summaries, keep earned progress                                                                    |
+| GET `/api/workspace/insights`     | —                                                                         | WorkspaceInsightsView: date/source rows, recent summaries, coverage explanation, river finds, XP, level and active days |
+| POST `/api/workspace/presence`    | `{focusing, writing}`                                                     | 204; temporary suppression leases, no content                                                                           |
+| POST `/api/workspace/suggestions` | `{clientRequestId: UUID, focusing, writing}`                              | WorkspaceSuggestionView or suppression reason                                                                           |
 
 Search retains GET `/api/search?q=…&limit=20` and SearchResultView `{tasks,entries}`. AbortSignal goes through the central transport; an abort is not converted into a network error. No separate search engine or durable search-result cache.
 
@@ -35,11 +35,30 @@ There is **no award endpoint**. Only canonical task completion/update services i
 
 Minimal completion replay markers are operational metadata, including completions while optional progress is disabled. They prevent opt-in/reopen/AI-to-manual replay from earning later credit. Reopening an already completed legacy task consumes its key without reward. Historical events before installation are not reconstructed. Optional task recording failures are caught inside transaction/savepoints and cannot block the task operation; missing cosmetic credit is not backfilled later. No task text is recorded in these markers or logs.
 
-At most one credit per account-local day. A latest-day floor also rejects backwards-date timezone changes. A session/day key allows a long focus session to qualify separate current days. No backfill, per-step credits, multipliers or loss on absence/reopen/opt-out. Durable daily credits derive cosmetic IDs at 3 days (river-stones), 7 (bank-reeds), 14 (lantern-glow); there is no divergent mutable unlock counter. Starter woodland/moonlit remain immediately available.
+One credit row per account-local day, holding that day's XP. A latest-day floor also rejects backwards-date timezone changes. A session/day key allows a long focus session to qualify separate current days. No backfill, multipliers or loss on absence, reopen or opt-out.
+
+### XP, levels and finds
+
+The rules live in `src/shared/progress.ts` and `src/shared/river-finds.ts`; nothing else decides an amount.
+
+| Event                                                | XP                             |
+| ---------------------------------------------------- | ------------------------------ |
+| First completion of a top-level task occurrence      | 20                             |
+| First credited thing of the day                      | 10 more                        |
+| Each five recorded minutes of focus                  | 5                              |
+| Quitting: a check-in, an urge or a slip written down | 5, up to three times a day     |
+| Most in one account-local day                        | 250                            |
+| Subtasks, AI completions, reopen and re-complete     | 0, and nothing is ever removed |
+
+Level `n` starts at `20 × (n − 1) × (n + 1)` total XP: 0, 60, 160, 300, 480, 700. Fourteen river finds unlock by level or by a count of active days. Three more (swan, blossom tree, balloon) unlock at 7, 30 and 90 free days and are shown only to people who have a quitting plan; the most free days ever reached is kept, so deleting a plan keeps its finds. Active days only ever increase; there is no consecutive-day streak. Finds are derived from the durable credits, so there is no separate unlock counter. Woodland and moonlit remain available from the start.
+
+Migration `0005_river_levels.sql` adds `habitat_credits.xp` (default 10, so earlier credits keep their old worth) and the nullable `workspace_preferences.progress_chosen_at`. **Progress is on for everyone** until a person uses the switch: while `progress_chosen_at` is null the service reports `progressionEnabled: true` without rewriting the stored value. After that their choice is kept. Off hides the displays and pauses new credits; it does not erase earlier ones.
+
+Focus recording remains a separate opt-in, so focus time earns XP only for people who turned recording on.
 
 ## Focus policy for 03/07
 
-Use a UUID independent of task.updatedAt. Without collection opt-in, keep the timer local and do not call persistence. Send no intention text, titles, notes, journal/chat contents, keystrokes or interaction events. Stored summaries contain only task/session references, server timestamps, state, sequence and elapsed totals.
+Use a UUID independent of task.updatedAt. Without collection opt-in, keep the timer local and do not call persistence. Send no intention text, titles, journal/chat contents, keystrokes or interaction events. Stored summaries contain only task/session references, server timestamps, state, sequence and elapsed totals.
 
 Implementation proposal: accumulate active milliseconds with a monotonic client clock; pulse every **15 seconds**, without concurrent requests. Each increasing sequence sends at most 30,000 interval milliseconds. Reuse sequence on retry and use the returned sequence before advancing. The server bounds time by its elapsed interval, requires an already-active session, rejects gaps over 30 seconds and omits cross-midnight intervals. A five-minute claimed total in one request cannot qualify. Lost intervals are never reconstructed.
 
@@ -47,7 +66,7 @@ Pause immediately on hidden document or leaving focus; retain the paused local s
 
 Visibility/intent are browser attestations; a server cannot prove human attention. Ownership, opt-in, session continuity, elapsed bounds, sequencing and daily/source limits are enforced independently. A disconnected/background client cannot backfill a large summary. Do not describe these records as attention measurements.
 
-Disabling collection pauses active stored sessions and rejects future starts/pulses. Existing history remains until explicit DELETE. History deletion resets reported collection start and preserves earned credits, including opaque dedup source keys. Insights report incomplete coverage, opt-in/deletion start date and up to 100 recent summaries; export contains all summaries. No score, streak, normative comparison or medical inference.
+Disabling collection pauses active stored sessions and rejects future starts/pulses. Existing history remains until explicit DELETE. History deletion resets reported collection start and preserves earned credits, including opaque dedup source keys. Insights report incomplete coverage, opt-in/deletion start date and up to 100 recent summaries; export contains all summaries. Points and day runs derive only from credited days; they are not attention measurements or normative comparisons.
 
 ## Assistant policy
 

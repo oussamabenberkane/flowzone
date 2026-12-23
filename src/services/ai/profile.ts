@@ -1,5 +1,5 @@
 import "server-only";
-import { desc, inArray } from "drizzle-orm";
+import { desc, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { validationFailed, notFound } from "@/server/http/errors";
 import { aiProfileItems, entries } from "@/server/db/schema";
@@ -12,6 +12,7 @@ import {
 } from "@/shared/ai";
 import type { ServiceContext } from "../context";
 import { type InsertOf, patchFor } from "../db-types";
+import { getQuitSettings } from "../quit";
 import { aiAccess } from "./access";
 import { askForJson } from "./run";
 import { PURPOSE_PROMPTS, chatSystemPrompt } from "@/server/ai/prompts";
@@ -177,13 +178,14 @@ export async function refreshProfileSuggestions(ctx: ServiceContext): Promise<Re
   if (!access.profile) return { available: false, reason: "not_opted_in" };
   const data = await buildContextData(ctx, access, null);
   if (access.notesJournal) {
+    const { aiSharing } = await getQuitSettings(ctx);
     const recent = await ctx.scope.list(entries, {
+      where: aiSharing ? undefined : isNull(entries.quitPlanId),
       orderBy: [desc(entries.entryDate), desc(entries.createdAt)],
       limit: 3,
     });
     data.entries = recent.map((entry) => ({
       id: entry.id,
-      kind: entry.kind,
       title: entry.title,
       entryDate: entry.entryDate,
       excerpt: entry.body.replace(/\s+/g, " ").slice(0, AI_CONTEXT_ENTRY_CHARS),

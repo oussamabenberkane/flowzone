@@ -40,8 +40,8 @@ export function DataSection() {
     <div className={styles.stack} data-testid="data-section">
       <div className={styles.group}>
         <p className={styles.lede}>
-          Download a copy of your tasks, projects, notes, journal, chat and profile, as a zip file
-          you can open anywhere.
+          Download a copy of your tasks, projects, journal, quitting plans, chat and profile, as a
+          zip file you can open anywhere.
         </p>
         <div className={styles.dataRow}>
           <a
@@ -57,8 +57,8 @@ export function DataSection() {
 
       <div className={styles.group}>
         <p className={styles.lede}>
-          Deleting your account removes your tasks, projects, notes, journal, chat, profile and
-          settings. It cannot be undone. If you want a copy, download it first.
+          Deleting your account removes your tasks, projects, journal, quitting plans, chat, profile
+          and settings. It cannot be undone. If you want a copy, download it first.
         </p>
 
         {!asking ? (

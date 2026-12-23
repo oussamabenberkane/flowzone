@@ -13,7 +13,7 @@ import {
 import type { ServiceContext } from "../context";
 import { gateAiRequest, recordTokens } from "./access";
 import { type InsertOf, patchFor } from "../db-types";
-import { type ActionCard, runToolBatch } from "./actions";
+import { type ActionCard, listPendingActions, runToolBatch } from "./actions";
 import { buildContextData, contextMessage } from "./context";
 import { toolSpecsFor } from "./tools";
 
@@ -89,6 +89,9 @@ export async function startChatTurn(ctx: ServiceContext, text: string): Promise<
     let replyText = "";
     try {
       const data = await buildContextData(ctx, access, text);
+      // The model must know what is already held, or a typed "do it" would propose it twice.
+      const waiting = await listPendingActions(ctx);
+      if (waiting.length > 0) data.waiting = waiting.slice(0, 5).map((card) => card.summary);
       const history = await recentCompleteMessages(ctx, AI_CHAT_HISTORY_WINDOW);
       const messages: NeutralMessage[] = [
         { role: "system", content: chatSystemPrompt(ctx.today, ctx.timeZone) },

@@ -3,6 +3,7 @@ import { Atkinson_Hyperlegible_Next, Lexend, Newsreader } from "next/font/google
 import "./globals.css";
 import { BOOT_SCRIPT } from "@/ui/a11y/prefs";
 import { ServiceWorkerRegistration } from "@/ui/pwa/service-worker-registration";
+import { Water } from "@/ui/water/water";
 
 /*
  * Three typefaces, all self-hosted by next/font (no request to Google from the browser):
@@ -50,8 +51,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#0f1a1c" },
-    { media: "(prefers-color-scheme: dark)", color: "#0f1a1c" },
+    { media: "(prefers-color-scheme: light)", color: "#1d1528" },
+    { media: "(prefers-color-scheme: dark)", color: "#1d1528" },
   ],
 };
 
@@ -67,6 +68,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
       </head>
       <body>
+        <Water />
         {children}
         <ServiceWorkerRegistration />
       </body>

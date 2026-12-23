@@ -6,9 +6,10 @@
  */
 import { z } from "zod";
 
-/** The three nudge types. Stable strings: they are stored in the nudge log. */
-export const NUDGE_KINDS = ["due_soon", "check_in", "resurface"] as const;
+/** The nudge types; `quit_checkin` is the daily quitting check-in and is about no task. Stable strings: they are stored in the nudge log. */
+export const NUDGE_KINDS = ["due_soon", "check_in", "resurface", "quit_checkin"] as const;
 export type NudgeKind = (typeof NUDGE_KINDS)[number];
+export type TaskNudgeKind = Exclude<NudgeKind, "quit_checkin">;
 
 /** What the push service needs in the subscription: the browser's endpoint and two keys. */
 export const pushKeysSchema = z

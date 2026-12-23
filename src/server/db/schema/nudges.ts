@@ -26,8 +26,8 @@ import { tasks } from "./tasks";
 export const nudgeLog = userOwnedTable(
   "nudge_log",
   {
-    kind: text("kind", { enum: ["due_soon", "check_in", "resurface"] }).notNull(),
-    /** The task the nudge is about. Null if the task was deleted later. */
+    kind: text("kind", { enum: ["due_soon", "check_in", "resurface", "quit_checkin"] }).notNull(),
+    /** The task the nudge is about. Null if it was deleted later, or for the quitting check-in. */
     taskId: uuid("task_id").references(() => tasks.id, { onDelete: "set null" }),
     /** Stable code for the reason, for example "due_at" or "quiet". Never shown raw. */
     reasonCode: text("reason_code").notNull(),

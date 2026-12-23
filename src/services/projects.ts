@@ -1,9 +1,9 @@
 import "server-only";
-import { desc } from "drizzle-orm";
+import { and, desc, eq, isNull, ne } from "drizzle-orm";
 import type { z } from "zod";
 import type { createProjectSchema, updateProjectSchema } from "@/shared/api-schemas";
 import { notFound } from "@/server/http/errors";
-import { projects } from "@/server/db/schema";
+import { projects, tasks } from "@/server/db/schema";
 import type { ProjectView } from "@/shared/views";
 import type { ServiceContext } from "./context";
 import { projectView } from "./views";
@@ -18,11 +18,16 @@ export type CreateProjectInput = z.infer<typeof createProjectSchema>;
 export type UpdateProjectInput = z.infer<typeof updateProjectSchema>;
 
 export async function listProjects(ctx: ServiceContext): Promise<ProjectView[]> {
-  const rows = await ctx.scope.list(projects, {
-    orderBy: [projects.position, projects.name],
-    limit: 200,
-  });
-  return rows.map(projectView);
+  const counted = and(isNull(tasks.parentTaskId), isNull(tasks.droppedAt));
+  const [rows, open, completed] = await Promise.all([
+    ctx.scope.list(projects, { orderBy: [projects.position, projects.name], limit: 200 }),
+    ctx.scope.countBy(tasks, tasks.projectId, and(counted, ne(tasks.status, "completed"))),
+    ctx.scope.countBy(tasks, tasks.projectId, and(counted, eq(tasks.status, "completed"))),
+  ]);
+  return rows.map((row) => ({
+    ...projectView(row),
+    taskCounts: { open: open.get(row.id) ?? 0, completed: completed.get(row.id) ?? 0 },
+  }));
 }
 
 export async function createProject(

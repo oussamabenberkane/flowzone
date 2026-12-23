@@ -18,7 +18,7 @@ The story lives only in shape, colour, motion and words. It never adds a step, a
 
 Design choices, and why they are not the defaults:
 
-- **Palette.** Cool mist paper, deep teal ink, teal for actions, moss for living leaves, sand pebble for the eddy and for done things. Not cream and terracotta, and not near-black with an acid accent.
+- **Palette.** A river at dusk: deep plum paper, coral for actions, spring green for living leaves, amber kept for XP and things found. Not cream and terracotta, and not near-black with an acid accent.
 - **Type.** Newsreader for headings only. Atkinson Hyperlegible Next for everything else, chosen for legibility. Lexend is the optional dyslexia-friendly body face.
 - **Structure.** Tasks are marked by leaves, not bullets or numbers. The eddy is a tinted pocket, not a bordered card. No uppercase eyebrows, no middle-dot strings, no arrows in buttons, no red anywhere.
 - **One motion moment.** A completed leaf drifts off the list. Everything else is still, or changes in place.
@@ -27,24 +27,30 @@ Design choices, and why they are not the defaults:
 
 Tokens are CSS custom properties on `:root` in `src/app/globals.css`. Components use tokens only. A value is never hard-coded in a component (the few exceptions are the Focus leaf and the offline page, which must work before CSS loads).
 
-### 2.1 Colour (light, default)
+### 2.1 Colour (dusk, the default)
 
-| Token              | Value                              | Use                                          |
-| ------------------ | ---------------------------------- | -------------------------------------------- |
-| `--paper`          | `#edf2ee`                          | page background (the shallows)               |
-| `--surface`        | `#f8fbf8`                          | cards, fields, sheets, bottom bar            |
-| `--eddy`           | `#e7e1d0`                          | the eddy and secondary buttons (pebble sand) |
-| `--ink`            | `#17292b`                          | main text                                    |
-| `--ink-soft`       | `#3f5657`                          | secondary text                               |
-| `--river`          | `#1f6266`                          | primary action, links, selection             |
-| `--river-contrast` | `#ffffff`                          | text on `--river`                            |
-| `--river-wash`     | `#d3e5e2`                          | hover and current-item background            |
-| `--moss`           | `#3f7046`                          | live leaves, the leaf vein                   |
-| `--pebble`         | `#8a6f3e`                          | done pebbles, the task note line             |
-| `--line`           | `#bfcbc6`                          | field borders and hairlines                  |
-| `--focus`          | `#0b4f7a`                          | keyboard focus ring                          |
-| `--scrim`          | `rgb(14 28 30 / 0.42)`             | behind sheets                                |
-| `--shadow-sheet`   | `0 18px 48px rgb(14 28 30 / 0.22)` | the one shadow: sheets and toasts            |
+Chosen by the owner on 23 December 2026, replacing the teal palette. The values below are what everyone sees; the dimmer-day variant in `:root` uses the same names.
+
+| Token              | Value     | Use                                   |
+| ------------------ | --------- | ------------------------------------- |
+| `--paper`          | `#1d1528` | page background                       |
+| `--surface`        | `#2a1f39` | panels, fields, sheets, navigation    |
+| `--eddy`           | `#3a2836` | the eddy and secondary buttons        |
+| `--ink`            | `#f4ecf5` | main text                             |
+| `--ink-soft`       | `#c3b3cc` | secondary text                        |
+| `--river`          | `#ff9b85` | primary action, links, selection      |
+| `--river-contrast` | `#2b0f14` | text on `--river`                     |
+| `--river-wash`     | `#43304f` | hover and current-item background     |
+| `--moss`           | `#c9e08a` | live leaves                           |
+| `--pebble`         | `#f0bd8f` | done pebbles, the task note line      |
+| `--glow`           | `#ffc861` | XP, levels and finds only             |
+| `--track`          | `#46365a` | the empty part of a progress bar      |
+| `--line`           | `#4b3b5c` | hairlines                             |
+| `--control-line`   | `#9682a6` | field and control borders             |
+| `--focus`          | `#a9d4ff` | keyboard focus ring                   |
+| `--loader-far`     | `#7a6cc4` | the far wave in the loading animation |
+
+**Daylight** is the second palette, added by the owner's request on 23 December 2026: pale sky page, white panels, blue actions, sunny yellow secondary buttons, green meadows and a coral paper boat. It is the one bright theme and overrides the earlier dim-background rule only when someone chooses it. The top bar button (`palette-toggle`) switches it, the choice is kept on the device with the other display preferences, and it is applied as `data-palette="daylight"` on `<html>` before first paint. Its values are in `globals.css` section 2b and `river.module.css`. Use `--glow-text`, never `--glow`, for amber text.
 
 ### 2.2 Type
 
@@ -74,7 +80,7 @@ All sizes are `rem`, so the browser's text size and the in-app text size scale e
 
 - **Light** is the default. **Dark** follows the system setting (`prefers-color-scheme: dark`), with the same token names.
 - `:root[data-theme="dark"]` exists as a manual override hook for later use. The app does not expose a theme switch today (the brief asks for system-following).
-- The dark values: paper `#0f1a1c`, surface `#162527`, eddy `#1f2a25`, ink `#e3ece8`, ink-soft `#a9bbb6`, river `#7fc4c1`, river-contrast `#0c1718`, river-wash `#22393b`, moss `#9bcb91`, pebble `#d2bc8c`, line `#3a4f51`, focus `#9fd8ff`.
+- The dark values are the table in 2.1.
 
 **Measured contrast (WCAG 2.x, computed from these tokens):**
 
@@ -149,7 +155,7 @@ All in `src/ui/`. Client components are marked `"use client"`. Icons are inline 
 
 ## 7. Copy and tone
 
-Voice: warm, brief, calm. Plain verbs, sentence case, no exclamation marks in normal copy. Never scolding, never guilt, never the word **overdue**, never a day count of lateness, never streaks, points, badges or confetti.
+Voice: warm, brief, calm. Plain verbs, sentence case, no exclamation marks in normal copy. Never scolding, never guilt, never the word **overdue** or a day count of lateness. XP, levels and active days use encouraging, neutral copy; gaps never trigger warnings or loss language. River decorations remain understandable without motion.
 
 **Vocabulary (use these, keep them consistent):**
 
@@ -169,6 +175,20 @@ Voice: warm, brief, calm. Plain verbs, sentence case, no exclamation marks in no
 Failure copy comes from the API's calm `message` (see `foundation.md` section 6) or from the offline wording above. Errors are never red and never apologise at length.
 
 Dates are written as "Today", "Tomorrow", "Wed 11 Nov", with the year only when it is not this year. Times are "5:00 pm".
+
+### The river
+
+`src/ui/river` is the one drawing of the river, shared by Today and Focus. `course.ts` holds the geometry (a wide course, and a tall one for narrow or side-by-side layouts), `river-art.tsx` the landscape, `finds.tsx` the fourteen unlockable drawings, used both in the scene and as collection tiles. Its colours are the `--world-*` tokens in `river.module.css`, separate from the interface tokens.
+
+The scene is decoration plus ordinary buttons. On Today each task is a numbered leaf that only selects; the actions sit below it as text buttons, and the full list follows. On Focus the boat's position repeats the timer. `--glow` is reserved for XP and things found.
+
+### The water
+
+Every page sits in one body of water (`src/ui/water`), chosen by the owner on 23 December 2026. It is a WebGL2 canvas behind the content, loaded after the page is usable; without WebGL the page keeps a plain gradient. On Today it also fills the drawn river, and the page goes below the waterline under the scene. Its colours are the `--water-*` tokens (six-digit hex only).
+
+- Content floats in see-through panels: use `--panel`, `--panel-eddy` and `--panel-wash` for cards and lists. Dialogs, fields and menus stay solid with `--surface`.
+- It moves by default and ripples under the pointer; completing a task sends out one wide ring (`splash()`). This replaces the "no looping animation" rule in section 6 for the water only. Reduced motion, "Less motion" and the "Moving water" choice each make it a still picture.
+- `shoreAt` in `course.ts` and `shore` in `shaders.ts` draw the same line. Change both.
 
 ## 8. Extension points
 
@@ -206,7 +226,7 @@ To add behaviour, the Nudges agent:
 
 ### 8.2 Offline and sync contracts (for other agents)
 
-- **Capture queue** (`src/ui/offline/capture-queue.ts`): `saveCapture({ text } | { fields } | { entry })` keeps a task, or a note or journal entry, on the device, tagged with the owner. An optional `clientRequestId` reuses the id of a failed attempt. `flushCaptures()` sends each item with its request id. `setCaptureOwner(id)` is called by the shell.
+- **Capture queue** (`src/ui/offline/capture-queue.ts`): `saveCapture({ text } | { fields } | { entry })` keeps a task or a journal entry on the device, tagged with the owner. An optional `clientRequestId` reuses the id of a failed attempt. `flushCaptures()` sends each item with its request id. `setCaptureOwner(id)` is called by the shell.
 - **Today snapshot** (`src/ui/offline/snapshot.ts`): the last Today, shown read-only when the network is gone.
 - **Sign-out** clears the device's captures, the Today snapshot and the cached pages (`SignOutButton`).
 
@@ -214,28 +234,30 @@ To add behaviour, the Nudges agent:
 
 Use these, and the accessible roles and names, in tests. Stable `data-testid` values:
 
-| Hook                                                                                                                                                                                                                       | Element                                                                                                |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `quick-add-button`, `quick-add-sheet`, `quick-add-form`, `quick-add-input`, `quick-add-title`, `quick-add-project`, `quick-add-date`, `quick-add-time`, `quick-add-priority`, `quick-add-save`, `quick-add-understood`     | Capture                                                                                                |
-| `nav-today`, `nav-inbox`, `nav-projects`, `nav-notes`, `nav-settings`                                                                                                                                                      | navigation (one `nav.fz-nav`: bottom bar on phones, rail on wide screens) |
-| `offline-line`, `sync-line`, `toasts`                                                                                                                                                                                      | shell status                                                                                           |
-| `today-plan`, `plan-task`, `plan-prompt`, `plan-prompt-show`, `plan-sheet`, `plan-option`, `plan-confirm`, `plan-energy`                                                                                                   | Today and the plan                                                                                     |
-| `eddy`, `eddy-item`, `fresh-look-sheet`, `fresh-look-actions`                                                                                                                                                              | fresh look                                                                                             |
-| `reflection-card`                                                                                                                                                                                                          | reflection                                                                                             |
-| `inbox-list`, `inbox-task`                                                                                                                                                                                                 | Inbox                                                                                                  |
-| `project-list`, `project-name-input`, `project-add`, `project-task-input`, `project-tasks`, `project-task`, `project-delete`, `project-delete-confirm`                                                                     | projects                                                                                               |
-| `task-done`, `task-title`, `task-date`, `task-time`, `task-priority`, `task-energy`, `task-save`, `task-steps`, `step-input`, `step-add`, `step-check`, `task-notes`, `task-options`, `task-delete`, `task-delete-confirm` | task detail                                                                                            |
-| `repeat-editor`, `repeat-kind`, `repeat-interval`, `repeat-days`, `repeat-day-of-month`, `repeat-paused`                                                                                                                   | repeat settings                                                                                        |
-| `focus-screen`, `focus-step`, `focus-done`, `focus-next`, `timer-start`, `timer`, `park-input`, `park-save`                                                                                                                | Focus                                                                                                  |
-| `notes-filter`, `notes-list`, `new-note`, `new-journal`, `entry-form`, `entry-kind`, `entry-title`, `entry-body`, `entry-date`, `entry-save`, `entry-delete`, `entry-delete-confirm`                                       | notes and journal                                                                                      |
-| `accessibility-controls`, `text-size`, `dyslexia-font`, `less-motion`                                                                                                                                                      | accessibility controls                                                                                 |
-| `sign-in-google`, `sign-out`, `sign-out-confirm`                                                                                                                                                                           | sign-in and sign-out                                                                                   |
-| `[data-slot="<name>"]` with `data-filled="true                                                                                                                                                                             | false"`                                                                                                | every extension slot |
+| Hook                                                                                                                                                                                                                         | Element                                                                   |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `quick-add-button`, `quick-add-sheet`, `quick-add-form`, `quick-add-input`, `quick-add-title`, `quick-add-project`, `quick-add-date`, `quick-add-time`, `quick-add-priority`, `quick-add-save`, `quick-add-understood`       | Capture                                                                   |
+| `nav-today`, `nav-inbox`, `nav-projects`, `nav-journal`, `nav-quit`, `nav-settings`                                                                                                                                          | navigation (one `nav.fz-nav`: bottom bar on phones, rail on wide screens) |
+| `offline-line`, `sync-line`, `toasts`                                                                                                                                                                                        | shell status                                                              |
+| `today-plan`, `plan-task`, `plan-prompt`, `plan-prompt-show`, `plan-sheet`, `plan-option`, `plan-confirm`, `plan-energy`                                                                                                     | Today and the plan                                                        |
+| `eddy`, `eddy-item`, `fresh-look-sheet`, `fresh-look-actions`                                                                                                                                                                | fresh look                                                                |
+| `reflection-card`                                                                                                                                                                                                            | reflection                                                                |
+| `inbox-list`, `inbox-task`                                                                                                                                                                                                   | Inbox                                                                     |
+| `project-list`, `project-name-input`, `project-add`, `project-task-input`, `project-tasks`, `project-task`, `project-delete`, `project-delete-confirm`                                                                       | projects                                                                  |
+| `task-done`, `task-title`, `task-date`, `task-time`, `task-priority`, `task-energy`, `task-save`, `task-steps`, `step-input`, `step-add`, `step-check`, `task-journal`, `task-options`, `task-delete`, `task-delete-confirm` | task detail                                                               |
+| `repeat-editor`, `repeat-kind`, `repeat-interval`, `repeat-days`, `repeat-day-of-month`, `repeat-paused`                                                                                                                     | repeat settings                                                           |
+| `focus-screen`, `focus-step`, `focus-done`, `focus-next`, `timer-start`, `timer`, `park-input`, `park-save`                                                                                                                  | Focus                                                                     |
+| `journal-list`, `new-entry`, `entry-form`, `entry-title`, `entry-body`, `entry-date`, `entry-save`, `entry-delete`, `entry-delete-confirm`                                                                                   | journal                                                                   |
+| `quit-plans`, `quit-plan-form`, `quit-type`, `quit-goal`, `quit-label`, `quit-check-in`, `quit-free`, `quit-slip`, `quit-moment-sheet`, `quit-total`, `quit-tally`, `quit-patterns`, `quit-today`                            | quitting support                                                          |
+| `urge-button`, `urge-clock`, `urge-passed`, `urge-after`, `urge-save`, `help-country`, `help-lines`, `call-contact`                                                                                                          | riding out an urge, urgent help                                           |
+| `accessibility-controls`, `text-size`, `dyslexia-font`, `less-motion`                                                                                                                                                        | accessibility controls                                                    |
+| `sign-in-google`, `sign-out`, `sign-out-confirm`                                                                                                                                                                             | sign-in and sign-out                                                      |
+| `[data-slot="<name>"]` with `data-filled="true                                                                                                                                                                               | false"`                                                                   | every extension slot |
 
 ## 10. Layout and navigation
 
-- **Phone (below 60 rem):** sticky top bar (wordmark, Capture, the global-assistant slot), a single column, and a fixed bottom bar with five items: Today, Inbox, Projects, Notes, Settings. Each item has a visible label.
-- **Wide screens (60 rem and up):** a left rail with the same five items and labels, and the content in a centred reading column (40 rem). The bottom bar is hidden. The top bar keeps Capture.
+- **Phone (below 60 rem):** sticky top bar (wordmark, Capture, the global-assistant slot), a single column, and a fixed bottom bar with five items: Today, Inbox, Journal, Quit, Settings. Each item has a visible label. Projects opens from the top of Inbox, and Inbox stays marked while you are in Projects.
+- **Wide screens (60 rem and up):** a left rail with the same items plus Projects, and the content in a centred reading column (40 rem). The bottom bar is hidden. The top bar keeps Capture.
 - **Capture** is always on screen in the top bar. It opens a sheet that reads the text with the deterministic parser and shows what it understood.
 - **Focus** is not in the navigation. It opens from a task (Today's plan, task detail).
 - **Alignment:** text is left-aligned and ragged-right. Nothing is justified or centred, except the Focus screen, which is centred by design.

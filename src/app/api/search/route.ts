@@ -3,7 +3,7 @@ import { createServiceContext } from "@/services/context";
 import { search } from "@/services/search";
 import { ok, readQuery, userRoute } from "@/server/http/route";
 
-/** GET /api/search?q=…: full-text search over task titles and notes/journal text. */
+/** GET /api/search?q=…: full-text search over task titles and journal text. */
 export const GET = userRoute(async ({ req, user }) => {
   const query = readQuery(req, searchQuery);
   const ctx = await createServiceContext(user);

@@ -52,6 +52,13 @@ export function AccessibilityControls() {
         onChange={(on) => update({ motion: on ? "less" : "system" })}
         testId="less-motion"
       />
+      <ToggleField
+        label="Moving water"
+        hint="The water behind every page drifts slowly and ripples when you touch it. Less motion stops it too."
+        checked={prefs.water === "moving"}
+        onChange={(on) => update({ water: on ? "moving" : "still" })}
+        testId="moving-water"
+      />
     </div>
   );
 }
