@@ -20,11 +20,15 @@ export type MotionChoice = "system" | "less";
 /** Dusk is the dark default. Daylight is the bright one. */
 export type PaletteChoice = "dusk" | "daylight";
 
+/** The water behind the pages moves unless someone asks it not to. Less motion always wins. */
+export type WaterChoice = "moving" | "still";
+
 export interface AccessibilityPrefs {
   textSize: TextSize;
   font: FontChoice;
   motion: MotionChoice;
   palette: PaletteChoice;
+  water: WaterChoice;
 }
 
 export const DEFAULT_PREFS: AccessibilityPrefs = {
@@ -32,6 +36,7 @@ export const DEFAULT_PREFS: AccessibilityPrefs = {
   font: "default",
   motion: "system",
   palette: "dusk",
+  water: "moving",
 };
 
 const CHANGED_EVENT = "flowzone:prefs";
@@ -45,6 +50,7 @@ function parsePrefs(raw: string | null): AccessibilityPrefs {
       font: parsed.font === "dyslexia" ? "dyslexia" : DEFAULT_PREFS.font,
       motion: parsed.motion === "less" ? "less" : DEFAULT_PREFS.motion,
       palette: parsed.palette === "daylight" ? "daylight" : DEFAULT_PREFS.palette,
+      water: parsed.water === "still" ? "still" : DEFAULT_PREFS.water,
     };
   } catch {
     return DEFAULT_PREFS;

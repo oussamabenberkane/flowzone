@@ -11,6 +11,7 @@ import type { RecurrenceRule } from "@/shared/recurrence";
 import type { TaskView } from "@/shared/views";
 import { completeTask, updateTask } from "@/ui/api/resources";
 import { invalidate } from "@/ui/data/query";
+import { splash } from "@/ui/water/water-state";
 
 /** The keys that show task data. Call after any change to a task. */
 export function refreshTaskViews(taskId?: string): Promise<void> {
@@ -19,12 +20,13 @@ export function refreshTaskViews(taskId?: string): Promise<void> {
   return invalidate(...keys);
 }
 
-export function completeNow(task: TaskView): Promise<TaskView> {
-  if (task.recurrence) {
-    const occurrence = task.recurrence.currentOccurrence ?? task.dueDate;
-    return completeTask(task.id, occurrence);
-  }
-  return completeTask(task.id);
+export async function completeNow(task: TaskView): Promise<TaskView> {
+  const occurrence = task.recurrence
+    ? (task.recurrence.currentOccurrence ?? task.dueDate)
+    : undefined;
+  const done = await completeTask(task.id, occurrence);
+  splash();
+  return done;
 }
 
 /** Reopens a one-off task that was completed. */

@@ -7,7 +7,7 @@ import { IconMoon, IconSun } from "@/ui/icons";
 import { Button } from "@/ui/primitives";
 
 /** The browser's own bar follows the page, so these match --paper in globals.css. */
-const BAR_COLOR = { dusk: "#1d1528", daylight: "#e4f2fc" } as const;
+const BAR_COLOR = { dusk: "#2d2259", daylight: "#e4f2fc" } as const;
 
 export function PaletteToggle() {
   const prefs = useSyncExternalStore(subscribePrefs, readPrefs, () => DEFAULT_PREFS);

@@ -182,6 +182,14 @@ Dates are written as "Today", "Tomorrow", "Wed 11 Nov", with the year only when 
 
 The scene is decoration plus ordinary buttons. On Today each task is a numbered leaf that only selects; the actions sit below it as text buttons, and the full list follows. On Focus the boat's position repeats the timer. `--glow` is reserved for XP and things found.
 
+### The water
+
+Every page sits in one body of water (`src/ui/water`), chosen by the owner on 23 December 2026. It is a WebGL2 canvas behind the content, loaded after the page is usable; without WebGL the page keeps a plain gradient. On Today it also fills the drawn river, and the page goes below the waterline under the scene. Its colours are the `--water-*` tokens (six-digit hex only).
+
+- Content floats in see-through panels: use `--panel`, `--panel-eddy` and `--panel-wash` for cards and lists. Dialogs, fields and menus stay solid with `--surface`.
+- It moves by default and ripples under the pointer; completing a task sends out one wide ring (`splash()`). This replaces the "no looping animation" rule in section 6 for the water only. Reduced motion, "Less motion" and the "Moving water" choice each make it a still picture.
+- `shoreAt` in `course.ts` and `shore` in `shaders.ts` draw the same line. Change both.
+
 ## 8. Extension points
 
 Nine named slots (`src/ui/extensions/slots.tsx`) and one service-worker hook. Each has a manual alternative, so the app is complete with nothing plugged in.

@@ -151,6 +151,38 @@ export function band(course: Course, scale = 1, extra = 0): string {
     .join("");
 }
 
+/** How far below the scene the glass meets the water, in scene units. */
+export const WATERLINE = 100;
+/** The sun, and later the moon, stands over the source. */
+export const SUN_X: Record<CourseName, number> = { wide: 905, tall: 420 };
+
+/** Where the land ends in front of you. `shaders.ts` repeats this line; keep the two in step. */
+export function shoreAt(course: Course, x: number): number {
+  return course.height + 26 + 10 * Math.sin(x * 0.006 + 0.6) + 5 * Math.sin(x * 0.017);
+}
+
+/**
+ * The water as a strip of triangles for WebGL: x, y, distance upstream, side. Distance is counted
+ * in river widths, so a glint looks as long to someone standing on it at any distance.
+ */
+export function currentRibbon(course: Course): Float32Array {
+  const right = edge(course, 1, 0);
+  const left = edge(course, -1, 0);
+  let upstream = 0;
+  return new Float32Array(
+    course.samples.flatMap((sample, index) => {
+      const previous = course.samples[index - 1];
+      if (previous)
+        upstream +=
+          Math.hypot(sample.x - previous.x, sample.y - previous.y) / ((sample.w + previous.w) / 2);
+      return [
+        [right[index].x, right[index].y, upstream, 1],
+        [left[index].x, left[index].y, upstream, -1],
+      ].flat();
+    }),
+  );
+}
+
 /** An open line that keeps to one side of the current. */
 export function currentLine(course: Course, side: number): string {
   return `M${edge(course, side, 0).map(at).join("L")}`;

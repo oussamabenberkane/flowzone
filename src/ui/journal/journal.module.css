@@ -12,13 +12,13 @@
   padding: var(--space-4) var(--space-5);
   border-radius: var(--radius-lg);
   margin-top: var(--space-5);
-  background: var(--river-wash);
+  background: var(--panel-wash);
   color: var(--ink);
   text-decoration: none;
 }
 .createLink:hover,
 .entryLink:hover {
-  background: var(--eddy);
+  background: var(--panel-eddy);
 }
 .createLink:focus-visible,
 .entryLink:focus-visible,

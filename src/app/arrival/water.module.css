@@ -6,5 +6,4 @@
   gap: 0.75rem;
   text-align: center;
   padding: 1.5rem;
-  background: radial-gradient(ellipse at center, var(--river-wash), var(--paper) 70%);
 }

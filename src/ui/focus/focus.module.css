@@ -17,10 +17,14 @@
   align-items: center;
   min-height: var(--touch);
 }
+/* The scene has no frame: it thins out into the water the page sits in. */
 .river {
   position: relative;
   overflow: hidden;
-  border-radius: var(--radius-lg);
+  mask-image:
+    linear-gradient(transparent, #000 14%, #000 84%, transparent),
+    linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
+  mask-composite: intersect;
 }
 .boat {
   position: absolute;

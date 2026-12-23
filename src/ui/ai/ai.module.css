@@ -55,7 +55,7 @@
 }
 .messageYou {
   align-self: flex-end;
-  background: var(--river-wash);
+  background: var(--panel-wash);
   color: var(--ink);
 }
 .messageAi {
@@ -104,11 +104,11 @@
   align-items: start;
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius);
-  background: var(--surface);
-  border: 1px solid var(--line);
+  background: var(--panel);
+  border: 1px solid var(--panel-edge);
 }
 .cardPending {
-  background: var(--eddy);
+  background: var(--panel-eddy);
   border-color: transparent;
 }
 .cardMuted {
@@ -231,10 +231,10 @@
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius);
-  background: var(--surface);
+  background: var(--panel);
 }
 .profileProposed {
-  background: var(--eddy);
+  background: var(--panel-eddy);
 }
 .profileText {
   margin: 0;

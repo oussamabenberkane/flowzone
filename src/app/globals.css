@@ -80,6 +80,36 @@
   --nav-height: 4.25rem;
   --header-height: 3.5rem;
   --loader-far: #8d7fd0;
+
+  /* The water every page sits in. Read by CSS here and by the WebGL renderer in src/ui/water,
+     which understands six-digit hex only. Text lies straight on these, so check contrast. */
+  --water-top: #3f3488;
+  --water-mid: #2d2468;
+  --water-low: #1b1438;
+  --water-light: #ffb59a;
+  --water-foam: #ffe0d3;
+  --water-bed: #3b2a52;
+  --water-sky: #54397a;
+  --water-horizon: #d9827a;
+  --water-glare: 0.5; /* how strongly light shows in it */
+  --sky-ink: #fff4ee; /* text over the open sky on Today */
+
+  /* What floats in the water: see-through, so the light keeps moving behind it. */
+  --panel: color-mix(in srgb, var(--surface) 60%, transparent);
+  --panel-eddy: color-mix(in srgb, var(--eddy) 66%, transparent);
+  --panel-wash: color-mix(in srgb, var(--river-wash) 68%, transparent);
+  --panel-edge: color-mix(in srgb, var(--water-foam) 15%, transparent);
+  --bar: color-mix(in srgb, var(--surface) 84%, transparent);
+}
+:root[data-light="night"] {
+  --water-top: #2b2668;
+  --water-mid: #1f1a4c;
+  --water-low: #120d2b;
+  --water-light: #b9a4ee;
+  --water-foam: #dccbf2;
+  --water-bed: #2b2044;
+  --water-sky: #150f2b;
+  --water-horizon: #5a3468;
 }
 
 /* ---------- 2. Tokens: dark, following the system ---------- */
@@ -136,8 +166,8 @@
   --surface: #ffffff;
   --eddy: #ffe9a8;
   --ink: #14284a;
-  --ink-soft: #435677;
-  --river: #1a56cf;
+  --ink-soft: #35486a;
+  --river: #164bb8;
   --river-contrast: #ffffff;
   --river-wash: #d5e6fc;
   --moss: #2a7438;
@@ -157,6 +187,36 @@
   --boat-sail-shade: #e2583a;
   --boat-hull: #ffc62b;
   --boat-hull-shade: #eda200;
+  --water-top: #bfeafa;
+  --water-mid: #aee2f7;
+  --water-low: #a3daf3;
+  --water-light: #ffffff;
+  --water-foam: #ffffff;
+  --water-bed: #f3e2b0;
+  --water-sky: #4fb3f4;
+  --water-horizon: #ffe2a0;
+  --water-glare: 0.9;
+  --sky-ink: #14284a;
+}
+:root[data-palette="daylight"][data-light="night"] {
+  --water-top: #cbdcfa;
+  --water-mid: #bed1f7;
+  --water-low: #b3c9f4;
+  --water-foam: #ffffff;
+  --water-light: #ffffff;
+  --water-bed: #d9cfe4;
+  --water-sky: #1b2a6b;
+  --water-horizon: #e07fa8;
+  --sky-ink: #ffffff;
+}
+/* Someone who asks for more contrast or less see-through gets solid panels. */
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+  :root {
+    --panel: var(--surface);
+    --panel-eddy: var(--eddy);
+    --panel-wash: var(--river-wash);
+    --bar: var(--surface);
+  }
 }
 
 /* ---------- 3. Accessibility overrides (set on <html> by the in-app controls) ---------- */
@@ -209,8 +269,36 @@ body {
   min-height: 100%;
 }
 
+/* Plain water: what shows before WebGL starts, and wherever it cannot. */
+html {
+  background: linear-gradient(var(--water-top), var(--water-mid) 32rem, var(--water-low) 110rem);
+}
+.fz-water {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  overflow: clip;
+  pointer-events: none;
+}
+.fz-water canvas {
+  position: absolute;
+  inset: 0 auto auto 0;
+  display: block;
+  width: 100%;
+}
+:root:not([data-water="live"]) .fz-water canvas {
+  visibility: hidden;
+}
+@media (forced-colors: active), print {
+  .fz-water {
+    display: none;
+  }
+}
+
 body {
-  background: var(--paper);
+  position: relative;
+  min-height: 100dvh;
   color: var(--ink);
   font-family: var(--font-body);
   font-size: var(--text-base);
@@ -300,6 +388,7 @@ a {
 /* ---------- 5. App shell ---------- */
 .fz-shell {
   min-height: 100dvh;
+  overflow-x: clip; /* the land on Today runs past both edges */
 }
 
 .fz-topbar {
@@ -312,7 +401,8 @@ a {
   min-height: var(--header-height);
   padding: var(--space-2) var(--space-4);
   padding-top: calc(var(--space-2) + env(safe-area-inset-top));
-  background: var(--paper);
+  background: var(--bar);
+  backdrop-filter: blur(10px);
 }
 
 .fz-wordmark {
@@ -369,8 +459,9 @@ a {
   bottom: 0;
   z-index: 20;
   padding: var(--space-2) var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom));
-  background: var(--surface);
-  border-top: 1px solid var(--line);
+  background: var(--bar);
+  backdrop-filter: blur(10px);
+  border-top: 1px solid var(--panel-edge);
 }
 
 .fz-nav-list {
@@ -500,7 +591,7 @@ a {
     height: 100dvh;
     padding: var(--space-4) var(--space-3);
     border-top: 0;
-    border-right: 1px solid var(--line);
+    border-right: 1px solid var(--panel-edge);
   }
   .fz-nav .fz-rail-brand {
     display: block;
@@ -823,13 +914,14 @@ textarea.fz-input {
 .fz-card {
   padding: var(--space-5);
   border-radius: var(--radius-lg);
-  background: var(--surface);
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--panel-edge);
 }
 
 .fz-eddy {
   padding: var(--space-5);
   border-radius: var(--radius-lg);
-  background: var(--eddy);
+  background: var(--panel-eddy);
 }
 .fz-eddy h2 {
   margin-bottom: var(--space-1);
@@ -854,7 +946,7 @@ textarea.fz-input {
 .fz-notice {
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius);
-  background: var(--eddy);
+  background: var(--panel-eddy);
   font-size: var(--text-sm);
 }
 
@@ -870,7 +962,8 @@ textarea.fz-input {
 .fz-list:has(> .fz-task) {
   overflow: clip;
   border-radius: var(--radius);
-  background: var(--surface);
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--panel-edge);
 }
 .fz-task {
   display: grid;
@@ -887,7 +980,7 @@ textarea.fz-input {
   border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
 }
 .fz-task:hover {
-  background: var(--river-wash);
+  background: var(--panel-wash);
 }
 /* The same number the leaf carries on the river. */
 .fz-task-place {
@@ -965,7 +1058,7 @@ textarea.fz-input {
   transition: transform var(--dur-drift) var(--ease-calm);
 }
 .fz-leaf .fz-leaf-body {
-  fill: var(--surface);
+  fill: color-mix(in srgb, var(--surface) 60%, transparent);
   stroke: var(--moss);
   stroke-width: 1.6;
 }
@@ -1158,9 +1251,9 @@ textarea.fz-input {
 }
 .fz-overview-list > li {
   min-width: 0;
-  border: 1px solid var(--line);
+  border: 1px solid var(--panel-edge);
   border-radius: var(--radius);
-  background: var(--surface);
+  background: var(--panel);
 }
 .fz-project-name {
   font: 600 var(--text-xl) / var(--leading-heading) var(--font-display);
@@ -1193,7 +1286,7 @@ textarea.fz-input {
     gap: var(--space-2);
     padding: var(--space-5);
     border-radius: var(--radius-lg);
-    background: var(--river-wash);
+    background: var(--panel-wash);
   }
   .fz-inbox-guide h2 {
     font-size: var(--text-xl);
@@ -1205,7 +1298,7 @@ textarea.fz-input {
     font-size: var(--text-sm);
   }
   .fz-inbox-guide .fz-link-row {
-    background: var(--surface);
+    background: var(--panel);
   }
   .fz-inbox-guide .fz-link-row:hover {
     background: color-mix(in srgb, var(--surface) 68%, var(--river-wash));
@@ -1353,13 +1446,6 @@ textarea.fz-input {
   display: grid;
   place-items: center;
   padding: clamp(var(--space-5), 5vw, var(--space-12));
-  background:
-    radial-gradient(
-      ellipse at 18% 50%,
-      color-mix(in srgb, var(--river-wash) 72%, transparent),
-      transparent 48%
-    ),
-    var(--paper);
 }
 .fz-signin-stage {
   display: grid;
@@ -1423,9 +1509,9 @@ textarea.fz-input {
   display: grid;
   gap: var(--space-5);
   padding: clamp(var(--space-5), 4vw, var(--space-8));
-  border: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
+  border: 1px solid var(--panel-edge);
   border-radius: var(--radius-lg);
-  background: var(--surface);
+  background: var(--panel);
   text-align: left;
 }
 .fz-signin-prompt {
@@ -1606,7 +1692,7 @@ textarea.fz-input {
 /* ---------- Redesign foundation v1.1: dim riverbank workspace ---------- */
 .fz-topbar {
   flex-wrap: wrap;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--panel-edge);
 }
 .fz-topbar-actions {
   flex-wrap: wrap;
@@ -1717,7 +1803,7 @@ textarea.fz-input {
 }
 .fz-workspace-work {
   min-width: 0;
-  background: var(--surface);
+  background: var(--panel);
   padding: var(--space-5);
   border-radius: var(--radius);
 }

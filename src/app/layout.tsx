@@ -3,6 +3,7 @@ import { Atkinson_Hyperlegible_Next, Lexend, Newsreader } from "next/font/google
 import "./globals.css";
 import { BOOT_SCRIPT } from "@/ui/a11y/prefs";
 import { ServiceWorkerRegistration } from "@/ui/pwa/service-worker-registration";
+import { Water } from "@/ui/water/water";
 
 /*
  * Three typefaces, all self-hosted by next/font (no request to Google from the browser):
@@ -67,6 +68,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
       </head>
       <body>
+        <Water />
         {children}
         <ServiceWorkerRegistration />
       </body>

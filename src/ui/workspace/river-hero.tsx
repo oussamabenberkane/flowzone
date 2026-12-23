@@ -7,15 +7,16 @@
  */
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { XP } from "@/shared/progress";
-import { readPrefs, subscribePrefs } from "@/ui/a11y/prefs";
+import { readPrefs, subscribePrefs, writePrefs } from "@/ui/a11y/prefs";
 import { Button } from "@/ui/primitives";
 import { LevelMeter } from "@/ui/progress/level-meter";
 import { useProgress } from "@/ui/progress/use-progress";
 import { Boat } from "@/ui/river/boat";
-import { berths, boatBerth, COURSES, pointAt } from "@/ui/river/course";
+import { berths, boatBerth, COURSES, pointAt, WATERLINE } from "@/ui/river/course";
 import { RiverArt } from "@/ui/river/river-art";
 import { useMedia } from "@/ui/river/use-media";
 import river from "@/ui/river/river.module.css";
+import { setNightChoice, showWaterScene } from "@/ui/water/water-state";
 import type { WorldSurfaceProps } from "./contracts";
 import styles from "./river-hero.module.css";
 
@@ -33,6 +34,7 @@ function reducedMotion() {
     readPrefs().motion === "less" || window.matchMedia("(prefers-reduced-motion: reduce)").matches
   );
 }
+const waterMoves = () => readPrefs().water === "moving";
 function subscribeVisibility(listener: () => void) {
   document.addEventListener("visibilitychange", listener);
   return () => document.removeEventListener("visibilitychange", listener);
@@ -50,10 +52,8 @@ export function RiverHero({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [visible, setVisible] = useState(true);
   const [optionsOpen, setOptionsOpen] = useState(false);
-  const [moving, setMoving] = useState(false);
-  // Null until the person flips the switch here; until then it follows the account setting.
-  const [nightChoice, setNight] = useState<boolean | null>(null);
-  const night = nightChoice ?? snapshot.light === "night";
+  const night = snapshot.light === "night";
+  const moving = useSyncExternalStore(subscribePrefs, waterMoves, () => true);
   const reduced = useSyncExternalStore(subscribeMotion, reducedMotion, () => true);
   const documentActive = useSyncExternalStore(subscribeVisibility, documentVisible, () => false);
   const narrow = useMedia("(max-width: 639px)");
@@ -69,6 +69,11 @@ export function RiverHero({
   }, [visible]);
 
   const name = narrow ? "tall" : "wide";
+  // The page's own water takes over from here: it fills this river and rises to its near edge.
+  useEffect(() => {
+    if (!visible || !sceneRef.current) return;
+    return showWaterScene({ element: sceneRef.current, course: name });
+  }, [visible, name, night, snapshot.environment]);
   const course = COURSES[name];
   const tasks = snapshot.tasks.slice(0, 10);
   const places = berths(tasks.length).map((t) => pointAt(course, t));
@@ -106,9 +111,13 @@ export function RiverHero({
             className={styles.scene}
             id={`${id}-scene`}
             ref={sceneRef}
-            style={{ aspectRatio: `${course.width} / ${course.height}` }}
+            style={{
+              ["--scene-ratio" as string]: course.width / course.height,
+              ["--shore" as string]: WATERLINE / course.width,
+            }}
           >
-            <RiverArt course={name} finds={finds} idPrefix={id} />
+            <RiverArt course={name} finds={finds} idPrefix={id} layer="far" />
+            <RiverArt course={name} finds={finds} idPrefix={id} layer="near" />
             <div className={styles.leaves} role="group" aria-label="Today's tasks along the river">
               {tasks.map((task, index) => {
                 const place = places[index];
@@ -211,7 +220,7 @@ export function RiverHero({
                 <input
                   type="checkbox"
                   checked={night}
-                  onChange={(event) => setNight(event.target.checked)}
+                  onChange={(event) => setNightChoice(event.target.checked)}
                 />
               </label>
               <label className="fz-toggle">
@@ -220,7 +229,12 @@ export function RiverHero({
                   type="checkbox"
                   checked={moving && !reduced}
                   disabled={reduced}
-                  onChange={(event) => setMoving(event.target.checked)}
+                  onChange={(event) =>
+                    writePrefs({
+                      ...readPrefs(),
+                      water: event.target.checked ? "moving" : "still",
+                    })
+                  }
                 />
               </label>
               {reduced ? <p>Movement is off because reduced motion is on.</p> : null}

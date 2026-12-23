@@ -49,6 +49,7 @@ import { ProgressMoments } from "@/ui/progress/moments";
 import { useToggleTask } from "@/ui/tasks/use-toggle-task";
 import { CompanionAnchor } from "@/ui/world/companion-anchor";
 import { useWorldLight } from "@/ui/world/use-world-light";
+import { useNightChoice } from "@/ui/water/water-state";
 import { messageFor } from "@/ui/api/client";
 import { Notice } from "@/ui/primitives";
 
@@ -97,7 +98,16 @@ function ShellFrame({ children, search, onboarding }: AppShellProps) {
   const today = todayQuery.data?.today.date ?? null;
   const preferences = preferenceQuery.data;
   const settings = useQuery("settings", getSettings);
-  const light = useWorldLight(preferences?.lightMode ?? "auto", settings.data?.timeZone ?? "UTC");
+  const hour = useWorldLight(preferences?.lightMode ?? "auto", settings.data?.timeZone ?? "UTC");
+  const nightChoice = useNightChoice();
+  const light = nightChoice === null ? hour : nightChoice ? "night" : "day";
+  // The water is behind every page, so its light belongs to the document.
+  useEffect(() => {
+    document.documentElement.dataset.light = light;
+    return () => {
+      delete document.documentElement.dataset.light;
+    };
+  }, [light]);
   const showCompanion =
     preferences?.companion.visible && (ai.features || preferences.companion.decorativeOnly);
 
