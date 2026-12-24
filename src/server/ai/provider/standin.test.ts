@@ -335,3 +335,52 @@ test("the reply shows the entry it saved", async () => {
   ]);
   assert.match(text, /^Saved to your journal: “I've been reading dostoyevsky\.”/);
 });
+
+test("notes and entries are saved however they are asked for", async () => {
+  const day = { title: "My day", body: "I've been thinking about my day." };
+  for (const text of [
+    "create a note about my day",
+    "write me a note about my day",
+    "create a journal entry and a note about my day",
+    "create a journal entry and notes about my day",
+    "create journal entry about my day and add it",
+    "make a journal entry of my day",
+    "generate a journal entry about my day",
+    "give me a new jurnal entry about my day",
+    "new note about my day",
+    "write about my day in my journal",
+    "I told you to create a note about my day",
+  ]) {
+    const { calls } = await reply([["user", text]]);
+    assert.deepEqual(calls, [{ name: "add_journal_entry", args: day }], text);
+  }
+  for (const text of [
+    "add a note: I slept well",
+    "note that I slept well",
+    "take a note I slept well",
+  ]) {
+    const { calls } = await reply([["user", text]]);
+    assert.deepEqual(calls, [{ name: "add_journal_entry", args: { body: "I slept well" } }], text);
+  }
+});
+
+test("two different contents are two entries, and none gets one question", async () => {
+  const two = await reply([
+    ["user", "create a journal entry about my day and a note saying I slept well"],
+  ]);
+  assert.deepEqual(
+    two.calls.map((item) => item.args.body),
+    ["I've been thinking about my day.", "I slept well"],
+  );
+  const none = await reply([["user", "create a journal entry and notes"]]);
+  assert.equal(none.text, "Happy to. What should the entry be about?");
+  assert.deepEqual(none.calls, []);
+});
+
+test("work that involves notes is still a task", async () => {
+  for (const text of ["add notes to my slides", "add buy notebooks", "add take notes in class"]) {
+    assert.equal((await reply([["user", text]])).calls[0]?.name, "create_task", text);
+  }
+  const { calls } = await reply([["user", "journal I read my notes and slept"]]);
+  assert.deepEqual(calls[0]?.args, { body: "I read my notes and slept" });
+});
