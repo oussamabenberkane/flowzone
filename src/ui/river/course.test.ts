@@ -29,13 +29,6 @@ test("the boat waits before the next open task and rests beyond the last", () =>
   assert(boatBerth(Array.from({ length: 10 }, () => true)) < 1);
 });
 
-test("a free place at the end keeps the boat at the next open task", () => {
-  const places = berths(4);
-  const at = boatBerth([true, false, false], 4);
-  assert(at > places[0] && at < places[1]);
-  assert(boatBerth([true, true, true], 4) > places[3]);
-});
-
 test("titles never cover a leaf or each other, and the first in line is always shown", () => {
   for (const [name, course] of Object.entries(COURSES)) {
     const width = name === "tall" ? 375 : 1030;
@@ -58,4 +51,15 @@ test("titles never cover a leaf or each other, and the first in line is always s
       assert(shown >= Math.min(count, 7), `${name} ${count}: only ${shown} titles show`);
     }
   }
+});
+
+test("a title keeps off the scenery when it has somewhere else to go", () => {
+  const frame = { width: 800, height: 400, leaf: 50, line: 28 };
+  const lily = { left: 330, right: 380, top: 180, bottom: 220 };
+  const [spot] = labelSpots([{ x: 300, y: 200 }], [120], frame, [0], [lily]);
+  assert.equal(spot?.side, "left");
+  // With scenery everywhere the title still shows.
+  const all = { left: 0, right: 800, top: 0, bottom: 400 };
+  const [anyway] = labelSpots([{ x: 300, y: 200 }], [120], frame, [0], [all]);
+  assert.equal(anyway?.width, 120);
 });

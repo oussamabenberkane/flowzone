@@ -38,7 +38,7 @@ function Finds() {
       {progress ? (
         <>
           <p className={styles.nextFind}>
-            {found.length} of {all.length} found.{" "}
+            Level {progress.level}. {found.length} of {all.length} found.{" "}
             {next ? (
               <>
                 Next: <strong>{next.name.toLowerCase()}</strong>,{" "}

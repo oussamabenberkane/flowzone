@@ -38,7 +38,18 @@
   .index a {
     padding-inline: 2px;
     font-size: var(--text-xs);
-    overflow-wrap: anywhere;
+  }
+}
+/* Five in a row would break the words here: three, then two. */
+@media (max-width: 359px) {
+  .index {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .index a {
+    grid-column: span 2;
+  }
+  .index a:nth-child(n + 4) {
+    grid-column: span 3;
   }
 }
 .sections {

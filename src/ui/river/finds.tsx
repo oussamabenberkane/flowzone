@@ -473,3 +473,16 @@ export function FindTile({ id }: { id: RiverFindId }) {
     </svg>
   );
 }
+
+/** The room each find takes up on screen, so that words can keep off it. */
+export function findBoxes(finds: readonly RiverFindId[], course: CourseName, scale: number) {
+  return finds
+    .filter((id) => !FIND_DRAWINGS[id].sky)
+    .flatMap((id) => FIND_DRAWINGS[id].places[course])
+    .map((place) => {
+      const reach = 34 * place.scale * scale;
+      const x = place.x * scale;
+      const y = place.y * scale;
+      return { left: x - reach, right: x + reach, top: y - reach * 1.5, bottom: y + reach * 0.4 };
+    });
+}

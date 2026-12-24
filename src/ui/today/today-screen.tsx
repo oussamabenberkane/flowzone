@@ -122,7 +122,12 @@ export function TodayScreen() {
         onTakeOff={(task) => void savePlan(tasks.filter((item) => item.id !== task.id))}
       >
         {readOnly ? null : (
-          <Bank today={date} timeZone={today.timeZone} freshLook={freshLook.items} />
+          <Bank
+            today={date}
+            timeZone={today.timeZone}
+            freshLook={freshLook.items}
+            onChoose={tasks.length > 0 ? () => setPlanOpen(true) : undefined}
+          />
         )}
       </TodayRiver>
       {readOnly ? null : (

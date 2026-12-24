@@ -25,6 +25,7 @@ import { Button, IconButton } from "@/ui/primitives";
 import { useProgress } from "@/ui/progress/use-progress";
 import { Boat } from "@/ui/river/boat";
 import { berths, boatBerth, COURSES, labelSpots, pointAt, SUN_X } from "@/ui/river/course";
+import { findBoxes } from "@/ui/river/finds";
 import { LeafShape } from "@/ui/river/leaf-shape";
 import { RiverArt } from "@/ui/river/river-art";
 import { useMedia } from "@/ui/river/use-media";
@@ -69,7 +70,7 @@ export function TodayRiver({
   onToggle: (task: TaskView) => void;
   onMove: (task: TaskView, direction: "up" | "down") => void;
   onTakeOff: (task: TaskView) => void;
-  /** What floats on the bank below the river. */
+  /** The bar of buttons below the river. */
   children?: ReactNode;
 }) {
   const id = useId();
@@ -99,24 +100,23 @@ export function TodayRiver({
   }, [name]);
 
   const tasks = planned.slice(0, TODAY_PLAN_MAX_ITEMS);
-  const canAdd = !readOnly && tasks.length < TODAY_PLAN_MAX_ITEMS;
-  const slots = tasks.length + (canAdd ? 1 : 0);
-  const places = berths(slots).map((t) => pointAt(course, t));
+  const empty = tasks.length === 0;
+  const places = berths(Math.max(1, tasks.length)).map((t) => pointAt(course, t));
   const boat = pointAt(
     course,
-    tasks.length === 0 && canAdd
-      ? 0.12
-      : boatBerth(
-          tasks.map((task) => task.status === "completed"),
-          slots,
-        ),
+    empty ? 0.12 : boatBerth(tasks.map((task) => task.status === "completed")),
   );
   const position = (place: { x: number; y: number }) => ({
     left: `${(place.x / course.width) * 100}%`,
     top: `${(place.y / course.height) * 100}%`,
   });
   const next = tasks.findIndex((task) => task.status !== "completed");
-  const titleWidth = Math.min(240, size.width * (name === "tall" ? 0.38 : 0.2));
+  // A few names can be long; many have to share the river.
+  const roomy = tasks.length <= 5;
+  const titleWidth =
+    name === "tall"
+      ? size.width * (roomy ? 0.55 : 0.38)
+      : Math.min(roomy ? 340 : 240, size.width * (roomy ? 0.3 : 0.2));
 
   const words = tasks.map((task) => task.title).join("\n");
   const spots = useMemo(() => {
@@ -138,10 +138,20 @@ export function TodayRiver({
         line: size.letter * 3.6,
       },
       order,
+      [
+        ...findBoxes(finds, name, scale),
+        // The sail, which stands taller than the place the boat floats on.
+        {
+          left: boat.x * scale - 28,
+          right: boat.x * scale + 28,
+          top: boat.y * scale - 40,
+          bottom: boat.y * scale + 10,
+        },
+      ],
     );
-    // The places follow from the course and the number of slots.
+    // The places follow from the course and the number of tasks.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [words, size, course, slots, next, titleWidth, name, boat.x]);
+  }, [words, size, course, tasks.length, next, titleWidth, name, boat.x, finds]);
 
   const open = tasks.find((task) => task.id === openId);
   const reward = enabled && progress && progress.todayXp < XP.dailyMax;
@@ -183,7 +193,9 @@ export function TodayRiver({
                 data-next={index === next ? "" : undefined}
                 aria-expanded={openId === task.id}
                 aria-label={`${index + 1}. ${task.title}${done ? ", done" : ""}`}
-                data-tip={spot && wanted <= spot.width ? undefined : task.title}
+                data-tip={
+                  openId === task.id || (spot && wanted <= spot.width) ? undefined : task.title
+                }
                 style={{
                   ...position(places[index]),
                   // Leaves shrink with distance; the button around them does not.
@@ -212,20 +224,16 @@ export function TodayRiver({
           );
         })}
       </ol>
-      {canAdd ? (
-        <button
-          type="button"
-          className={styles.add}
-          style={position(places[tasks.length])}
-          data-first={tasks.length === 0 ? "" : undefined}
-          data-tip={tasks.length === 0 ? undefined : "Choose for today"}
-          aria-label={tasks.length === 0 ? undefined : "Choose for today"}
+      {empty && !readOnly ? (
+        <Button
+          className={styles.first}
+          style={position(places[0])}
           onClick={onAdd}
           data-testid="plan-open"
         >
           <IconPlus width={22} height={22} />
-          {tasks.length === 0 ? "Choose for today" : null}
-        </button>
+          Choose for today
+        </Button>
       ) : null}
       <div
         className={styles.boat}
