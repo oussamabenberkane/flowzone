@@ -114,6 +114,9 @@ The first-run warning wording (recommended for the Frontend AI agent) is in sect
   ```
 
 - A tool-call round is followed by the model's final text. Up to 3 tool rounds per reply.
+- **Clear requests are carried out at once.** "Write me a journal entry about …" or "remind me to …" calls the tool without asking first; the tiers in section 6 and the approval-first preference still apply. A written entry says only what the person said.
+- **Corrections refer back.** "No, a journal entry" or "make that a task" applies to what the person said before. The words of the correction are never the content.
+- **Next steps are offered, never taken.** A shared thought gets an offer to save it to the journal. "What should I do?" or feeling overwhelmed gets one named open task and an offer to put it on Today.
 - **Plans are offered first.** When the person only states a plan ("I have basketball, then coding"), the reply names the tasks in order and asks. "Do it", "yes" or "go ahead" is then the request to carry out the latest offer, through the same tools, tiers and batch rule. With nothing offered or waiting, the reply is one short question.
 - **A typed yes never confirms a pending action.** Pending actions need the tap described in section 7. The reply points to the card, and the panel moves the waiting cards to the end of the thread, in view. When the latest exchange is about something else, they sit above it.
 - Chat text is data. The system prompt says so, and every tool's arguments are validated against a schema before use.
@@ -310,27 +313,33 @@ One file: `src/server/ai/prompts.ts` (`VOICE_RULES`, `DATA_RULES`, `chatSystemPr
 
 `AI_PROVIDER=standin` replaces the provider with deterministic replies that run through **the same tool layer**, so tiers, the action log and undo are really exercised. It spends no quota. It is **refused in production** at startup (`src/server/env.ts`).
 
+**Demo accounts always use it, in production too**, whatever `AI_PROVIDER` says. The sign-in page tells visitors that AI replies are simulated, their AI switches start on, and anyone can open any number of demo accounts, so a real provider would receive text without a choice and share its quota with strangers.
+
 It reads task ids from the `CONTEXT_JSON:` line.
 
 ### 14.1 Chat trigger phrases (the whole message, case-insensitive)
 
-| Message                                                   | Result                                                                                                                                    |
-| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `add <title>`                                             | `create_task` (low, applied, undoable)                                                                                                    |
-| `journal <text>`                                          | `add_journal_entry` (low, applied, undoable)                                                                                              |
-| `complete <title>`                                        | `complete_task` (low, applied, undoable) — the title must match a task in context                                                         |
-| `delete <title>`                                          | `delete_task` (confirm, **pending**)                                                                                                      |
-| `bulk complete`                                           | `bulk_complete_tasks` over open tasks in context (confirm, **pending**)                                                                   |
-| `plan my day` / `plan today`                              | `move_to_today` for 2 open tasks (low, applied)                                                                                           |
-| `plan all`                                                | `move_to_today` for 4 open tasks (confirm, **pending**: more than 3 items)                                                                |
-| `break down <title>`                                      | `break_down_task` with 3 steps (low, applied, undoable)                                                                                   |
-| `remember <text>`                                         | `propose_profile_item` (low; **refused** when `ai_profile` is off)                                                                        |
-| a plan, such as `I have a basketball session then coding` | an offer naming the tasks in order; nothing changes yet                                                                                   |
-| `do it`, `yes`, `go ahead`                                | after an offer: `create_task` for each task, in order. With a pending action: a reply pointing to its card. Otherwise: one short question |
-| `no`, `not now`, `leave it`                               | drops the offer, or points to "No, leave it" on a pending card                                                                            |
-| `error`                                                   | provider unavailable → `{"type":"error","reason":"provider_down"}`                                                                        |
-| `rest`                                                    | provider rate limited → calm "AI is resting" error                                                                                        |
-| anything else                                             | a short reply about what was written (greeting, thanks, feeling, question or statement)                                                   |
+| Message                                                                                  | Result                                                                                                                                                                           |
+| ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `add <title>`, `remind me to <title>`, `add a task to <title>`, `put <title> on my list` | `create_task` (low, applied, undoable); a closing "today" or "tomorrow" sets the date                                                                                            |
+| `journal <text>`, `add to my journal: <text>`, `save <text> to my journal`               | `add_journal_entry` with those words (low, applied, undoable)                                                                                                                    |
+| `write me a journal entry about <topic>`, `journal about <topic>`                        | `add_journal_entry` with a title and one sentence made only from the topic; the reply shows it                                                                                   |
+| `write a journal entry`                                                                  | asks what it should be about; the next message becomes the entry                                                                                                                 |
+| `no, a journal entry`, `make it a task`                                                  | saves the person's earlier message as that                                                                                                                                       |
+| `what should I do?`, or feeling overwhelmed                                              | names the open task with the earliest date and offers to put it on Today                                                                                                         |
+| `complete <title>`                                                                       | `complete_task` (low, applied, undoable) — the title must match a task in context                                                                                                |
+| `delete <title>`                                                                         | `delete_task` (confirm, **pending**)                                                                                                                                             |
+| `bulk complete`                                                                          | `bulk_complete_tasks` over open tasks in context (confirm, **pending**)                                                                                                          |
+| `plan my day` / `plan today`                                                             | `move_to_today` for 2 open tasks (low, applied)                                                                                                                                  |
+| `plan all`                                                                               | `move_to_today` for 4 open tasks (confirm, **pending**: more than 3 items)                                                                                                       |
+| `break down <title>`                                                                     | `break_down_task` with 3 steps (low, applied, undoable)                                                                                                                          |
+| `remember <text>`                                                                        | `propose_profile_item` (low; **refused** when `ai_profile` is off)                                                                                                               |
+| a plan, such as `I have a basketball session then coding`                                | an offer naming the tasks in order; nothing changes yet                                                                                                                          |
+| `do it`, `yes`, `go ahead`                                                               | after an offer: `create_task` for each task in order, `add_journal_entry` or `move_to_today`. With a pending action: a reply pointing to its card. Otherwise: one short question |
+| `no`, `not now`, `leave it`                                                              | drops the offer, or points to "No, leave it" on a pending card                                                                                                                   |
+| `error`                                                                                  | provider unavailable → `{"type":"error","reason":"provider_down"}`                                                                                                               |
+| `rest`                                                                                   | provider rate limited → calm "AI is resting" error                                                                                                                               |
+| anything else                                                                            | a short reply about what was written; a statement gets an offer to save it to the journal                                                                                        |
 
 A polite opening ("please", "can you …?") is ignored. Sentences are read by `standin-language.ts` and `src/shared/answers.ts`, with simple rules: "today" and "tomorrow" set the date, other times stay in the title. Tests: `src/server/ai/provider/standin.test.ts`.
 

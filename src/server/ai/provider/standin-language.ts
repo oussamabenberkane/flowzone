@@ -1,5 +1,5 @@
 import { isNo, isYes, plain, short } from "../../../shared/answers";
-import { TITLE_MAX_LENGTH } from "../../../shared/tuning";
+import { ENTRY_TITLE_MAX_LENGTH, TITLE_MAX_LENGTH } from "../../../shared/tuning";
 
 /**
  * How the stand-in reads plain sentences. Pure functions, no model and no data access, so
@@ -28,7 +28,9 @@ const ACTION_LEAD =
   /^(?:i|we)(?:(?:'ve| have)(?: got)? to|(?:'m| am|'re| are) (?:going|planning) to| need to| want to| plan to| should| must| will|'ll|(?:'d| would) like to)\s+/i;
 const DOING_LEAD = /^(?:i'm|i am|we're|we are)\s+/i;
 const DAY_FIRST = /^(today|tomorrow)\b[\s,:]*/i;
-const DAY_LAST = /\s+(?:for\s+)?(today|tomorrow)$/i;
+const DAY_LAST = /\s+(?:(?:for|to|on)\s+)?(today|tomorrow)$/i;
+/** "no, …" answers what came before. It is never the start of a new plan. */
+const REFUSAL = /^(?:no|nope|nah)\b/i;
 
 const FEELING =
   /^(?:i'm|i am|i feel|feeling|i can't|i cannot|everything|it's all|this is)\b.*\b(?:tired|exhausted|overwhelmed|overwhelming|stressed|anxious|worried|stuck|sad|lost|focus|cope|too much)\b|^i have (?:no energy|too much|so much|a headache|had a)\b/i;
@@ -56,7 +58,7 @@ function withoutLead(text: string): string {
 export function plannedTasks(message: string): PlannedTask[] | null {
   const text = plain(message);
   if (text === "" || QUESTION.test(text) || FEELING.test(text) || /^if\b/i.test(text)) return null;
-  if (isYes(text) || isNo(text) || smallTalk(text)) return null;
+  if (isYes(text) || isNo(text) || REFUSAL.test(text) || smallTalk(text)) return null;
 
   let day: PlannedTask["day"] = null;
   const first = text.replace(DAY_FIRST, "");
@@ -97,28 +99,206 @@ export function offerText(planned: PlannedTask[]): string {
   return `${names.slice(0, -1).join(", ")}, then ${names.at(-1)}. Want me to add ${amount}${all}, in that order?`;
 }
 
+/* ----- Requests: said plainly enough to carry out at once ----- */
+
+/** Openings that point back at the last exchange: "no, …", "actually …", "I meant …". */
+const CORRECTION =
+  /^(?:(?:no|nope|nah|yes|yeah|ok|okay|actually|sorry|wait|i (?:meant|mean|said)|not (?:as |into )?an? task)\b[\s,.:;-]*)+/i;
+const WISH = /^(?:(?:i want(?:ed)?|i(?:'d| would) like|let's)(?: you)?(?: to)?|help me)\s+/i;
+
+/** The request inside a message, without a correcting, polite or wishing opening. */
+export function requestIn(message: string): string {
+  const said = withoutPoliteness(plain(message)).replace(CORRECTION, "").replace(WISH, "");
+  return withoutPoliteness(said);
+}
+
+/** `about`: write it for them. `text`: keep their words. `earlier`: they mean what they said before. */
+export type JournalRequest =
+  { kind: "about" | "text"; content: string } | { kind: "earlier" } | { kind: "empty" };
+
+const VERB = "(?:write|add|make|create|save|log|record|start|draft|put|keep|note)";
+const THAT = "(?:it|this|that|them|those)";
+const JOURNAL = "(?:journal|diary)(?: entry| note)?";
+const ARTICLES = "(?:(?:an?|the|my|another|new|short|quick|little) )*";
+const JOURNAL_AGAIN = new RegExp(
+  `^(?:(?:${VERB}|turn) ${THAT} )?(?:down )?(?:(?:in|into|to|as|for) )?${ARTICLES}${JOURNAL}(?: instead)?$`,
+  "i",
+);
+const JOURNAL_NEW = new RegExp(
+  `^${VERB} (?:me |us )?(?:up |down )?${ARTICLES}(${JOURNAL})(?: for me| for today)?(?![\\w-])([\\s\\S]*)$`,
+  "i",
+);
+const JOURNAL_INTO = new RegExp(
+  `^${VERB} (?:down )?(?:in|into|to) ${ARTICLES}${JOURNAL}(?![\\w-])([\\s\\S]*)$`,
+  "i",
+);
+const JOURNAL_LAST = new RegExp(
+  `^${VERB} (?:down )?([\\s\\S]+?) (?:in|into|to|as) ${ARTICLES}${JOURNAL}$`,
+  "i",
+);
+const TASK_AGAIN = new RegExp(
+  `^(?:(?:${VERB}|turn) ${THAT} )?(?:(?:in|into|to|as|on|for) )?${ARTICLES}(?:tasks?|to-?dos?|(?:task |to-?do )?list)(?: instead)?$`,
+  "i",
+);
+
+/** What follows "a journal entry": "about …", "saying …", ": …", or null when it is neither. */
+function journalContent(rest: string): JournalRequest | null {
+  const text = rest.trim();
+  if (text === "") return { kind: "empty" };
+  const about = text.match(/^(?:about|on|regarding)\s+([\s\S]+)$/i);
+  if (about) return { kind: "about", content: about[1]! };
+  const words = text.match(/^(?:(?:saying|that says|that)\s+|[:,-]\s*)([\s\S]+)$/i);
+  return words ? { kind: "text", content: words[1]! } : null;
+}
+
+/** A request to write in the journal, however it is put, or null when it is not one. */
+export function journalRequest(message: string): JournalRequest | null {
+  const text = requestIn(message).replace(/[\s.!?]+$/, "");
+  if (JOURNAL_AGAIN.test(text)) return { kind: "earlier" };
+
+  let match = text.match(JOURNAL_NEW);
+  if (match) {
+    const found = journalContent(match[2]!);
+    if (found) return found;
+    // "add journal to my bag" is a task, "write a journal entry I ran 5k" is not.
+    if (/ /.test(match[1]!)) return { kind: "text", content: match[2]!.trim() };
+  }
+  if ((match = text.match(JOURNAL_INTO))) {
+    const found = journalContent(match[1]!);
+    if (found) return found.kind === "empty" ? { kind: "earlier" } : found;
+  }
+  if ((match = text.match(JOURNAL_LAST))) return { kind: "text", content: match[1]! };
+  if ((match = text.match(/^(?:journal|diary)(?: entry)?\s+(about\s[\s\S]+)$/i))) {
+    return journalContent(match[1]!);
+  }
+  // The person's own words are kept exactly, including how they end.
+  if ((match = requestIn(message).match(/^journal\s+([\s\S]+)$/i))) {
+    return { kind: "text", content: match[1]! };
+  }
+  return null;
+}
+
+export interface JournalDraft {
+  title?: string;
+  body: string;
+}
+
+const NOT_AN_ACTIVITY =
+  /^(?:being|having|morning|evening|spring|nothing|something|anything|everything|thing|wedding|building|feeling|meeting|king|string|ring)\b/i;
+
+/**
+ * The entry for a request. It says only what the person said: a script must not make up what
+ * they thought or felt.
+ */
+export function journalDraft(request: { kind: "about" | "text"; content: string }): JournalDraft {
+  const content = request.content.trim();
+  if (request.kind === "text") return { body: content };
+
+  const topic = content.replace(/^(?:me|myself)\s+(?=\w+ing\b)/i, "").replace(/[\s.!?]+$/, "");
+  let body: string;
+  if (/^\w{2,}ing\b/i.test(topic) && !NOT_AN_ACTIVITY.test(topic)) {
+    const activity = topic.charAt(0).toLowerCase() + topic.slice(1);
+    const pastDay = /\b(?:yesterday|today|tonight|last|this (?:morning|afternoon|evening))\b/i;
+    body = `${pastDay.test(topic) ? "I was" : "I've been"} ${activity}.`;
+  } else if (/^i(?:'\w+)?\s/i.test(topic)) {
+    body = `${sentenceCase(topic)}.`;
+  } else {
+    body = `I've been thinking about ${topic}.`;
+  }
+  const title = sentenceCase(topic);
+  return title.length <= ENTRY_TITLE_MAX_LENGTH && !title.includes("\n")
+    ? { title, body }
+    : { body };
+}
+
+/** "make that a task": they mean what they said before. */
+export function wantsTaskInstead(message: string): boolean {
+  return TASK_AGAIN.test(requestIn(message).replace(/[\s.!?]+$/, ""));
+}
+
+/** The latest thing the person said that has content of its own, for "make that a …". */
+export function earlierSubject(
+  history: ChatLine[],
+): { kind: "about" | "text"; content: string } | null {
+  for (const line of [...history].reverse()) {
+    if (line.role !== "user") continue;
+    const text = plain(line.content);
+    if (text === "" || isYes(text) || isNo(text) || smallTalk(text)) continue;
+    if (wantsTaskInstead(text)) continue;
+    const journal = journalRequest(text);
+    if (journal?.kind === "about" || journal?.kind === "text") return journal;
+    if (journal || REFUSAL.test(text)) continue;
+    return { kind: "text", content: taskRequest(text)?.title ?? text };
+  }
+  return null;
+}
+
+/** A direct request for one task: "add …", "remind me to …", "put … on my list". */
+export function taskRequest(message: string): PlannedTask | null {
+  const text = requestIn(message);
+  const match =
+    text.match(/^(?:remind me (?:to|about)|don't let me forget(?: to)?)\s+(.+)$/i) ??
+    text.match(
+      /^(?:add|create|make|set)(?: me)? (?:(?:an?|another|new) )*(?:task|to-?do|reminder)(?:\s+(?:to|for|called|about)\b|:)?\s+(.+)$/i,
+    ) ??
+    text.match(/^(?:add|put) (.+?) (?:to|on|in) my (?:tasks?|(?:task |to-?do )?list|to-?dos?)$/i) ??
+    text.match(/^add (.+)$/i);
+  if (!match) return null;
+  const said = match[1]!.trim();
+  const day = said.match(DAY_LAST);
+  return {
+    title: said.replace(DAY_LAST, ""),
+    day: day ? (day[1]!.toLowerCase() as "today" | "tomorrow") : null,
+  };
+}
+
+/* ----- Offers: a next step the person did not ask for ----- */
+
+export type Offer =
+  | { kind: "tasks"; planned: PlannedTask[] }
+  | { kind: "journal"; body: string }
+  | { kind: "today"; title: string };
+
+function journalOffer(text: string): string {
+  return `${quoted(text)} sounds worth keeping. Want me to save it to your journal?`;
+}
+
+function todayOffer(title: string): string {
+  return `Want me to put “${title}” on Today?`;
+}
+
+/** The offer an assistant line made, read back from the exchange itself. */
+function offerIn(asked: string, reply: string): Offer | null {
+  const today = reply.match(/Want me to put “(.+)” on Today\?$/);
+  if (today) return { kind: "today", title: today[1]! };
+  const text = withoutPoliteness(plain(asked));
+  if (reply === journalOffer(text)) return { kind: "journal", body: text };
+  const planned = plannedTasks(text);
+  return planned && offerText(planned) === reply ? { kind: "tasks", planned } : null;
+}
+
 /**
  * The latest offer in the thread that has not been answered. It is read back from the
- * person's own sentence, and only when the reply after it was exactly that offer.
+ * exchange, and only when the reply was exactly that offer.
  */
-export function openOffer(
-  history: ChatLine[],
-): { planned: PlannedTask[]; justMade: boolean } | null {
-  let planned: PlannedTask[] | null = null;
+export function openOffer(history: ChatLine[]): { offer: Offer; justMade: boolean } | null {
+  let offer: Offer | null = null;
   let justMade = false;
   history.forEach((line, index) => {
     if (line.role === "user") {
-      if (isYes(line.content) || isNo(line.content)) planned = null;
+      if (isYes(line.content) || REFUSAL.test(plain(line.content)) || isNo(line.content)) {
+        offer = null;
+      }
       return;
     }
     const before = history[index - 1];
-    const heard = before?.role === "user" ? plannedTasks(before.content) : null;
-    if (heard && offerText(heard) === line.content) {
-      planned = heard;
+    const made = before?.role === "user" ? offerIn(before.content, line.content) : null;
+    if (made) {
+      offer = made;
       justMade = index === history.length - 1;
     }
   });
-  return planned ? { planned, justMade } : null;
+  return offer ? { offer, justMade } : null;
 }
 
 function smallTalk(text: string): string | null {
@@ -132,23 +312,54 @@ function smallTalk(text: string): string | null {
   return null;
 }
 
-function quoted(text: string): string {
+export function quoted(text: string): string {
   const line = text.replace(/\s+/g, " ").replace(/[.!?]+$/, "");
   return `“${line.length <= 60 ? line : `${line.slice(0, 59).trimEnd()}…`}”`;
 }
 
-/** The reply to anything the stand-in cannot act on. It starts from what the person wrote. */
-export function gentleReply(message: string): string {
+const WHAT_NEXT =
+  /^(?:what (?:should|can|could|do) i (?:do|start|work on|begin|focus on)|what(?:'s| is) next|where (?:should|do) i (?:start|begin)|help me (?:start|focus|choose|pick|decide))\b/i;
+
+/**
+ * The reply when there is nothing to carry out. It starts from what the person wrote and, where
+ * it can, ends in one concrete offer. `nextTask` is an open task that would be a fair start.
+ */
+export function gentleReply(message: string, nextTask?: string): string {
   const text = plain(message);
   const chat = smallTalk(text);
   if (chat) return chat;
   if (FEELING.test(text)) {
-    return "That sounds like a lot to carry. What is one small thing you'd like to get out of the way?";
+    return nextTask
+      ? `That sounds like a lot to carry. One thing is enough for now. ${todayOffer(nextTask)}`
+      : "That sounds like a lot to carry. What is one small thing you'd like to get out of the way?";
+  }
+  if (WHAT_NEXT.test(text)) {
+    return nextTask
+      ? `“${nextTask}” looks like a good place to start. ${todayOffer(nextTask)}`
+      : "Your list is clear. What is one thing you'd like to get done?";
   }
   if (QUESTION.test(text)) {
     return `I can't answer ${quoted(text)} in this test workspace. Is there something you'd like to get done around it?`;
   }
-  return `You mentioned ${quoted(text)}. Is there a part of that you'd like to turn into a task?`;
+  return journalOffer(text);
+}
+
+export const JOURNAL_QUESTION = "Happy to. What should the entry be about?";
+export const TASK_QUESTION = "Happy to. What should the task be?";
+export const NOT_THAT = "Okay, not that. Should it be a task or a journal entry?";
+
+/** An answer to JOURNAL_QUESTION: a topic to write about, or the words to keep. */
+export function journalAnswer(message: string): { kind: "about" | "text"; content: string } {
+  const text = plain(message);
+  const topic = text.replace(/^about\s+/i, "");
+  const isTopic = topic !== text || /^(?:(?:me|myself)\s+)?\w+ing\b/i.test(text);
+  return { kind: isTopic ? "about" : "text", content: topic };
+}
+
+/** "no, …" straight after a question, when the rest could not be understood. */
+export function refusesQuestion(message: string, history: ChatLine[]): boolean {
+  const before = history.at(-1);
+  return REFUSAL.test(plain(message)) && before?.role === "assistant" && /\?$/.test(before.content);
 }
 
 export const NOTHING_OFFERED = "Happy to. What would you like me to add or plan?";

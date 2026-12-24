@@ -2,15 +2,28 @@ import "server-only";
 import { isNo, isYes } from "@/shared/answers";
 import { newToolCallId } from "./openai-compatible";
 import {
+  earlierSubject,
   gentleReply,
+  JOURNAL_QUESTION,
+  journalAnswer,
+  journalDraft,
+  journalRequest,
+  NOT_THAT,
   NOTHING_OFFERED,
   OFFER_DECLINED,
   offerText,
   openOffer,
   plannedTasks,
+  quoted,
+  refusesQuestion,
+  requestIn,
+  TASK_QUESTION,
+  taskRequest,
   waitingText,
+  wantsTaskInstead,
   withoutPoliteness,
   type ChatLine,
+  type JournalDraft,
   type PlannedTask,
 } from "./standin-language";
 import {
@@ -37,7 +50,13 @@ import {
 
 interface StandinContext {
   today?: string;
-  tasks?: { id: string; title: string; status: string }[];
+  tasks?: {
+    id: string;
+    title: string;
+    status: string;
+    dueDate?: string | null;
+    priority?: string;
+  }[];
   candidates?: { id: string; title: string }[];
   reason?: string;
   waiting?: string[];
@@ -82,6 +101,27 @@ function findTask(context: StandinContext, phrase: string) {
   return (context.tasks ?? []).find((task) => task.title.toLowerCase().includes(wanted));
 }
 
+/** The open task to suggest first: the earliest date, then the highest priority. */
+function nextTask(context: StandinContext): string | undefined {
+  const rank = (priority?: string) => (priority === "high" ? 0 : priority === "low" ? 2 : 1);
+  return openTasks(context).sort(
+    (a, b) =>
+      (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999") ||
+      rank(a.priority) - rank(b.priority),
+  )[0]?.title;
+}
+
+/** Shows the entry that was saved, so the person can read it without leaving the chat. */
+function journalSummary(messages: NeutralMessage[], toolCallId: string): string | null {
+  const made = messages
+    .flatMap((message) => (message.role === "assistant" ? (message.toolCalls ?? []) : []))
+    .find((item) => item.id === toolCallId);
+  if (made?.name !== "add_journal_entry") return null;
+  const { title, body } = JSON.parse(made.arguments) as JournalDraft;
+  if (!title) return `Saved ${quoted(body)} to your journal.`;
+  return `Saved to your journal: “${body}” To add a thought, start a message with “journal”.`;
+}
+
 /** What the tools reported since the model's last turn, as one plain reply. */
 function toolSummary(messages: NeutralMessage[]): string {
   const said: string[] = [];
@@ -99,7 +139,10 @@ function toolSummary(messages: NeutralMessage[]): string {
       if (result.status === "waiting_for_confirmation") held += 1;
       else
         said.push(
-          result.ok ? (result.summary ?? "Done.") : (result.error ?? "I couldn't do that."),
+          result.ok
+            ? (message.role === "tool" && journalSummary(messages, message.toolCallId)) ||
+                (result.summary ?? "Done.")
+            : (result.error ?? "I couldn't do that."),
         );
     } catch {
       said.push("Done.");
@@ -137,7 +180,9 @@ function chatEvents(messages: NeutralMessage[]): ProviderEvent[] {
   }
 
   const context = readContext(messages);
-  const text = withoutPoliteness(lastUserText(messages));
+  const said = withoutPoliteness(lastUserText(messages));
+  const text = requestIn(said);
+  const earlier = earlierLines(messages);
   const lower = text.toLowerCase();
 
   if (lower === "error") throw new AiProviderError("unavailable");
@@ -152,36 +197,61 @@ function chatEvents(messages: NeutralMessage[]): ProviderEvent[] {
     { type: "finish", reason: "stop" },
   ];
 
+  const dateOf = (task: PlannedTask) =>
+    task.day && context.today ? addDays(context.today, task.day === "tomorrow" ? 1 : 0) : null;
   const addAll = (planned: PlannedTask[]): ProviderEvent[] => [
-    ...planned.map((task): ProviderEvent => {
-      const today = context.today;
-      const dueDate = task.day && today ? addDays(today, task.day === "tomorrow" ? 1 : 0) : null;
-      return { type: "tool_call", call: call("create_task", { title: task.title, dueDate }) };
-    }),
+    ...planned.map((task): ProviderEvent => ({
+      type: "tool_call",
+      call: call("create_task", { title: task.title, dueDate: dateOf(task) }),
+    })),
     { type: "finish", reason: "tool_calls" },
   ];
+  const saveEntry = (draft: JournalDraft) => toolReply(call("add_journal_entry", { ...draft }));
 
   // A short answer refers to the latest thing on the table: an offer just made, then a change
   // held on a card, then an older offer that was never answered.
-  if (isYes(text) || isNo(text)) {
-    const offer = openOffer(earlierLines(messages));
+  if (isYes(said) || isNo(said)) {
+    const open = openOffer(earlier);
     const waiting = context.waiting ?? [];
-    const answersCard = waiting.length > 0 && !offer?.justMade;
-    if (isNo(text)) {
+    const answersCard = waiting.length > 0 && !open?.justMade;
+    if (isNo(said)) {
       return textReply(
         answersCard ? "Okay. Choose “No, leave it” on the card below to clear it." : OFFER_DECLINED,
       );
     }
     if (answersCard) return textReply(waitingText(waiting));
-    return offer ? addAll(offer.planned) : textReply(NOTHING_OFFERED);
+    if (!open) return textReply(NOTHING_OFFERED);
+    const { offer } = open;
+    if (offer.kind === "tasks") return addAll(offer.planned);
+    if (offer.kind === "journal") return saveEntry({ body: offer.body });
+    const task = openTasks(context).find((item) => item.title === offer.title);
+    if (!task) return textReply("I couldn't find that task.");
+    return toolReply(call("move_to_today", { taskIds: [task.id] }));
+  }
+
+  // The journal comes first: "add a journal entry about …" is not a task.
+  const journal = journalRequest(said);
+  if (journal) {
+    const subject =
+      journal.kind === "earlier"
+        ? earlierSubject(earlier)
+        : journal.kind === "empty"
+          ? null
+          : journal;
+    return subject ? saveEntry(journalDraft(subject)) : textReply(JOURNAL_QUESTION);
+  }
+  if (wantsTaskInstead(said)) {
+    const subject = earlierSubject(earlier);
+    if (!subject) return textReply(TASK_QUESTION);
+    const title = journalDraft(subject).title ?? subject.content;
+    return addAll(plannedTasks(subject.content) ?? [{ title, day: null }]);
   }
 
   let match: RegExpMatchArray | null;
-  if ((match = text.match(/^add (.+)$/i))) {
-    return toolReply(call("create_task", { title: match[1] }));
-  }
-  if ((match = text.match(/^journal (.+)$/i))) {
-    return toolReply(call("add_journal_entry", { body: match[1] }));
+  const wanted = taskRequest(said);
+  if (wanted) {
+    const dueDate = dateOf(wanted);
+    return toolReply(call("create_task", { title: wanted.title, ...(dueDate ? { dueDate } : {}) }));
   }
   if ((match = text.match(/^complete (.+)$/i))) {
     const task = findTask(context, match[1] ?? "");
@@ -221,8 +291,12 @@ function chatEvents(messages: NeutralMessage[]): ProviderEvent[] {
   if ((match = text.match(/^remember (.+)$/i))) {
     return toolReply(call("propose_profile_item", { text: match[1] }));
   }
-  const planned = plannedTasks(text);
-  return textReply(planned ? offerText(planned) : gentleReply(text));
+  if (earlier.at(-1)?.role === "assistant" && earlier.at(-1)?.content === JOURNAL_QUESTION) {
+    return saveEntry(journalDraft(journalAnswer(said)));
+  }
+  if (refusesQuestion(said, earlier)) return textReply(NOT_THAT);
+  const planned = plannedTasks(said);
+  return textReply(planned ? offerText(planned) : gentleReply(said, nextTask(context)));
 }
 
 /** The scripted JSON reply for a feature call, or null for purposes handled as text. */
