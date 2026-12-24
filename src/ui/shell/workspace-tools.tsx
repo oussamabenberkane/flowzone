@@ -6,8 +6,19 @@ import type { SearchResultView } from "@/shared/views";
 import type { SearchAdapter } from "@/ui/workspace/contracts";
 import { api, messageFor } from "@/ui/api/client";
 import { useOnline } from "@/ui/offline/connection";
-import { Button, LoadingLine, Notice, Sheet, TextField } from "@/ui/primitives";
-import { IconSearch } from "@/ui/icons";
+import { Button, IconButton, LoadingLine, Notice, Sheet, TextField, Tile } from "@/ui/primitives";
+import {
+  IconDrop,
+  IconEddy,
+  IconInbox,
+  IconJournal,
+  IconPlus,
+  IconProjects,
+  IconQuit,
+  IconSearch,
+  IconSettings,
+  IconToday,
+} from "@/ui/icons";
 import { useQuickAdd } from "./quick-add";
 import { scheduleSearch } from "@/ui/workspace/search-request";
 
@@ -16,19 +27,19 @@ import { scheduleSearch } from "@/ui/workspace/search-request";
 const existingSearch: SearchAdapter = (q) =>
   api.get<SearchResultView>("/api/search", { q, limit: 20 });
 const DESTINATIONS = [
-  ["Today", "/today"],
-  ["Inbox", "/inbox"],
-  ["Projects", "/projects"],
-  ["Journal", "/journal"],
-  ["Quit", "/quit"],
-  ["Settings", "/settings"],
-  ["New journal entry", "/journal/new"],
-  ["Ride out an urge", "/quit/urge"],
-  ["Urgent help", "/quit/help"],
+  ["Today", "/today", IconToday],
+  ["Inbox", "/inbox", IconInbox],
+  ["Projects", "/projects", IconProjects],
+  ["Journal", "/journal", IconJournal],
+  ["New journal entry", "/journal/new", IconPlus],
+  ["Quit", "/quit", IconQuit],
+  ["Ride out an urge", "/quit/urge", IconEddy],
+  ["Urgent help", "/quit/help", IconDrop],
+  ["Settings", "/settings", IconSettings],
 ] as const;
 
 export function WorkspaceTools({ search = existingSearch }: { search?: SearchAdapter }) {
-  const [panel, setPanel] = useState<"search" | "commands" | null>(null);
+  const [open, setOpen] = useState(false);
   const capture = useQuickAdd();
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
@@ -43,47 +54,33 @@ export function WorkspaceTools({ search = existingSearch }: { search?: SearchAda
         return;
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        setPanel(event.shiftKey ? "commands" : "search");
+        setOpen(true);
       }
     }
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
   }, []);
-  const close = () => setPanel(null);
+  const close = () => setOpen(false);
   return (
     <>
-      <Button
-        small
-        variant="quiet"
-        onClick={() => setPanel("search")}
+      <IconButton
+        label="Search"
+        data-tip="Search or go to (Ctrl K)"
+        onClick={() => setOpen(true)}
         aria-keyshortcuts="Control+K Meta+K"
       >
-        <IconSearch width={18} height={18} /> Search
-      </Button>
-      <Button
-        small
-        variant="quiet"
-        onClick={() => setPanel("commands")}
-        aria-keyshortcuts="Control+Shift+K Meta+Shift+K"
-      >
-        Commands
-      </Button>
-      <Sheet
-        open={panel !== null}
-        title={panel === "commands" ? "Commands" : "Search"}
-        onClose={close}
-      >
-        {panel === "search" ? <WorkspaceSearch search={search} onNavigate={close} /> : null}
-        {panel === "commands" ? (
-          <CommandList
-            onNavigate={close}
-            onCapture={() => {
-              close();
-              // Let the native dialog return focus before opening the existing capture sheet.
-              requestAnimationFrame(() => capture.open());
-            }}
-          />
-        ) : null}
+        <IconSearch />
+      </IconButton>
+      <Sheet open={open} title="Search" onClose={close} testId="search-sheet">
+        <WorkspaceSearch
+          search={search}
+          onNavigate={close}
+          onCapture={() => {
+            close();
+            // Let the native dialog return focus before opening the capture card.
+            requestAnimationFrame(() => capture.open());
+          }}
+        />
       </Sheet>
     </>
   );
@@ -97,9 +94,11 @@ type SearchState =
 function WorkspaceSearch({
   search,
   onNavigate,
+  onCapture,
 }: {
   search: SearchAdapter;
   onNavigate: () => void;
+  onCapture: () => void;
 }) {
   const [query, setQuery] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -118,24 +117,43 @@ function WorkspaceSearch({
   }, [term, search, attempt, online]);
 
   const current = state?.query === term ? state : null;
+  const matches = (label: string) => label.toLowerCase().includes(term.toLowerCase());
+  const places = DESTINATIONS.filter(([label]) => matches(label));
+  const tasks = current?.status === "ready" ? current.results.tasks : [];
+  const entries = current?.status === "ready" ? current.results.entries : [];
   return (
-    <div className="fz-stack">
+    <>
       <TextField
-        label="Search tasks and journal"
+        label="Tasks, journal or a page"
         value={query}
         maxLength={200}
         onChange={(event) => setQuery(event.target.value)}
         type="search"
-        hint="Search your saved content. Ctrl or ⌘ K opens Search."
+        autoFocus
       />
-      {!online ? (
-        <Notice role="status">
-          Search needs a connection. Your query stays here; capture is still available offline.
-        </Notice>
-      ) : !term ? (
-        <p className="fz-muted">Find a task by its title, or words in a journal entry.</p>
+      {places.length > 0 || matches("Capture a task") ? (
+        <ul className="fz-tiles fz-tiles--small" aria-label="Go to">
+          {matches("Capture a task") ? (
+            <li>
+              <Tile icon={<IconPlus />} label="Capture a task" onClick={onCapture} />
+            </li>
+          ) : null}
+          {places.map(([label, href, Icon]) => (
+            <li key={href}>
+              <Link href={href} className="fz-tile" onClick={onNavigate}>
+                <span className="fz-tile-icon">
+                  <Icon />
+                </span>
+                {label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {!term ? null : !online ? (
+        <Notice role="status">Search needs a connection.</Notice>
       ) : !current || current.status === "loading" ? (
-        <LoadingLine label="Searching your workspace…" />
+        <LoadingLine label="Searching…" />
       ) : current.status === "error" ? (
         <>
           <Notice tone="problem" role="alert">
@@ -148,44 +166,39 @@ function WorkspaceSearch({
               setAttempt((value) => value + 1);
             }}
           >
-            Try search again
+            Try again
           </Button>
         </>
       ) : (
         <div className="fz-search-results">
-          <p role="status">
-            {current.results.tasks.length + current.results.entries.length === 0
-              ? "No matches. Try a different word or a shorter phrase."
-              : `${current.results.tasks.length} tasks and ${current.results.entries.length} entries found.`}
+          <p
+            role="status"
+            className={tasks.length + entries.length > 0 ? "fz-visually-hidden" : ""}
+          >
+            {tasks.length + entries.length === 0
+              ? "Nothing in tasks or journal. Try a shorter word."
+              : `${tasks.length} tasks and ${entries.length} entries found.`}
           </p>
-          <section aria-labelledby="fz-search-tasks">
-            <h3 id="fz-search-tasks">Tasks</h3>
-            {current.results.tasks.length ? (
+          {tasks.length > 0 ? (
+            <section aria-labelledby="fz-search-tasks">
+              <h3 id="fz-search-tasks">Tasks</h3>
               <ul>
-                {current.results.tasks.map((task) => (
+                {tasks.map((task) => (
                   <li key={task.id}>
                     <Link href={`/tasks/${encodeURIComponent(task.id)}`} onClick={onNavigate}>
                       <span>{task.title}</span>
-                      <small>
-                        {task.status === "completed"
-                          ? "Completed"
-                          : task.status === "in_progress"
-                            ? "In progress"
-                            : "Ready"}
-                      </small>
+                      {task.status === "completed" ? <small>Done</small> : null}
                     </Link>
                   </li>
                 ))}
               </ul>
-            ) : (
-              <p className="fz-muted">No matching tasks.</p>
-            )}
-          </section>
-          <section aria-labelledby="fz-search-entries">
-            <h3 id="fz-search-entries">Journal</h3>
-            {current.results.entries.length ? (
+            </section>
+          ) : null}
+          {entries.length > 0 ? (
+            <section aria-labelledby="fz-search-entries">
+              <h3 id="fz-search-entries">Journal</h3>
               <ul>
-                {current.results.entries.map((entry) => (
+                {entries.map((entry) => (
                   <li key={entry.id}>
                     <Link href={`/journal/${encodeURIComponent(entry.id)}`} onClick={onNavigate}>
                       <span>{entry.title || entry.body.slice(0, 100) || "Untitled entry"}</span>
@@ -194,47 +207,10 @@ function WorkspaceSearch({
                   </li>
                 ))}
               </ul>
-            ) : (
-              <p className="fz-muted">No matching journal entries.</p>
-            )}
-          </section>
+            </section>
+          ) : null}
         </div>
       )}
-    </div>
-  );
-}
-
-function CommandList({ onNavigate, onCapture }: { onNavigate: () => void; onCapture: () => void }) {
-  const [filter, setFilter] = useState("");
-  const matches = (name: string) => name.toLowerCase().includes(filter.trim().toLowerCase());
-  const destinations = DESTINATIONS.filter(([label]) => matches(label));
-  return (
-    <div className="fz-stack">
-      <TextField
-        label="Find a command"
-        value={filter}
-        onChange={(event) => setFilter(event.target.value)}
-        hint="Navigate or capture. Commands never run AI actions. Use Tab to choose, then Enter."
-      />
-      <ul className="fz-command-list">
-        {matches("Capture a task") ? (
-          <li>
-            <Button variant="soft" onClick={onCapture}>
-              Capture a task
-            </Button>
-          </li>
-        ) : null}
-        {destinations.map(([label, href]) => (
-          <li key={href}>
-            <Link href={href} onClick={onNavigate}>
-              {label}
-            </Link>
-          </li>
-        ))}
-      </ul>
-      {!destinations.length && !matches("Capture a task") ? (
-        <p role="status">No matching commands. Try Today, Journal or Capture.</p>
-      ) : null}
-    </div>
+    </>
   );
 }

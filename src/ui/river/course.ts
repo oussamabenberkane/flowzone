@@ -203,11 +203,104 @@ const SOURCE = 0.965;
 /** Where a focus session sets off and where it ends. */
 export const JOURNEY = { start: 0.24, source: SOURCE } as const;
 
-/** The boat floats just short of the next open task. When all are done it sails to the source. */
-export function boatBerth(completed: readonly boolean[]): number {
-  const places = berths(completed.length);
+/**
+ * The boat floats just short of the next open task. When all are done it sails to the source.
+ * `slots` is how many places the river holds, when one is kept free for the next choice.
+ */
+export function boatBerth(completed: readonly boolean[], slots = completed.length): number {
+  const places = berths(slots);
   if (places.length === 0) return FIRST;
   const next = completed.indexOf(false);
   const gap = places.length > 1 ? places[1] - places[0] : WIDEST_GAP;
   return next === -1 ? SOURCE : places[next] - gap / 2;
+}
+
+export type LabelSide = "right" | "left" | "below" | "above";
+interface Box {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+const meet = (a: Box, b: Box) =>
+  a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+/** Where a title goes: its side, its width, and how far it is moved along that side. */
+export type LabelSpot = { side: LabelSide; width: number; shift: number };
+
+/** A title may be cut short to fit, but not to less than this share of its width. */
+const SHORTEST = 0.5;
+
+/**
+ * Which side of its leaf each title goes on, so that no title covers a leaf or another title.
+ * `null` where there is no room: that one shows in the tooltip and on its card instead. Titles
+ * earlier in `order` choose first. Everything is in screen pixels.
+ */
+export function labelSpots(
+  places: ReadonlyArray<{ x: number; y: number }>,
+  widths: readonly number[],
+  frame: { width: number; height: number; leaf: number; line: number },
+  order: readonly number[] = places.map((_, index) => index),
+): Array<LabelSpot | null> {
+  const half = frame.leaf / 2;
+  const rise = half * 0.7;
+  const leaves = places.map(({ x, y }) => ({
+    left: x - half,
+    top: y - rise,
+    right: x + half,
+    bottom: y + rise,
+  }));
+  const taken: Box[] = [];
+  const spots: Array<LabelSpot | null> = places.map(() => null);
+
+  const fits = (index: number, box: Box) =>
+    box.left >= 0 &&
+    box.right <= frame.width &&
+    box.bottom <= frame.height &&
+    !leaves.some((leaf, other) => other !== index && meet(leaf, box)) &&
+    !taken.some((other) => meet(other, box));
+
+  const find = (index: number, width: number): [LabelSpot, Box] | null => {
+    const { x, y } = places[index];
+    const row = { top: y - frame.line / 2, bottom: y + frame.line / 2 };
+    const below = { top: y + rise, bottom: y + rise + frame.line };
+    const above = { top: y - rise - frame.line, bottom: y - rise };
+    // Above and below, a title may also start or end at its leaf instead of sitting centred.
+    const slide = Math.max(0, width / 2 - half);
+    const options: Array<[LabelSpot, Box]> = [
+      [
+        { side: "right", width, shift: 0 },
+        { ...row, left: x + half, right: x + half + width },
+      ],
+      [
+        { side: "left", width, shift: 0 },
+        { ...row, left: x - half - width, right: x - half },
+      ],
+      ...[0, slide, -slide].flatMap((shift): Array<[LabelSpot, Box]> => {
+        const column = { left: x + shift - width / 2, right: x + shift + width / 2 };
+        return [
+          [
+            { side: "below", width, shift },
+            { ...column, ...below },
+          ],
+          [
+            { side: "above", width, shift },
+            { ...column, ...above },
+          ],
+        ];
+      }),
+    ];
+    return options.find(([, box]) => fits(index, box)) ?? null;
+  };
+
+  for (const index of order) {
+    for (const share of [1, 0.75, SHORTEST]) {
+      const found = find(index, widths[index] * share);
+      if (!found) continue;
+      spots[index] = found[0];
+      taken.push(found[1]);
+      break;
+    }
+  }
+  return spots;
 }

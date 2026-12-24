@@ -1,15 +1,14 @@
 "use client";
 
 /**
- * Small per-device choices for Today: the energy level chosen today, whether the plan prompt
- * was shown today, and whether today's reflection was skipped. They live in localStorage on
- * purpose: they are conveniences for this device, not account data. Every access is guarded,
- * because storage can be blocked, and the screens work without it.
+ * Small per-device choices for Today: the energy level chosen today and whether today's
+ * reflection was skipped. They live in localStorage on purpose: they are conveniences for this
+ * device, not account data. Every access is guarded, because storage can be blocked, and the
+ * screens work without it.
  */
 import type { EnergyLevel } from "@/shared/views";
 
 const ENERGY_KEY = "flowzone.energy";
-const PLAN_PROMPT_KEY = "flowzone.planPromptDate";
 const REFLECTION_SKIP_KEY = "flowzone.reflectionSkipDate";
 
 function read(key: string): string | null {
@@ -37,15 +36,6 @@ export function readEnergy(): EnergyLevel | null {
 
 export function writeEnergy(value: EnergyLevel | null): void {
   write(ENERGY_KEY, value);
-}
-
-/** True once the plan prompt has been shown (or dismissed) on this calendar day. */
-export function planPromptDoneFor(date: string): boolean {
-  return read(PLAN_PROMPT_KEY) === date;
-}
-
-export function markPlanPromptDone(date: string): void {
-  write(PLAN_PROMPT_KEY, date);
 }
 
 export function reflectionSkippedFor(date: string): boolean {

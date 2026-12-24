@@ -112,8 +112,7 @@ export function ProfileManager() {
 
       {profile.status === "ready" && items.length === 0 ? (
         <p className={styles.lede} data-testid="profile-empty">
-          Your profile is empty. Add a line about how you like to work, or ask for a few suggestions
-          when you feel like it.
+          Nothing yet.
         </p>
       ) : null}
 
@@ -257,9 +256,7 @@ export function ProfileManager() {
           </Button>
         </div>
         {!canSuggest ? (
-          <p className={styles.lede}>
-            Suggestions need Tasks and chat and Your profile to be on, above.
-          </p>
+          <p className={styles.lede}>Needs Tasks and chat and Your profile to be on.</p>
         ) : null}
         {note ? (
           <p className={styles.lede} role="status">

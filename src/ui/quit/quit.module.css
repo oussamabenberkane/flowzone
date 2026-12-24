@@ -59,31 +59,6 @@
   display: grid;
   gap: var(--space-4);
 }
-.first ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.first li a {
-  display: grid;
-  align-content: center;
-  height: 100%;
-  min-height: 4rem;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--control-line);
-  border-radius: var(--radius);
-  background: var(--panel);
-  color: var(--ink);
-  font-weight: 600;
-  text-decoration: none;
-}
-.first li a:hover {
-  background: var(--panel-wash);
-}
-
 /* Plans */
 .plans {
   display: grid;
@@ -299,8 +274,6 @@
   flex-wrap: wrap;
 }
 .choices {
-  display: grid;
-  gap: var(--space-3);
   max-width: 42rem;
 }
 .nested {
@@ -311,15 +284,6 @@
 }
 
 /* Today */
-.today {
-  display: grid;
-  justify-items: start;
-  gap: var(--space-3);
-  padding: var(--space-5);
-  border: 1px solid var(--panel-edge);
-  border-radius: var(--radius-lg);
-  background: var(--panel);
-}
 .todayPlan {
   display: grid;
   gap: var(--space-1);

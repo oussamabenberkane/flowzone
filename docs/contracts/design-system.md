@@ -29,25 +29,25 @@ Tokens are CSS custom properties on `:root` in `src/app/globals.css`. Components
 
 ### 2.1 Colour (dusk, the default)
 
-Chosen by the owner on 23 December 2026, replacing the teal palette. The values below are what everyone sees; the dimmer-day variant in `:root` uses the same names.
+Chosen by the owner on 23 December 2026, replacing the teal palette. The owner changed its salmon accent to lagoon aqua on 24 December 2026. The values below are what everyone sees; the dimmer-day variant in `:root` uses the same names.
 
 | Token              | Value     | Use                                   |
 | ------------------ | --------- | ------------------------------------- |
 | `--paper`          | `#1d1528` | page background                       |
 | `--surface`        | `#2a1f39` | panels, fields, sheets, navigation    |
-| `--eddy`           | `#3a2836` | the eddy and secondary buttons        |
+| `--eddy`           | `#382950` | the eddy and secondary buttons        |
 | `--ink`            | `#f4ecf5` | main text                             |
 | `--ink-soft`       | `#c3b3cc` | secondary text                        |
-| `--river`          | `#ff9b85` | primary action, links, selection      |
-| `--river-contrast` | `#2b0f14` | text on `--river`                     |
-| `--river-wash`     | `#43304f` | hover and current-item background     |
+| `--river`          | `#6fe7dc` | primary action, links, selection      |
+| `--river-contrast` | `#062b2c` | text on `--river`                     |
+| `--river-wash`     | `#25425a` | hover and current-item background     |
 | `--moss`           | `#c9e08a` | live leaves                           |
 | `--pebble`         | `#f0bd8f` | done pebbles, the task note line      |
 | `--glow`           | `#ffc861` | XP, levels and finds only             |
 | `--track`          | `#46365a` | the empty part of a progress bar      |
 | `--line`           | `#4b3b5c` | hairlines                             |
 | `--control-line`   | `#9682a6` | field and control borders             |
-| `--focus`          | `#a9d4ff` | keyboard focus ring                   |
+| `--focus`          | `#ffffff` | keyboard focus ring                   |
 | `--loader-far`     | `#7a6cc4` | the far wave in the loading animation |
 
 **Daylight** is the second palette, added by the owner's request on 23 December 2026: pale sky page, white panels, blue actions, sunny yellow secondary buttons, green meadows and a coral paper boat. It is the one bright theme and overrides the earlier dim-background rule only when someone chooses it. The top bar button (`palette-toggle`) switches it, the choice is kept on the device with the other display preferences, and it is applied as `data-palette="daylight"` on `<html>` before first paint. Its values are in `globals.css` section 2b and `river.module.css`. Use `--glow-text`, never `--glow`, for amber text.
@@ -82,7 +82,7 @@ All sizes are `rem`, so the browser's text size and the in-app text size scale e
 - `:root[data-theme="dark"]` exists as a manual override hook for later use. The app does not expose a theme switch today (the brief asks for system-following).
 - The dark values are the table in 2.1.
 
-**Measured contrast (WCAG 2.x, computed from these tokens):**
+Contrast is measured by `src/ui/workspace/contrast.test.ts` from the values in `globals.css`. The table below was measured before 23 December 2026, on the first palette.
 
 | Pair                                  | Light | Dark  |
 | ------------------------------------- | ----- | ----- |
@@ -125,23 +125,29 @@ All in `src/ui/`. Client components are marked `"use client"`. Icons are inline 
 | ------------------------------------------------------ | ----------------------------------- | ------------------------------------------------------------------------- |
 | `Button` (`primary`, `quiet`, `line`, `soft`; `small`) | `primitives.tsx`                    | every button                                                              |
 | `IconButton`                                           | `primitives.tsx`                    | icon-only control, always with an `aria-label`                            |
-| `TextField`, `TextAreaField`, `SelectField`            | `primitives.tsx`                    | labelled fields with optional hint                                        |
+| `TextField`, `TextAreaField`, `SelectField`            | `primitives.tsx`                    | labelled fields; the hint sits behind a "?" beside the label              |
 | `ChoiceGroup`                                          | `primitives.tsx`                    | a radio group styled as pills (energy, priority, kind)                    |
-| `ToggleField`                                          | `primitives.tsx`                    | a labelled checkbox                                                       |
-| `Sheet`                                                | `primitives.tsx`                    | a native dialog: bottom sheet on phones, centred on larger screens        |
+| `ToggleField`                                          | `primitives.tsx`                    | a labelled switch; `hint` is behind "?", `note` always shows (consent)    |
+| `Sheet`                                                | `primitives.tsx`                    | a native dialog with a river scene on top and one main button             |
 | `ScreenTitle`, `EmptyState`, `Notice`, `LoadingLine`   | `primitives.tsx`                    | screen furniture                                                          |
 | `ToastProvider`, `useToast`                            | `toast.tsx`                         | short messages with optional Undo                                         |
 | `Leaf`, `LeafCheck`                                    | `leaf.tsx`                          | the task mark and its checkbox                                            |
 | `TaskRow`                                              | `tasks/task-row.tsx`                | a task in any list, with a gentle note for a repeating task that is quiet |
 | `RecurrenceEditor`                                     | `tasks/recurrence-editor.tsx`       | never / every day / every few days / weekdays / monthly                   |
 | `FreshLookActions`                                     | `fresh-look/fresh-look-actions.tsx` | reschedule, break down, snooze, let go                                    |
-| `Eddy`                                                 | `today/eddy.tsx`                    | the fresh-look pocket on Today                                            |
+| `TodayRiver`                                           | `today/today-river.tsx`             | the whole of Today: leaves, the leaf card, the free place, the boat       |
+| `Bank`                                                 | `today/bank.tsx`                    | round buttons at the river's edge, shown only when they hold something    |
+| `FreshLookSheet`                                       | `today/eddy.tsx`                    | the tasks that could use a fresh look                                     |
 | `PlanSheet`                                            | `today/plan-sheet.tsx`              | choose today's plan (suggestions, energy, confirm)                        |
-| `ReflectionCard`                                       | `today/reflection-card.tsx`         | the evening journal invitation                                            |
+| `ReflectionSheet`                                      | `today/reflection-card.tsx`         | the evening journal invitation                                            |
+| `Tile`                                                 | `primitives.tsx`                    | a large tappable choice inside a sheet                                    |
+| `TooltipLayer`, `HelpTip`                              | `tooltip.tsx`                       | the one tooltip (`data-tip` on any element) and the "?" button            |
 | `QuickAddProvider`, `useQuickAdd`                      | `shell/quick-add.tsx`               | the Capture sheet                                                         |
 | `AppShell`                                             | `shell/app-shell.tsx`               | top bar, navigation, offline and sync line                                |
 | `AccessibilityControls`                                | `a11y/controls.tsx`                 | text size, dyslexia font, less motion                                     |
 | `SignOutButton`                                        | `sign-out-button.tsx`               | sign out and clear the device's copies                                    |
+
+**Few words.** Screens show only what is needed to act. An explanation goes behind `HelpTip`, and an icon-only control has a `data-tip`. What someone agrees to share, and medical or urgent help wording, always stays visible.
 
 **Surfaces.** Cards (`.fz-card`) use the surface colour and no border. The eddy (`.fz-eddy`) uses the eddy colour. Lists are plain rows separated by space, not boxes. No drop shadows except the sheet and toast shadow.
 
@@ -180,7 +186,7 @@ Dates are written as "Today", "Tomorrow", "Wed 11 Nov", with the year only when 
 
 `src/ui/river` is the one drawing of the river, shared by Today and Focus. `course.ts` holds the geometry (a wide course, and a tall one for narrow or side-by-side layouts), `river-art.tsx` the landscape, `finds.tsx` the fourteen unlockable drawings, used both in the scene and as collection tiles. Its colours are the `--world-*` tokens in `river.module.css`, separate from the interface tokens.
 
-The scene is decoration plus ordinary buttons. On Today each task is a numbered leaf that only selects; the actions sit below it as text buttons, and the full list follows. On Focus the boat's position repeats the timer. `--glow` is reserved for XP and things found.
+The scene is decoration plus ordinary buttons. Today is one screen, and all of it happens on the river. Each task is a numbered leaf with its title beside it; tapping one opens a small card there (Focus, Done, move, Open, take off). `labelSpots` in `course.ts` places the titles so that none covers a leaf or another title. The free place after the last leaf opens the plan sheet, and the sun turns moonlight on and off. On Focus the boat's position repeats the timer. `--glow` is reserved for XP and things found.
 
 ### The water
 
@@ -192,21 +198,20 @@ Every page sits in one body of water (`src/ui/water`), chosen by the owner on 23
 
 ## 8. Extension points
 
-Nine named slots (`src/ui/extensions/slots.tsx`) and one service-worker hook. Each has a manual alternative, so the app is complete with nothing plugged in.
+Eight named slots in use (`src/ui/extensions/slots.tsx`) and one service-worker hook. Each has a manual alternative, so the app is complete with nothing plugged in.
 
 **Usage contract.** `<ExtensionSlot name="…" fallback={…}>{enhancement}</ExtensionSlot>`. When children are given they replace the fallback. When not, the fallback (or nothing) shows. The slot's wrapper is `display: contents` and adds no layout. Components that fill a slot receive their own props; the host screen decides where the slot sits.
 
-| Slot name               | Where it renders                                               | Filled by                                               | Manual alternative (fallback)                               |
-| ----------------------- | -------------------------------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------- |
-| `global-assistant`      | top bar, beside Capture (persistent)                           | Frontend AI: chat entry and panel                       | nothing (no entry point)                                    |
-| `plan-day-proposal`     | top of the plan sheet                                          | Frontend AI: AI-ranked 3–5 items with reasons           | the rules-based suggestions shown below it                  |
-| `task-assist`           | Today (under the plan), Focus (under the step) and task detail | Frontend AI: "I'm stuck", break down                    | nothing; the manual steps section and options remain        |
-| `quick-add-assist`      | reserved in the quick-add sheet (not yet rendered)             | Frontend AI: smarter parsing hint                       | the deterministic parser (`POST /api/quick-add/parse`)      |
-| `fresh-look-assist`     | inside the fresh-look sheet, above the manual options          | Frontend AI: AI help options                            | the manual options (reschedule, break down, snooze, let go) |
-| `reflection-prompt`     | the reflection card, replacing the plain wording               | Frontend AI: AI-worded prompt                           | "A line or two is plenty. Or skip it. Either is fine."      |
-| `settings-sections`     | Settings, after the look-and-feel controls                     | Frontend AI: settings sections                          | nothing                                                     |
-| `notifications-section` | Settings, after `settings-sections`                            | Nudges: notification settings (mute, quiet hours, push) | nothing                                                     |
-| `task-detail-mute`      | task detail, under the Focus action                            | Nudges: per-task mute                                   | nothing                                                     |
+| Slot name               | Where it renders                                      | Filled by                                               | Manual alternative (fallback)                               |
+| ----------------------- | ----------------------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------- |
+| `global-assistant`      | top bar, beside Capture (persistent)                  | Frontend AI: chat entry and panel                       | nothing (no entry point)                                    |
+| `plan-day-proposal`     | top of the plan sheet                                 | Frontend AI: AI-ranked 3–5 items with reasons           | the rules-based suggestions shown below it                  |
+| `task-assist`           | Focus (under the step) and task detail (under Steps)  | Frontend AI: "I'm stuck", break down                    | nothing; the manual steps section and options remain        |
+| `quick-add-assist`      | reserved in the quick-add sheet (not yet rendered)    | Frontend AI: smarter parsing hint                       | the deterministic parser (`POST /api/quick-add/parse`)      |
+| `fresh-look-assist`     | inside the fresh-look sheet, above the manual options | Frontend AI: AI help options                            | the manual options (reschedule, break down, snooze, let go) |
+| `reflection-prompt`     | the reflection card, replacing the plain wording      | Frontend AI: AI-worded prompt                           | "A line or two is plenty. Or skip it. Either is fine."      |
+| `notifications-section` | Settings, "Time and alerts"                           | Nudges: notification settings (mute, quiet hours, push) | nothing                                                     |
+| `task-detail-mute`      | task detail, near the end                             | Nudges: per-task mute                                   | nothing                                                     |
 
 Notes for the fillers:
 
@@ -239,9 +244,9 @@ Use these, and the accessible roles and names, in tests. Stable `data-testid` va
 | `quick-add-button`, `quick-add-sheet`, `quick-add-form`, `quick-add-input`, `quick-add-title`, `quick-add-project`, `quick-add-date`, `quick-add-time`, `quick-add-priority`, `quick-add-save`, `quick-add-understood`       | Capture                                                                   |
 | `nav-today`, `nav-inbox`, `nav-projects`, `nav-journal`, `nav-quit`, `nav-settings`                                                                                                                                          | navigation (one `nav.fz-nav`: bottom bar on phones, rail on wide screens) |
 | `offline-line`, `sync-line`, `toasts`                                                                                                                                                                                        | shell status                                                              |
-| `today-plan`, `plan-task`, `plan-prompt`, `plan-prompt-show`, `plan-sheet`, `plan-option`, `plan-confirm`, `plan-energy`                                                                                                     | Today and the plan                                                        |
+| `today-plan`, `plan-task`, `leaf-card`, `leaf-done`, `plan-open`, `plan-sheet`, `plan-option`, `plan-confirm`, `plan-energy`                                                                                                 | Today and the plan                                                        |
 | `eddy`, `eddy-item`, `fresh-look-sheet`, `fresh-look-actions`                                                                                                                                                                | fresh look                                                                |
-| `reflection-card`                                                                                                                                                                                                            | reflection                                                                |
+| `reflection-card`, `reflection-sheet`                                                                                                                                                                                        | reflection                                                                |
 | `inbox-list`, `inbox-task`                                                                                                                                                                                                   | Inbox                                                                     |
 | `project-list`, `project-name-input`, `project-add`, `project-task-input`, `project-tasks`, `project-task`, `project-delete`, `project-delete-confirm`                                                                       | projects                                                                  |
 | `task-done`, `task-title`, `task-date`, `task-time`, `task-priority`, `task-energy`, `task-save`, `task-steps`, `step-input`, `step-add`, `step-check`, `task-journal`, `task-options`, `task-delete`, `task-delete-confirm` | task detail                                                               |
@@ -256,10 +261,11 @@ Use these, and the accessible roles and names, in tests. Stable `data-testid` va
 
 ## 10. Layout and navigation
 
-- **Phone (below 60 rem):** sticky top bar (wordmark, Capture, the global-assistant slot), a single column, and a fixed bottom bar with five items: Today, Inbox, Journal, Quit, Settings. Each item has a visible label. Projects opens from the top of Inbox, and Inbox stays marked while you are in Projects.
-- **Wide screens (60 rem and up):** a left rail with the same items plus Projects, and the content in a centred reading column (40 rem). The bottom bar is hidden. The top bar keeps Capture.
+- **Phone (below 60 rem):** sticky top bar (logo, search, daylight, Capture, the global-assistant slot), a single column, and a fixed bottom bar with five items: Today, Inbox, Journal, Quit, Settings. Each item has a visible label. Projects opens from the top of Inbox, and Inbox stays marked while you are in Projects.
+- **Wide screens (60 rem and up):** a left rail with the same items plus Projects, and the content in a centred reading column (40 rem). The bottom bar is hidden. The top bar keeps Capture. The rail holds the one-tap log out button; it asks first only when something has not been sent yet.
 - **Capture** is always on screen in the top bar. It opens a sheet that reads the text with the deterministic parser and shows what it understood.
-- **Focus** is not in the navigation. It opens from a task (Today's plan, task detail).
+- **Focus** is not in the navigation. It opens from a task (its leaf on Today, task detail).
+- **Settings** shows one group at a time: Look, River, Assistant, Time and alerts, Account. The address names the group (`/settings#assistant`) or a section inside it (`/settings#chatgpt-title`).
 - **Alignment:** text is left-aligned and ragged-right. Nothing is justified or centred, except the Focus screen, which is centred by design.
 - **Line length:** prose stays within the reading column (40 rem), under about 80 characters.
 </content>

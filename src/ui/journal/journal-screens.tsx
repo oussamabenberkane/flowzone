@@ -32,6 +32,7 @@ import {
   TextAreaField,
   TextField,
 } from "@/ui/primitives";
+import { IconPlus } from "@/ui/icons";
 import { useToast } from "@/ui/toast";
 import { useToday } from "@/ui/today/today-data";
 import { WorkspaceFrame } from "@/ui/workspace/workspace-frame";
@@ -68,12 +69,15 @@ export function JournalScreen() {
 
   return (
     <div className={styles.index}>
-      <ScreenTitle title="Journal" detail="Thoughts to keep, and how your days went." />
-
-      <Link href="/journal/new" className={styles.createLink} data-testid="new-entry">
-        <strong>New entry</strong>
-        <span>A passing thought or a line about your day</span>
-      </Link>
+      <ScreenTitle
+        title="Journal"
+        actions={
+          <Link href="/journal/new" className="fz-button" data-testid="new-entry">
+            <IconPlus width={20} height={20} />
+            New entry
+          </Link>
+        }
+      />
 
       <div className={styles.library}>
         {query.status === "loading" && !query.data ? <LoadingLine /> : null}
@@ -86,9 +90,7 @@ export function JournalScreen() {
           </Notice>
         ) : null}
         {query.status === "ready" && entries.length === 0 ? (
-          <EmptyState title="Nothing written yet.">
-            Jot down a thought or write a line about your day.
-          </EmptyState>
+          <EmptyState title="Nothing written yet." />
         ) : null}
         {entries.length > 0 ? (
           <ul className={styles.entries} data-testid="journal-list">
@@ -366,10 +368,7 @@ function EntryEditor({ entry, start }: { entry: EntryView | null; start: EntryFo
           {quitPlanId ? "Back to your plan" : "Back to journal"}
         </Link>
         <form onSubmit={save} className={styles.form} data-testid="entry-form">
-          <ScreenTitle
-            title={isNew ? "New entry" : "Journal entry"}
-            detail="Write freely. Prompts are optional."
-          />
+          <ScreenTitle title={isNew ? "New entry" : "Journal entry"} />
 
           <TextField
             label="Title (optional)"

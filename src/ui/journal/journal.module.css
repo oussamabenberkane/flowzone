@@ -2,36 +2,13 @@
   max-width: 70rem;
   margin-inline: auto;
 }
-.createLink {
-  min-width: 0;
-  min-height: 5.5rem;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: var(--space-1);
-  padding: var(--space-4) var(--space-5);
-  border-radius: var(--radius-lg);
-  margin-top: var(--space-5);
-  background: var(--panel-wash);
-  color: var(--ink);
-  text-decoration: none;
-}
-.createLink:hover,
 .entryLink:hover {
   background: var(--panel-eddy);
 }
-.createLink:focus-visible,
 .entryLink:focus-visible,
 .back:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
-}
-.createLink strong {
-  font: 600 var(--text-xl) / var(--leading-heading) var(--font-display);
-}
-.createLink span {
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
 }
 .library {
   margin-top: var(--space-6);

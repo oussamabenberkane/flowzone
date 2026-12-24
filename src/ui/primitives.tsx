@@ -16,6 +16,8 @@ import {
   type TextareaHTMLAttributes,
 } from "react";
 import { IconClose } from "./icons";
+import { SheetScene } from "./sheet-scene";
+import { HelpTip } from "./tooltip";
 import { WaterLoader } from "./water-loader";
 
 /* ----- Buttons ----- */
@@ -51,7 +53,7 @@ export function IconButton({
       type="button"
       className={`fz-icon-button${className ? ` ${className}` : ""}`}
       aria-label={label}
-      title={label}
+      data-tip={label}
       {...props}
     >
       {children}
@@ -61,6 +63,7 @@ export function IconButton({
 
 /* ----- Fields ----- */
 
+/** Every `hint` waits behind a question mark beside the label. Screen readers hear it as before. */
 interface FieldFrame {
   label: string;
   hint?: string;
@@ -72,16 +75,26 @@ function useFieldFrame(label: string, hint: string | undefined, id?: string): Fi
   return { label, hint, id: id ?? generated };
 }
 
+function Hint({ frame }: { frame: FieldFrame }) {
+  if (!frame.hint) return null;
+  return (
+    <>
+      <HelpTip about={frame.label}>{frame.hint}</HelpTip>
+      <span id={`${frame.id}-hint`} hidden>
+        {frame.hint}
+      </span>
+    </>
+  );
+}
+
 function FieldShell({ frame, children }: { frame: FieldFrame; children: ReactNode }) {
   return (
     <div className="fz-field">
-      <label htmlFor={frame.id}>{frame.label}</label>
+      <span className="fz-label">
+        <label htmlFor={frame.id}>{frame.label}</label>
+        <Hint frame={frame} />
+      </span>
       {children}
-      {frame.hint ? (
-        <span className="fz-hint" id={`${frame.id}-hint`}>
-          {frame.hint}
-        </span>
-      ) : null}
     </div>
   );
 }
@@ -162,8 +175,10 @@ export function ChoiceGroup<T extends string>({
   value,
   onChange,
   testId,
+  hint,
 }: {
   legend: string;
+  hint?: string;
   name: string;
   options: ChoiceOption<T>[];
   value: T;
@@ -172,7 +187,12 @@ export function ChoiceGroup<T extends string>({
 }) {
   return (
     <fieldset className="fz-choices" data-testid={testId}>
-      <legend>{legend}</legend>
+      <legend>
+        <span className="fz-label">
+          {legend}
+          {hint ? <HelpTip about={legend}>{hint}</HelpTip> : null}
+        </span>
+      </legend>
       {options.map((option) => (
         <label className="fz-choice" key={option.value}>
           <input
@@ -191,33 +211,50 @@ export function ChoiceGroup<T extends string>({
 
 export function ToggleField({
   label,
+  note,
   checked,
   onChange,
   hint,
+  disabled,
   testId,
 }: {
   label: string;
+  /** One short line that has to be read before switching, such as what gets shared. */
+  note?: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
   hint?: string;
+  disabled?: boolean;
   testId?: string;
 }) {
+  const frame = useFieldFrame(label, hint);
+  const described = [note ? `${frame.id}-note` : null, hint ? `${frame.id}-hint` : null];
   return (
-    <label className="fz-toggle" data-testid={testId}>
+    <div className="fz-toggle" data-testid={testId}>
       <span>
-        {label}
-        {hint ? (
-          <span className="fz-hint" style={{ display: "block", fontWeight: 400 }}>
-            {hint}
+        <span className="fz-label">
+          <label htmlFor={frame.id}>{label}</label>
+          <Hint frame={frame} />
+        </span>
+        {note ? (
+          <span className="fz-hint" id={`${frame.id}-note`}>
+            {note}
           </span>
         ) : null}
       </span>
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-    </label>
+      <input
+        id={frame.id}
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        aria-describedby={described.filter(Boolean).join(" ") || undefined}
+        onChange={(event) => onChange(event.target.checked)}
+      />
+    </div>
   );
 }
 
-/* ----- Sheet: a native dialog, bottom-anchored on phones and centred on larger screens ----- */
+/* ----- Sheet: a native dialog. A card with a strip of river on top, for every modal ----- */
 
 export function Sheet({
   open,
@@ -279,12 +316,16 @@ export function Sheet({
         if (event.target === ref.current) ref.current?.close();
       }}
     >
-      <div className="fz-sheet-head">
-        <h2 id={titleId}>{title}</h2>
-        <IconButton label="Close" onClick={() => ref.current?.close()}>
-          <IconClose />
-        </IconButton>
-      </div>
+      <SheetScene />
+      <button
+        type="button"
+        className="fz-sheet-close"
+        aria-label="Close"
+        onClick={() => ref.current?.close()}
+      >
+        <IconClose width={20} height={20} />
+      </button>
+      <h2 id={titleId}>{title}</h2>
       {open ? <div className="fz-sheet-body">{children}</div> : null}
     </dialog>
   );
@@ -296,15 +337,21 @@ export function ScreenTitle({
   title,
   detail,
   actions,
+  help,
 }: {
   title: string;
   detail?: ReactNode;
   actions?: ReactNode;
+  /** What this page is for, behind a question mark beside its name. */
+  help?: string;
 }) {
   return (
     <header className="fz-screen-title">
       <div>
-        <h1>{title}</h1>
+        <span className="fz-label">
+          <h1>{title}</h1>
+          {help ? <HelpTip about={title}>{help}</HelpTip> : null}
+        </span>
         {detail ? <p>{detail}</p> : null}
       </div>
       {actions ? <div className="fz-row">{actions}</div> : null}
@@ -356,5 +403,29 @@ export function LoadingLine({ label = "Loading…" }: { label?: string }) {
       <WaterLoader />
       <span>{label}</span>
     </div>
+  );
+}
+
+/* ----- Tiles: a big, tappable answer inside a card ----- */
+
+export function Tile({
+  icon,
+  label,
+  detail,
+  className,
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  icon?: ReactNode;
+  label: ReactNode;
+  detail?: ReactNode;
+}) {
+  return (
+    <button type="button" className={`fz-tile${className ? ` ${className}` : ""}`} {...props}>
+      {icon ? <span className="fz-tile-icon">{icon}</span> : null}
+      <span className="fz-tile-text">
+        <span>{label}</span>
+        {detail ? <small>{detail}</small> : null}
+      </span>
+    </button>
   );
 }

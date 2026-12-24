@@ -6,7 +6,7 @@
  * then sends the change; if the change is refused, the leaf comes back and the person is told.
  */
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import type { TaskView } from "@/shared/views";
 import { LeafCheck } from "@/ui/leaf";
 import { estimateLabel, whenLabel } from "@/ui/format";
@@ -19,21 +19,12 @@ export function TaskRow({
   task,
   today,
   projectName,
-  actions,
-  readOnly = false,
   testId = "task-row",
-  streamPosition,
 }: {
   task: TaskView;
   today: string | null;
   projectName?: string | null;
-  /** Extra controls on the right (for example reorder and remove in the day's plan). */
-  actions?: ReactNode;
-  /** True when showing a saved copy offline: the leaf can be seen but not changed. */
-  readOnly?: boolean;
   testId?: string;
-  /** The number of this task's leaf on Today's river. */
-  streamPosition?: number;
 }) {
   const toggleTask = useToggleTask();
   const [drifting, setDrifting] = useState(false);
@@ -59,19 +50,14 @@ export function TaskRow({
 
   return (
     <li
-      className={`fz-task${done ? " is-done" : ""}${drifting ? " is-drifting" : ""}${streamPosition ? " fz-task--placed" : ""}`}
+      className={`fz-task${done ? " is-done" : ""}${drifting ? " is-drifting" : ""}`}
       data-testid={testId}
     >
-      {streamPosition ? (
-        <span className="fz-task-place" aria-hidden="true">
-          {streamPosition}
-        </span>
-      ) : null}
       <LeafCheck
         title={task.title}
         status={task.status}
         onToggle={() => void toggle()}
-        disabled={readOnly || task.recurrence?.paused === true}
+        disabled={task.recurrence?.paused === true}
         testId={`${testId}-check`}
       />
       <div className="fz-task-body">
@@ -84,7 +70,6 @@ export function TaskRow({
         ) : null}
         {task.recurrence?.paused ? <span className="fz-task-meta">Paused for now</span> : null}
       </div>
-      {actions ? <div className="fz-task-actions">{actions}</div> : null}
     </li>
   );
 }

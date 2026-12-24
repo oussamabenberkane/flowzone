@@ -58,11 +58,7 @@ export function TaskNudgeControl({ taskId }: { taskId: string }) {
       : "Nudges about this task are on.";
 
   return (
-    <section
-      className="fz-stack"
-      aria-label="Nudges for this task"
-      style={{ margin: "var(--space-4) 0" }}
-    >
+    <section className="fz-stack" aria-label="Nudges for this task">
       <p style={{ margin: 0 }}>{status}</p>
       <div className="fz-row">
         {view.muted ? (
@@ -95,9 +91,6 @@ export function TaskNudgeControl({ taskId }: { taskId: string }) {
           </Button>
         ) : null}
       </div>
-      <p className="fz-muted" style={{ margin: 0 }}>
-        This only changes reminders. The task stays as it is.
-      </p>
       {problem ? (
         <Notice tone="problem" role="alert">
           {problem}

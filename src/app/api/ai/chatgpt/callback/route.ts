@@ -8,7 +8,7 @@ import {
 /** OpenAI's loopback callback; the one-time state binds it to the signed-in FlowZone user. */
 export const GET = publicRoute(async ({ req }) => {
   if (req.nextUrl.hostname !== "127.0.0.1") {
-    return Response.redirect(new URL("/settings?chatgpt=error", env.baseUrl));
+    return Response.redirect(new URL("/settings?chatgpt=error#chatgpt-title", env.baseUrl));
   }
   const state = req.nextUrl.searchParams.get("state") ?? "";
   const code = req.nextUrl.searchParams.get("code");
@@ -18,17 +18,20 @@ export const GET = publicRoute(async ({ req }) => {
   if (oauthError) {
     const validAttempt = cancelChatGPTAuthorization(state);
     return Response.redirect(
-      new URL(`/settings?chatgpt=${validAttempt ? "cancelled" : "error"}`, env.baseUrl),
+      new URL(
+        `/settings?chatgpt=${validAttempt ? "cancelled" : "error"}#chatgpt-title`,
+        env.baseUrl,
+      ),
     );
   }
   if (!code || !state) {
-    return Response.redirect(new URL("/settings?chatgpt=error", env.baseUrl));
+    return Response.redirect(new URL("/settings?chatgpt=error#chatgpt-title", env.baseUrl));
   }
 
   try {
     await finishChatGPTAuthorization({ code, state, clientId });
-    return Response.redirect(new URL("/settings?chatgpt=connected", env.baseUrl));
+    return Response.redirect(new URL("/settings?chatgpt=connected#chatgpt-title", env.baseUrl));
   } catch {
-    return Response.redirect(new URL("/settings?chatgpt=error", env.baseUrl));
+    return Response.redirect(new URL("/settings?chatgpt=error#chatgpt-title", env.baseUrl));
   }
 });

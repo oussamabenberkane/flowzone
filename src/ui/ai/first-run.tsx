@@ -82,23 +82,18 @@ export function FirstRunChoices() {
     >
       <div className={styles.stack}>
         <p>{FIRST_RUN_INTRO}</p>
-        <p className="fz-muted">
-          Capture a task whenever it comes to mind. It lands in your Inbox; choose a few for Today
-          when you are ready.
-        </p>
-
         <section className={styles.group} aria-labelledby="first-run-warning">
           <h3 id="first-run-warning">{WARNING_HEADING}</h3>
           <p className="fz-notice">{WARNING_TEXT}</p>
         </section>
 
         <fieldset className={styles.group} style={{ border: 0, padding: 0, margin: 0 }}>
-          <legend>Choose what you are happy to share. Everything starts off.</legend>
+          <legend>Everything starts off.</legend>
           {SWITCH_ORDER.map((key) => (
             <ToggleField
               key={key}
               label={SWITCH_COPY[key].label}
-              hint={SWITCH_COPY[key].hint}
+              note={SWITCH_COPY[key].hint}
               checked={choices[key]}
               onChange={(checked) => setChoices((current) => ({ ...current, [key]: checked }))}
               testId={`first-run-${key}`}

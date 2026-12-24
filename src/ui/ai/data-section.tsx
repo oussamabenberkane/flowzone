@@ -40,8 +40,7 @@ export function DataSection() {
     <div className={styles.stack} data-testid="data-section">
       <div className={styles.group}>
         <p className={styles.lede}>
-          Download a copy of your tasks, projects, journal, quitting plans, chat and profile, as a
-          zip file you can open anywhere.
+          A zip file with your tasks, projects, journal, quitting plans, chat and profile.
         </p>
         <div className={styles.dataRow}>
           <a

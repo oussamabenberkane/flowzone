@@ -1,9 +1,8 @@
 "use client";
-import Link from "next/link";
 import { isFound, unlockLabel, visibleFinds, type RiverFind } from "@/shared/river-finds";
 import type { ProgressSummary } from "@/shared/progress";
 import { xpForLevel } from "@/shared/progress";
-import { Button } from "@/ui/primitives";
+import { Button, LoadingLine, Sheet } from "@/ui/primitives";
 import { FindTile } from "@/ui/river/finds";
 import river from "@/ui/river/river.module.css";
 import styles from "./progress.module.css";
@@ -19,7 +18,15 @@ function distance(find: RiverFind, progress: ProgressSummary, quitFreeDays: numb
 }
 
 /** Everything that can settle along the river, found or not. */
-export function Collection() {
+export function FindsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  return (
+    <Sheet open={open} onClose={onClose} title="Along your river" testId="finds-sheet">
+      <Finds />
+    </Sheet>
+  );
+}
+
+function Finds() {
   const { enabled, progress, quitFreeDays, failed, refresh } = useProgress();
   if (!enabled) return null;
   const all = visibleFinds(quitFreeDays);
@@ -27,26 +34,17 @@ export function Collection() {
   const found = reached ? all.filter((find) => isFound(find, reached)) : [];
   const next = reached ? all.find((find) => !isFound(find, reached)) : undefined;
   return (
-    <section id="finds" className={styles.collection} aria-labelledby="finds-title">
-      <div className={styles.collectionHead}>
-        <h2 id="finds-title">Along your river</h2>
-        {progress ? (
-          <p>
-            {found.length} of {all.length} found
-          </p>
-        ) : null}
-      </div>
+    <section className={styles.collection} aria-label="Finds">
       {progress ? (
         <>
           <p className={styles.nextFind}>
+            {found.length} of {all.length} found.{" "}
             {next ? (
               <>
-                Next is the <strong>{next.name.toLowerCase()}</strong>,{" "}
+                Next: <strong>{next.name.toLowerCase()}</strong>,{" "}
                 {distance(next, progress, quitFreeDays ?? 0)}.
               </>
-            ) : (
-              "You have found everything. Your level keeps counting."
-            )}
+            ) : null}
           </p>
           <ul className={`${styles.tiles} ${river.palette}`} data-night="true">
             {all.map((find) => {
@@ -60,12 +58,6 @@ export function Collection() {
               );
             })}
           </ul>
-          <p className={styles.footnote}>
-            {progress.activeDayCount === 1
-              ? "1 active day so far. "
-              : `${progress.activeDayCount} active days so far. `}
-            Nothing here resets or expires. <Link href="/settings#progress-title">Settings</Link>
-          </p>
         </>
       ) : failed ? (
         <p>
@@ -75,7 +67,7 @@ export function Collection() {
           </Button>
         </p>
       ) : (
-        <p className="fz-muted">Loading your finds…</p>
+        <LoadingLine label="Loading your finds…" />
       )}
     </section>
   );
