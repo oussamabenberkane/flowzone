@@ -85,6 +85,10 @@
 .prompts > button {
   justify-self: start;
 }
+.prompts > :global(.fz-button--quiet) {
+  margin-inline-start: calc(var(--space-2) * -1);
+  padding-inline: var(--space-2);
+}
 .connections {
   display: grid;
   gap: var(--space-4);
@@ -104,15 +108,39 @@
 }
 .actions {
   position: sticky;
-  bottom: 0;
+  /* Above the bottom bar on a phone; at the edge where there is a side rail. */
+  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom));
   z-index: 2;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-3) 0 calc(var(--space-3) + env(safe-area-inset-bottom));
+  padding: var(--space-3) 0;
   background: var(--surface);
   border-top: 1px solid var(--line);
+}
+@media (min-width: 960px) {
+  .actions {
+    bottom: 0;
+  }
+}
+@media (max-width: 479px) {
+  .actions > :global(.fz-button) {
+    flex: 1 1 auto;
+  }
+}
+@media (max-width: 959px) {
+  /* Covers the gap down to the bottom bar, so no text peeks out there. */
+  .actions::after {
+    position: absolute;
+    inset: 100% 0 auto;
+    height: var(--space-5);
+    background: inherit;
+    content: "";
+  }
+}
+.actions span:empty {
+  display: none;
 }
 .actions span {
   color: var(--ink-soft);

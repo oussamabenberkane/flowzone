@@ -205,10 +205,9 @@ export const JOURNEY = { start: 0.24, source: SOURCE } as const;
 
 /**
  * The boat floats just short of the next open task. When all are done it sails to the source.
- * `slots` is how many places the river holds, when one is kept free for the next choice.
  */
-export function boatBerth(completed: readonly boolean[], slots = completed.length): number {
-  const places = berths(slots);
+export function boatBerth(completed: readonly boolean[]): number {
+  const places = berths(completed.length);
   if (places.length === 0) return FIRST;
   const next = completed.indexOf(false);
   const gap = places.length > 1 ? places[1] - places[0] : WIDEST_GAP;
@@ -216,7 +215,7 @@ export function boatBerth(completed: readonly boolean[], slots = completed.lengt
 }
 
 export type LabelSide = "right" | "left" | "below" | "above";
-interface Box {
+export interface Box {
   left: number;
   top: number;
   right: number;
@@ -234,13 +233,15 @@ const SHORTEST = 0.5;
 /**
  * Which side of its leaf each title goes on, so that no title covers a leaf or another title.
  * `null` where there is no room: that one shows in the tooltip and on its card instead. Titles
- * earlier in `order` choose first. Everything is in screen pixels.
+ * earlier in `order` choose first. `scenery` is kept clear where that costs no more than a
+ * slightly shorter title. Everything is in screen pixels.
  */
 export function labelSpots(
   places: ReadonlyArray<{ x: number; y: number }>,
   widths: readonly number[],
   frame: { width: number; height: number; leaf: number; line: number },
   order: readonly number[] = places.map((_, index) => index),
+  scenery: readonly Box[] = [],
 ): Array<LabelSpot | null> {
   const half = frame.leaf / 2;
   const rise = half * 0.7;
@@ -260,7 +261,7 @@ export function labelSpots(
     !leaves.some((leaf, other) => other !== index && meet(leaf, box)) &&
     !taken.some((other) => meet(other, box));
 
-  const find = (index: number, width: number): [LabelSpot, Box] | null => {
+  const find = (index: number, width: number, clear: boolean): [LabelSpot, Box] | null => {
     const { x, y } = places[index];
     const row = { top: y - frame.line / 2, bottom: y + frame.line / 2 };
     const below = { top: y + rise, bottom: y + rise + frame.line };
@@ -290,12 +291,23 @@ export function labelSpots(
         ];
       }),
     ];
-    return options.find(([, box]) => fits(index, box)) ?? null;
+    return (
+      options.find(
+        ([, box]) => fits(index, box) && !(clear && scenery.some((thing) => meet(thing, box))),
+      ) ?? null
+    );
   };
 
   for (const index of order) {
-    for (const share of [1, 0.75, SHORTEST]) {
-      const found = find(index, widths[index] * share);
+    const tries: Array<[share: number, clear: boolean]> = [
+      [1, true],
+      [0.75, true],
+      [1, false],
+      [0.75, false],
+      [SHORTEST, false],
+    ];
+    for (const [share, clear] of tries) {
+      const found = find(index, widths[index] * share, clear);
       if (!found) continue;
       spots[index] = found[0];
       taken.push(found[1]);

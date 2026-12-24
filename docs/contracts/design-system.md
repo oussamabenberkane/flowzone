@@ -136,7 +136,7 @@ All in `src/ui/`. Client components are marked `"use client"`. Icons are inline 
 | `RecurrenceEditor`                                     | `tasks/recurrence-editor.tsx`       | never / every day / every few days / weekdays / monthly                   |
 | `FreshLookActions`                                     | `fresh-look/fresh-look-actions.tsx` | reschedule, break down, snooze, let go                                    |
 | `TodayRiver`                                           | `today/today-river.tsx`             | the whole of Today: leaves, the leaf card, the free place, the boat       |
-| `Bank`                                                 | `today/bank.tsx`                    | round buttons at the river's edge, shown only when they hold something    |
+| `Bank`                                                 | `today/bank.tsx`                    | the labeled bar below the river: Choose, then what holds something        |
 | `FreshLookSheet`                                       | `today/eddy.tsx`                    | the tasks that could use a fresh look                                     |
 | `PlanSheet`                                            | `today/plan-sheet.tsx`              | choose today's plan (suggestions, energy, confirm)                        |
 | `ReflectionSheet`                                      | `today/reflection-card.tsx`         | the evening journal invitation                                            |
@@ -186,7 +186,7 @@ Dates are written as "Today", "Tomorrow", "Wed 11 Nov", with the year only when 
 
 `src/ui/river` is the one drawing of the river, shared by Today and Focus. `course.ts` holds the geometry (a wide course, and a tall one for narrow or side-by-side layouts), `river-art.tsx` the landscape, `finds.tsx` the fourteen unlockable drawings, used both in the scene and as collection tiles. Its colours are the `--world-*` tokens in `river.module.css`, separate from the interface tokens.
 
-The scene is decoration plus ordinary buttons. Today is one screen, and all of it happens on the river. Each task is a numbered leaf with its title beside it; tapping one opens a small card there (Focus, Done, move, Open, take off). `labelSpots` in `course.ts` places the titles so that none covers a leaf or another title. The free place after the last leaf opens the plan sheet, and the sun turns moonlight on and off. On Focus the boat's position repeats the timer. `--glow` is reserved for XP and things found.
+The scene is decoration plus ordinary buttons. Today is one screen, and all of it happens on the river. Each task is a numbered leaf with its title beside it; tapping one opens a small card there (Focus, Done, move, Open, take off). `labelSpots` in `course.ts` places the titles so that none covers a leaf or another title. "Choose" in the bar below the river opens the plan sheet (on an empty river, the one button on it does). On a phone that bar stays pinned above the bottom navigation. Titles also keep off the scenery where they can. Under 30 rem, buttons that share a row fill its width. The sun turns moonlight on and off. On Focus the boat's position repeats the timer. `--glow` is reserved for XP and things found.
 
 ### The water
 

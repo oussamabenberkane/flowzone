@@ -633,6 +633,16 @@ a {
 .fz-row > .fz-field {
   flex: 1 1 12rem;
 }
+/* On a phone, buttons in a row share its full width instead of leaving a ragged edge. Beside a
+   field they keep their size, and take the full width only when they drop below it. */
+@media (max-width: 479px) {
+  .fz-row:not(:has(> :not(.fz-button, .fz-field))) > .fz-button {
+    flex: 1 1 auto;
+  }
+  .fz-row > .fz-field {
+    flex-grow: 999;
+  }
+}
 .fz-lead {
   font-size: var(--text-lg);
   font-weight: 700;
@@ -676,6 +686,13 @@ a {
   background: transparent;
   color: var(--river);
   border-color: transparent;
+}
+/* On its own under a text, its words line up with that text. */
+:is(.fz-section, .fz-stack) > .fz-button--quiet,
+:is(.fz-section, .fz-stack) > div > .fz-button--quiet:only-child {
+  justify-self: start;
+  margin-inline-start: calc(var(--space-2) * -1);
+  padding-inline: var(--space-2);
 }
 .fz-button--line {
   --button-edge: color-mix(in srgb, var(--control-line) 45%, transparent);
@@ -1978,6 +1995,12 @@ textarea.fz-input {
   }
   .fz-topbar-actions {
     gap: 0;
+  }
+}
+/* The smallest phones have no room for the logo; Today is in the bottom bar. */
+@media (max-width: 359px) {
+  .fz-topbar > .fz-wordmark {
+    display: none;
   }
 }
 @media (max-width: 959px) {
