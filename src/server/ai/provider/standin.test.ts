@@ -194,3 +194,144 @@ test("anything else gets a reply about what was written, not a command list", as
     assert.doesNotMatch((await reply([["user", other]])).text, /add, note, complete/);
   }
 });
+
+/* ----- Journal requests, corrections and next steps ----- */
+
+const ASK = "write me a journal entry about me reading dostoyevsky";
+const ENTRY = {
+  name: "add_journal_entry",
+  args: { title: "Reading dostoyevsky", body: "I've been reading dostoyevsky." },
+};
+
+test("a journal entry is written at once, however it is asked for", async () => {
+  for (const text of [
+    ASK,
+    "Can you write a journal entry about reading dostoyevsky?",
+    "add a journal entry about me reading dostoyevsky",
+    "I want you to write a journal entry about reading dostoyevsky.",
+    "journal about reading dostoyevsky",
+  ]) {
+    assert.deepEqual((await reply([["user", text]])).calls, [ENTRY], text);
+  }
+  for (const text of [
+    "journal I finished the report",
+    "write in my journal that I finished the report",
+    "add to my journal: I finished the report",
+    "save I finished the report to my journal",
+  ]) {
+    assert.deepEqual(
+      (await reply([["user", text]])).calls,
+      [{ name: "add_journal_entry", args: { body: "I finished the report" } }],
+      text,
+    );
+  }
+});
+
+test("a correction applies to what was said before, never to its own words", async () => {
+  const wrong = "You mentioned something. Is there a part of that you'd like to turn into a task?";
+  for (const text of [
+    "no into a journal entry",
+    "No, a journal entry",
+    "not a task, a journal entry",
+    "make it a journal entry instead",
+    "put that in my journal",
+  ]) {
+    const { calls } = await reply([
+      ["user", ASK],
+      ["assistant", wrong],
+      ["user", text],
+    ]);
+    assert.deepEqual(calls, [ENTRY], text);
+  }
+  const { calls } = await reply([
+    ["user", "The neighbours were loud"],
+    ["assistant", "Something."],
+    ["user", "no, make it a task"],
+  ]);
+  assert.deepEqual(calls[0], {
+    name: "create_task",
+    args: { title: "The neighbours were loud", dueDate: null },
+  });
+});
+
+test("a correction that is not understood is never offered as a task", async () => {
+  const { text, calls } = await reply([
+    ["user", PLAN],
+    ["assistant", OFFER],
+    ["user", "no the other thing"],
+  ]);
+  assert.equal(text, "Okay, not that. Should it be a task or a journal entry?");
+  assert.deepEqual(calls, []);
+});
+
+test("an entry without a topic gets one question, and the answer is saved", async () => {
+  const asked = await reply([["user", "write a journal entry"]]);
+  assert.equal(asked.text, "Happy to. What should the entry be about?");
+  const { calls } = await reply([
+    ["user", "write a journal entry"],
+    ["assistant", asked.text],
+    ["user", "me reading dostoyevsky"],
+  ]);
+  assert.deepEqual(calls, [ENTRY]);
+});
+
+test("tasks that mention a journal stay tasks", async () => {
+  assert.equal((await reply([["user", "add journal to my bag"]])).calls[0]?.name, "create_task");
+  assert.equal((await reply([["user", "add buy a journal"]])).calls[0]?.name, "create_task");
+  assert.deepEqual((await reply([["user", "how do I write a journal entry?"]])).calls, []);
+});
+
+test("direct requests add the task with its day", async () => {
+  for (const text of ["remind me to call mum tomorrow", "add call mum for tomorrow"]) {
+    assert.deepEqual(
+      (await reply([["user", text]], { today: "2026-12-31" })).calls,
+      [{ name: "create_task", args: { title: "call mum", dueDate: "2027-01-01" } }],
+      text,
+    );
+  }
+});
+
+test("a thought is offered to the journal, and yes saves it", async () => {
+  const said = "The neighbours were loud again last night";
+  const { text } = await reply([["user", said]]);
+  const { calls } = await reply([
+    ["user", said],
+    ["assistant", text],
+    ["user", "yes"],
+  ]);
+  assert.deepEqual(calls, [{ name: "add_journal_entry", args: { body: said } }]);
+});
+
+test("asked what to do, it names one open task and yes puts it on Today", async () => {
+  const tasks = [
+    { id: "1", title: "Someday", status: "pending", dueDate: null },
+    { id: "2", title: "Pay rent", status: "pending", dueDate: "2026-12-24" },
+    { id: "3", title: "Old", status: "completed", dueDate: "2026-01-01" },
+  ];
+  for (const said of ["what should I do?", "I'm so overwhelmed"]) {
+    const { text } = await reply([["user", said]], { tasks });
+    assert.match(text, /Want me to put “Pay rent” on Today\?$/);
+    const lines: Line[] = [
+      ["user", said],
+      ["assistant", text],
+    ];
+    const yes = await reply([...lines, ["user", "yes"]], { tasks });
+    assert.deepEqual(yes.calls, [{ name: "move_to_today", args: { taskIds: ["2"] } }]);
+  }
+});
+
+test("the reply shows the entry it saved", async () => {
+  const { text } = await reply([["user", ASK]], {}, [
+    {
+      role: "assistant",
+      content: null,
+      toolCalls: [{ id: "a", name: ENTRY.name, arguments: JSON.stringify(ENTRY.args) }],
+    },
+    {
+      role: "tool",
+      toolCallId: "a",
+      content: JSON.stringify({ ok: true, summary: "Saved to your journal." }),
+    },
+  ]);
+  assert.match(text, /^Saved to your journal: “I've been reading dostoyevsky\.”/);
+});
