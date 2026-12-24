@@ -361,7 +361,8 @@ export const TOOLS: readonly AnyTool[] = [
 
   tool({
     name: "add_journal_entry",
-    description: "Save a short journal entry, optionally linked to a task.",
+    description:
+      "Save a journal entry or a note (notes live in the journal), optionally linked to a task.",
     parameters: {
       type: "object",
       properties: {

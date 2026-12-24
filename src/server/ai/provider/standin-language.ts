@@ -103,8 +103,9 @@ export function offerText(planned: PlannedTask[]): string {
 
 /** Openings that point back at the last exchange: "no, …", "actually …", "I meant …". */
 const CORRECTION =
-  /^(?:(?:no|nope|nah|yes|yeah|ok|okay|actually|sorry|wait|i (?:meant|mean|said)|not (?:as |into )?an? task)\b[\s,.:;-]*)+/i;
-const WISH = /^(?:(?:i want(?:ed)?|i(?:'d| would) like|let's)(?: you)?(?: to)?|help me)\s+/i;
+  /^(?:(?:hey|hi|so|also|and|now|no|nope|nah|yes|yeah|ok|okay|actually|sorry|wait|i (?:meant|mean|said)|not (?:as |into )?an? task)\b[\s,.:;-]*)+/i;
+const WISH =
+  /^(?:(?:i want(?:ed)?|i(?:'d| would) like|let's)(?: you)?(?: to)?|i (?:need|told|asked) you to|help me)\s+/i;
 
 /** The request inside a message, without a correcting, polite or wishing opening. */
 export function requestIn(message: string): string {
@@ -116,10 +117,12 @@ export function requestIn(message: string): string {
 export type JournalRequest =
   { kind: "about" | "text"; content: string } | { kind: "earlier" } | { kind: "empty" };
 
-const VERB = "(?:write|add|make|create|save|log|record|start|draft|put|keep|note)";
+const VERB =
+  "(?:write|add|make|create|save|log|record|start|draft|put|keep|note|take|jot|generate|compose|give|do)";
 const THAT = "(?:it|this|that|them|those)";
-const JOURNAL = "(?:journal|diary)(?: entry| note)?";
-const ARTICLES = "(?:(?:an?|the|my|another|new|short|quick|little) )*";
+/** Notes are journal entries too. Common misspellings of "journal" count. */
+const JOURNAL = "(?:(?:j[ou]+r?n[ae]l|diary)(?: entry| entries| notes?)?|notes?)";
+const ARTICLES = "(?:(?:an?|the|my|another|new|short|quick|little|some|few|two|three) )*";
 const JOURNAL_AGAIN = new RegExp(
   `^(?:(?:${VERB}|turn) ${THAT} )?(?:down )?(?:(?:in|into|to|as|for) )?${ARTICLES}${JOURNAL}(?: instead)?$`,
   "i",
@@ -141,11 +144,22 @@ const TASK_AGAIN = new RegExp(
   "i",
 );
 
+/** "a note about …" and "note that …": no verb is needed when the content is announced. */
+const JOURNAL_BARE = new RegExp(
+  `^(?:(?:an?|another|new|short|quick|little) )*${JOURNAL}(?![\\w-])(\\s+(?:about|saying|that)\\s[\\s\\S]+|\\s*:[\\s\\S]+)$`,
+  "i",
+);
+/** Between two things to save: "a journal entry AND a note about …". */
+const JOURNAL_AND = new RegExp(
+  `(?:\\s*,\\s*(?:and\\s+)?|\\s+(?:and|then|plus)\\s+)(?:also\\s+)?(?=(?:${VERB} )?${ARTICLES}${JOURNAL}(?:$|\\s*:|\\s+(?:about|on|of|saying|that)\\s))`,
+  "i",
+);
+
 /** What follows "a journal entry": "about …", "saying …", ": …", or null when it is neither. */
 function journalContent(rest: string): JournalRequest | null {
   const text = rest.trim();
   if (text === "") return { kind: "empty" };
-  const about = text.match(/^(?:about|on|regarding)\s+([\s\S]+)$/i);
+  const about = text.match(/^(?:about|on|of|regarding|called|titled)\s+([\s\S]+)$/i);
   if (about) return { kind: "about", content: about[1]! };
   const words = text.match(/^(?:(?:saying|that says|that)\s+|[:,-]\s*)([\s\S]+)$/i);
   return words ? { kind: "text", content: words[1]! } : null;
@@ -153,21 +167,32 @@ function journalContent(rest: string): JournalRequest | null {
 
 /** A request to write in the journal, however it is put, or null when it is not one. */
 export function journalRequest(message: string): JournalRequest | null {
-  const text = requestIn(message).replace(/[\s.!?]+$/, "");
+  const text = requestIn(message)
+    .replace(/[\s.!?]+$/, "")
+    .replace(/\s+and (?:add|save|keep) it$/i, "");
   if (JOURNAL_AGAIN.test(text)) return { kind: "earlier" };
 
   let match = text.match(JOURNAL_NEW);
   if (match) {
     const found = journalContent(match[2]!);
     if (found) return found;
-    // "add journal to my bag" is a task, "write a journal entry I ran 5k" is not.
-    if (/ /.test(match[1]!)) return { kind: "text", content: match[2]!.trim() };
+    // "add journal to my bag" and "make notes for class" are tasks; "take a note I ran 5k" is not.
+    const rest = match[2]!.trim();
+    const entry = / /.test(match[1]!);
+    const purpose = rest.match(/^for\s+([\s\S]+)$/i);
+    if (entry && purpose) return { kind: "about", content: purpose[1]! };
+    const elsewhere = /^(?:to|for|in|into|at|from|with|and|before|after|during)\b/i.test(rest);
+    if (!elsewhere && (entry || /^note/i.test(match[1]!))) return { kind: "text", content: rest };
   }
   if ((match = text.match(JOURNAL_INTO))) {
     const found = journalContent(match[1]!);
     if (found) return found.kind === "empty" ? { kind: "earlier" } : found;
   }
-  if ((match = text.match(JOURNAL_LAST))) return { kind: "text", content: match[1]! };
+  if ((match = text.match(JOURNAL_LAST))) {
+    const about = match[1]!.match(/^about\s+([\s\S]+)$/i);
+    return about ? { kind: "about", content: about[1]! } : { kind: "text", content: match[1]! };
+  }
+  if ((match = text.match(JOURNAL_BARE))) return journalContent(match[1]!);
   if ((match = text.match(/^(?:journal|diary)(?: entry)?\s+(about\s[\s\S]+)$/i))) {
     return journalContent(match[1]!);
   }
@@ -176,6 +201,27 @@ export function journalRequest(message: string): JournalRequest | null {
     return { kind: "text", content: match[1]! };
   }
   return null;
+}
+
+/**
+ * Every entry one message asks for. "A journal entry and a note about X" is one entry about X,
+ * since notes live in the journal. Two different contents are two entries.
+ */
+export function journalRequests(message: string): JournalRequest[] {
+  const parts = requestIn(message).split(JOURNAL_AND);
+  if (parts.length > 1) {
+    const found = parts.map(
+      (part, index) => journalRequest(part) ?? (index > 0 ? journalRequest(`add ${part}`) : null),
+    );
+    if (found.every((request) => request !== null)) {
+      const withContent = found.filter(
+        (request) => request.kind === "about" || request.kind === "text",
+      );
+      return withContent.length > 0 ? withContent : [{ kind: "empty" }];
+    }
+  }
+  const only = journalRequest(message);
+  return only ? [only] : [];
 }
 
 export interface JournalDraft {
@@ -225,7 +271,7 @@ export function earlierSubject(
     const text = plain(line.content);
     if (text === "" || isYes(text) || isNo(text) || smallTalk(text)) continue;
     if (wantsTaskInstead(text)) continue;
-    const journal = journalRequest(text);
+    const journal = journalRequests(text)[0];
     if (journal?.kind === "about" || journal?.kind === "text") return journal;
     if (journal || REFUSAL.test(text)) continue;
     return { kind: "text", content: taskRequest(text)?.title ?? text };

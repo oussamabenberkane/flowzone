@@ -7,7 +7,7 @@ import {
   JOURNAL_QUESTION,
   journalAnswer,
   journalDraft,
-  journalRequest,
+  journalRequests,
   NOT_THAT,
   NOTHING_OFFERED,
   OFFER_DECLINED,
@@ -206,7 +206,13 @@ function chatEvents(messages: NeutralMessage[]): ProviderEvent[] {
     })),
     { type: "finish", reason: "tool_calls" },
   ];
-  const saveEntry = (draft: JournalDraft) => toolReply(call("add_journal_entry", { ...draft }));
+  const saveEntries = (drafts: JournalDraft[]): ProviderEvent[] => [
+    ...drafts.map((draft): ProviderEvent => ({
+      type: "tool_call",
+      call: call("add_journal_entry", { ...draft }),
+    })),
+    { type: "finish", reason: "tool_calls" },
+  ];
 
   // A short answer refers to the latest thing on the table: an offer just made, then a change
   // held on a card, then an older offer that was never answered.
@@ -223,22 +229,21 @@ function chatEvents(messages: NeutralMessage[]): ProviderEvent[] {
     if (!open) return textReply(NOTHING_OFFERED);
     const { offer } = open;
     if (offer.kind === "tasks") return addAll(offer.planned);
-    if (offer.kind === "journal") return saveEntry({ body: offer.body });
+    if (offer.kind === "journal") return saveEntries([{ body: offer.body }]);
     const task = openTasks(context).find((item) => item.title === offer.title);
     if (!task) return textReply("I couldn't find that task.");
     return toolReply(call("move_to_today", { taskIds: [task.id] }));
   }
 
   // The journal comes first: "add a journal entry about …" is not a task.
-  const journal = journalRequest(said);
-  if (journal) {
-    const subject =
-      journal.kind === "earlier"
-        ? earlierSubject(earlier)
-        : journal.kind === "empty"
-          ? null
-          : journal;
-    return subject ? saveEntry(journalDraft(subject)) : textReply(JOURNAL_QUESTION);
+  const journal = journalRequests(said);
+  if (journal.length > 0) {
+    const drafts = journal.flatMap((request) => {
+      if (request.kind === "empty") return [];
+      const subject = request.kind === "earlier" ? earlierSubject(earlier) : request;
+      return subject ? [journalDraft(subject)] : [];
+    });
+    return drafts.length > 0 ? saveEntries(drafts) : textReply(JOURNAL_QUESTION);
   }
   if (wantsTaskInstead(said)) {
     const subject = earlierSubject(earlier);
@@ -292,7 +297,7 @@ function chatEvents(messages: NeutralMessage[]): ProviderEvent[] {
     return toolReply(call("propose_profile_item", { text: match[1] }));
   }
   if (earlier.at(-1)?.role === "assistant" && earlier.at(-1)?.content === JOURNAL_QUESTION) {
-    return saveEntry(journalDraft(journalAnswer(said)));
+    return saveEntries([journalDraft(journalAnswer(said))]);
   }
   if (refusesQuestion(said, earlier)) return textReply(NOT_THAT);
   const planned = plannedTasks(said);
