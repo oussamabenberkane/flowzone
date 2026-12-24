@@ -145,16 +145,24 @@ function PlanForm({
   }
 
   return (
-    <form className={styles.form} onSubmit={save} data-testid="quit-plan-form">
+    <form
+      className={styles.form}
+      onSubmit={save}
+      // A folded field that needs correcting has to be seen.
+      onInvalidCapture={(event) => {
+        if (event.target instanceof Element) {
+          event.target.closest("details")?.setAttribute("open", "");
+        }
+      }}
+      data-testid="quit-plan-form"
+    >
       <Link href={backTo} className={styles.back}>
         {plan ? "Back to your plan" : "Back to Quit"}
       </Link>
       <ScreenTitle
         title={plan ? "Edit your plan" : "Start a plan"}
         detail={
-          plan
-            ? "To switch between quitting and cutting down, start another plan."
-            : "Only the first two answers are needed. You can add the rest later."
+          plan ? "To switch between quitting and cutting down, start another plan." : undefined
         }
       />
 
@@ -244,76 +252,79 @@ function PlanForm({
         </fieldset>
       ) : null}
 
-      <div className="fz-two">
-        <TextField
-          label="Start date"
-          type="date"
-          required
-          value={startDate}
-          onChange={(event) => setStartDate(event.target.value)}
-        />
-        {!plan && goal === "quit" ? (
+      <details className="fz-fold" open={plan ? true : undefined}>
+        <summary>Add more, if you like</summary>
+        <div className="fz-two">
           <TextField
-            label="Free days you already have (optional)"
-            type="number"
-            inputMode="numeric"
-            min={0}
-            max={36500}
-            step={1}
-            value={carried}
-            onChange={(event) => setCarried(event.target.value)}
-            data-testid="quit-carried"
+            label="Start date"
+            type="date"
+            required
+            value={startDate}
+            onChange={(event) => setStartDate(event.target.value)}
           />
-        ) : null}
-      </div>
-
-      <TextAreaField
-        label="Why do you want this? (optional)"
-        hint="Your own words, shown back to you when an urge comes."
-        rows={4}
-        maxLength={2000}
-        value={reasons}
-        onChange={(event) => setReasons(event.target.value)}
-        data-testid="quit-reasons"
-      />
-
-      <fieldset className={styles.group}>
-        <legend>What it takes from you (optional)</legend>
-        <div className={styles.limit}>
-          <TextField
-            label="Money a week"
-            type="number"
-            inputMode="decimal"
-            min={0}
-            step="any"
-            value={spend}
-            onChange={(event) => setSpend(event.target.value)}
-          />
-          <SelectField
-            label="Currency"
-            value={currency}
-            disabled={plan?.currencyLocked}
-            onChange={(event) => setCurrency(event.target.value)}
-          >
-            <option value="">Choose</option>
-            {CURRENCIES.map((code) => (
-              <option key={code} value={code}>
-                {code}
-              </option>
-            ))}
-          </SelectField>
-          <TextField
-            label="Hours a week"
-            type="number"
-            inputMode="decimal"
-            min={0}
-            max={168}
-            step="any"
-            value={hours}
-            onChange={(event) => setHours(event.target.value)}
-          />
+          {!plan && goal === "quit" ? (
+            <TextField
+              label="Free days you already have"
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={36500}
+              step={1}
+              value={carried}
+              onChange={(event) => setCarried(event.target.value)}
+              data-testid="quit-carried"
+            />
+          ) : null}
         </div>
-      </fieldset>
+
+        <TextAreaField
+          label="Why do you want this?"
+          hint="Your own words, shown back to you when an urge comes."
+          rows={4}
+          maxLength={2000}
+          value={reasons}
+          onChange={(event) => setReasons(event.target.value)}
+          data-testid="quit-reasons"
+        />
+
+        <fieldset className={styles.group}>
+          <legend>What it takes from you</legend>
+          <div className={styles.limit}>
+            <TextField
+              label="Money a week"
+              type="number"
+              inputMode="decimal"
+              min={0}
+              step="any"
+              value={spend}
+              onChange={(event) => setSpend(event.target.value)}
+            />
+            <SelectField
+              label="Currency"
+              value={currency}
+              disabled={plan?.currencyLocked}
+              onChange={(event) => setCurrency(event.target.value)}
+            >
+              <option value="">Choose</option>
+              {CURRENCIES.map((code) => (
+                <option key={code} value={code}>
+                  {code}
+                </option>
+              ))}
+            </SelectField>
+            <TextField
+              label="Hours a week"
+              type="number"
+              inputMode="decimal"
+              min={0}
+              max={168}
+              step="any"
+              value={hours}
+              onChange={(event) => setHours(event.target.value)}
+            />
+          </div>
+        </fieldset>
+      </details>
 
       {problem ? <Notice role="alert">{problem}</Notice> : null}
       <div className="fz-row">

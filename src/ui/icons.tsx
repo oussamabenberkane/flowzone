@@ -172,3 +172,27 @@ export const IconMoon = (p: IconProps) => (
     <path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z" />
   </Icon>
 );
+
+/** A lotus on the water: what has been found along the river. */
+export const IconFinds = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M12 5c3 3 3.5 7 0 11-3.5-4-3-8 0-11Z" />
+    <path d="M8.6 9.5C6 9 4 9.5 3 10.5c1 4 4.5 6 9 5.5 4.5.5 8-1.5 9-5.5-1-1-3-1.5-5.6-1" />
+    <path d="M5 19.5c2.3 1 4.6 1 7 0s4.7-1 7 0" />
+  </Icon>
+);
+
+/** Stepping stones: one task as several small ones. */
+export const IconSteps = (p: IconProps) => (
+  <Icon {...p}>
+    <ellipse cx="6" cy="18" rx="3.5" ry="2" />
+    <ellipse cx="12.5" cy="12" rx="3.5" ry="2" />
+    <ellipse cx="18.5" cy="6" rx="3" ry="1.8" />
+  </Icon>
+);
+export const IconLogOut = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M10 4H6a1.5 1.5 0 0 0-1.5 1.5v13A1.5 1.5 0 0 0 6 20h4" />
+    <path d="M10 12h10m-3.5-3.5L20 12l-3.5 3.5" />
+  </Icon>
+);

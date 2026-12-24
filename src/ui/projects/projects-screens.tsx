@@ -58,7 +58,10 @@ export function ProjectsScreen() {
 
   return (
     <>
-      <ScreenTitle title="Projects" detail="Optional groups for tasks that belong together." />
+      <ScreenTitle
+        title="Projects"
+        help="Groups for tasks that belong together. They are optional."
+      />
 
       <form
         onSubmit={add}
@@ -96,9 +99,7 @@ export function ProjectsScreen() {
         </Notice>
       ) : null}
       {projects.status === "ready" && list.length === 0 ? (
-        <EmptyState title="No projects yet.">
-          Projects are optional. Add one when a few tasks belong together.
-        </EmptyState>
+        <EmptyState title="No projects yet." />
       ) : null}
 
       {list.length > 0 ? (
@@ -236,7 +237,6 @@ function ProjectBody({ id, name }: { id: string; name: string }) {
     <>
       <ScreenTitle
         title={name}
-        detail="Tasks stay in your Inbox if this project is removed."
         actions={
           <Button variant="line" small onClick={() => setRenaming((value) => !value)}>
             {renaming ? "Cancel" : "Rename"}

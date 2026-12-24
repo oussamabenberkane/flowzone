@@ -1,0 +1,385 @@
+"use client";
+
+/**
+ * Today's river, where the whole day is run. Each task is a numbered leaf with its title beside
+ * it, and the paper boat waits at the next open one. Tapping a leaf opens a small card right
+ * there with everything that can be done to it. The dashed ring is the next free place, and the
+ * sun switches the moonlight on.
+ */
+import Link from "next/link";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
+import { XP } from "@/shared/progress";
+import { TODAY_PLAN_MAX_ITEMS } from "@/shared/tuning";
+import type { TaskView } from "@/shared/views";
+import { readPrefs, subscribePrefs } from "@/ui/a11y/prefs";
+import { IconClose, IconDown, IconPlus, IconUp } from "@/ui/icons";
+import { Button, IconButton } from "@/ui/primitives";
+import { useProgress } from "@/ui/progress/use-progress";
+import { Boat } from "@/ui/river/boat";
+import { berths, boatBerth, COURSES, labelSpots, pointAt, SUN_X } from "@/ui/river/course";
+import { LeafShape } from "@/ui/river/leaf-shape";
+import { RiverArt } from "@/ui/river/river-art";
+import { useMedia } from "@/ui/river/use-media";
+import { setNightChoice, showWaterScene } from "@/ui/water/water-state";
+import styles from "./today-river.module.css";
+
+/** How far above the horizon the sun is drawn (river-art.tsx). */
+const SUN_RISE = 104;
+
+function subscribeVisibility(listener: () => void) {
+  document.addEventListener("visibilitychange", listener);
+  return () => document.removeEventListener("visibilitychange", listener);
+}
+const documentVisible = () => document.visibilityState === "visible";
+const waterMoves = () => readPrefs().water === "moving";
+
+/** Whether the drawn current may move. Reduced motion is handled in the styles. */
+export function useMovingWater(): boolean {
+  const moving = useSyncExternalStore(subscribePrefs, waterMoves, () => true);
+  const active = useSyncExternalStore(subscribeVisibility, documentVisible, () => false);
+  return moving && active;
+}
+
+export function TodayRiver({
+  tasks: planned,
+  night,
+  environment,
+  readOnly,
+  busy,
+  onAdd,
+  onToggle,
+  onMove,
+  onTakeOff,
+  children,
+}: {
+  tasks: TaskView[];
+  night: boolean;
+  environment: string;
+  readOnly: boolean;
+  busy: boolean;
+  onAdd: () => void;
+  onToggle: (task: TaskView) => void;
+  onMove: (task: TaskView, direction: "up" | "down") => void;
+  onTakeOff: (task: TaskView) => void;
+  /** What floats on the bank below the river. */
+  children?: ReactNode;
+}) {
+  const id = useId();
+  const sceneRef = useRef<HTMLDivElement>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [size, setSize] = useState({ width: 0, letter: 9 });
+  const { enabled, progress, finds } = useProgress();
+  const name = useMedia("(max-width: 639px)") ? "tall" : "wide";
+  const course = COURSES[name];
+
+  // The page's own water takes over from here: it fills this river and rises to its near edge.
+  useEffect(() => {
+    if (!sceneRef.current) return;
+    return showWaterScene({ element: sceneRef.current, course: name });
+  }, [name, night, environment]);
+
+  useEffect(() => {
+    const scene = sceneRef.current;
+    if (!scene) return;
+    const observer = new ResizeObserver(([entry]) => {
+      // Titles are placed by their width, which follows the person's text size.
+      const text = parseFloat(getComputedStyle(scene).fontSize);
+      setSize({ width: entry.contentRect.width, letter: text * (name === "tall" ? 0.46 : 0.53) });
+    });
+    observer.observe(scene);
+    return () => observer.disconnect();
+  }, [name]);
+
+  const tasks = planned.slice(0, TODAY_PLAN_MAX_ITEMS);
+  const canAdd = !readOnly && tasks.length < TODAY_PLAN_MAX_ITEMS;
+  const slots = tasks.length + (canAdd ? 1 : 0);
+  const places = berths(slots).map((t) => pointAt(course, t));
+  const boat = pointAt(
+    course,
+    tasks.length === 0 && canAdd
+      ? 0.12
+      : boatBerth(
+          tasks.map((task) => task.status === "completed"),
+          slots,
+        ),
+  );
+  const position = (place: { x: number; y: number }) => ({
+    left: `${(place.x / course.width) * 100}%`,
+    top: `${(place.y / course.height) * 100}%`,
+  });
+  const next = tasks.findIndex((task) => task.status !== "completed");
+  const titleWidth = Math.min(240, size.width * (name === "tall" ? 0.38 : 0.2));
+
+  const words = tasks.map((task) => task.title).join("\n");
+  const spots = useMemo(() => {
+    if (size.width === 0) return [];
+    const scale = size.width / course.width;
+    const all = [...places, boat].map((place) => ({ x: place.x * scale, y: place.y * scale }));
+    const widths = words
+      .split("\n")
+      .map((title) => Math.min(titleWidth, title.length * size.letter + 24));
+    const order = widths.map((_, index) => index);
+    if (next > 0) order.unshift(...order.splice(next, 1));
+    return labelSpots(
+      all,
+      all.map((_, index) => widths[index] ?? 0),
+      {
+        width: size.width,
+        height: course.height * scale,
+        leaf: name === "tall" ? 42 : 58,
+        line: size.letter * 3.6,
+      },
+      order,
+    );
+    // The places follow from the course and the number of slots.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [words, size, course, slots, next, titleWidth, name, boat.x]);
+
+  const open = tasks.find((task) => task.id === openId);
+  const reward = enabled && progress && progress.todayXp < XP.dailyMax;
+
+  return (
+    <div
+      className={styles.scene}
+      ref={sceneRef}
+      data-testid="today-plan"
+      style={{
+        ["--scene-ratio" as string]: course.width / course.height,
+        ["--title-width" as string]: `${titleWidth}px`,
+      }}
+    >
+      <RiverArt course={name} finds={finds} idPrefix={id} layer="far" />
+      <RiverArt course={name} finds={finds} idPrefix={id} layer="near" />
+      <button
+        type="button"
+        className={styles.sun}
+        style={position({ x: SUN_X[name], y: course.horizon - SUN_RISE })}
+        aria-label="Moonlight"
+        aria-pressed={night}
+        data-tip={night ? "Bring back the sun" : "Bring out the moon"}
+        onClick={() => setNightChoice(!night)}
+      />
+      <ol className={styles.leaves} aria-label="Today's tasks, in order">
+        {tasks.map((task, index) => {
+          const done = task.status === "completed";
+          const spot = spots[index];
+          const wanted = task.title.length * size.letter + 24;
+          return (
+            <li key={task.id}>
+              <button
+                type="button"
+                className={styles.leaf}
+                id={`${id}-${task.id}`}
+                data-testid="plan-task"
+                data-completed={done}
+                data-next={index === next ? "" : undefined}
+                aria-expanded={openId === task.id}
+                aria-label={`${index + 1}. ${task.title}${done ? ", done" : ""}`}
+                data-tip={spot && wanted <= spot.width ? undefined : task.title}
+                style={{
+                  ...position(places[index]),
+                  // Leaves shrink with distance; the button around them does not.
+                  ["--leaf-scale" as string]: Math.min(1.15, 0.62 + places[index].w / 330).toFixed(
+                    2,
+                  ),
+                }}
+                onClick={() => setOpenId(openId === task.id ? null : task.id)}
+              >
+                <LeafShape done={done} />
+                {done ? null : <span className={styles.place}>{index + 1}</span>}
+                {spot ? (
+                  <span
+                    className={styles.title}
+                    data-side={spot.side}
+                    style={{
+                      ["--title-width" as string]: `${Math.floor(spot.width)}px`,
+                      ["--title-shift" as string]: `${Math.round(spot.shift)}px`,
+                    }}
+                  >
+                    {task.title}
+                  </span>
+                ) : null}
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      {canAdd ? (
+        <button
+          type="button"
+          className={styles.add}
+          style={position(places[tasks.length])}
+          data-first={tasks.length === 0 ? "" : undefined}
+          data-tip={tasks.length === 0 ? undefined : "Choose for today"}
+          aria-label={tasks.length === 0 ? undefined : "Choose for today"}
+          onClick={onAdd}
+          data-testid="plan-open"
+        >
+          <IconPlus width={22} height={22} />
+          {tasks.length === 0 ? "Choose for today" : null}
+        </button>
+      ) : null}
+      <div
+        className={styles.boat}
+        style={{
+          ...position(boat),
+          ["--boat-scale" as string]: Math.min(1.1, 0.5 + boat.w / 300).toFixed(2),
+        }}
+      >
+        <Boat />
+      </div>
+      {open ? (
+        <LeafCard
+          key={open.id}
+          task={open}
+          leafId={`${id}-${open.id}`}
+          place={places[tasks.indexOf(open)]}
+          course={course}
+          onClose={() => setOpenId(null)}
+        >
+          {readOnly ? null : (
+            <div className={styles.main}>
+              {open.status === "completed" ? (
+                <Button
+                  variant="line"
+                  onClick={() => {
+                    setOpenId(null);
+                    onToggle(open);
+                  }}
+                >
+                  Not done yet
+                </Button>
+              ) : (
+                <>
+                  <Link href={`/focus/${open.id}`} className="fz-button">
+                    Focus
+                  </Link>
+                  <Button
+                    variant="soft"
+                    data-testid="leaf-done"
+                    onClick={() => {
+                      setOpenId(null);
+                      onToggle(open);
+                    }}
+                  >
+                    Done
+                    {reward ? <span className={styles.reward}>+{XP.task} XP</span> : null}
+                  </Button>
+                </>
+              )}
+            </div>
+          )}
+          <div className={styles.more}>
+            {readOnly ? null : (
+              <>
+                <IconButton
+                  label="Do it earlier"
+                  disabled={busy || tasks[0].id === open.id}
+                  onClick={() => onMove(open, "up")}
+                >
+                  <IconUp />
+                </IconButton>
+                <IconButton
+                  label="Do it later"
+                  disabled={busy || tasks.at(-1)?.id === open.id}
+                  onClick={() => onMove(open, "down")}
+                >
+                  <IconDown />
+                </IconButton>
+              </>
+            )}
+            <Link href={`/tasks/${open.id}`} className="fz-button fz-button--quiet">
+              Open
+            </Link>
+            {readOnly ? null : (
+              <IconButton
+                label="Take off today"
+                disabled={busy}
+                onClick={() => {
+                  setOpenId(null);
+                  onTakeOff(open);
+                }}
+              >
+                <IconClose />
+              </IconButton>
+            )}
+          </div>
+        </LeafCard>
+      ) : null}
+      <div className={styles.bank}>{children}</div>
+    </div>
+  );
+}
+
+/** Opens beside its leaf. Escape, a tap elsewhere or the leaf itself closes it. */
+function LeafCard({
+  task,
+  leafId,
+  place,
+  course,
+  onClose,
+  children,
+}: {
+  task: TaskView;
+  leafId: string;
+  place: { x: number; y: number };
+  course: { width: number; height: number };
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  });
+  useEffect(() => {
+    const card = ref.current;
+    const leaf = document.getElementById(leafId);
+    card?.focus({ preventScroll: true });
+    function onPointer(event: PointerEvent) {
+      if (!(event.target instanceof Node)) return;
+      if (!card?.contains(event.target) && !leaf?.contains(event.target)) close.current();
+    }
+    function onKey(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      close.current();
+      leaf?.focus();
+    }
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [leafId]);
+
+  const across = `${(place.x / course.width) * 100}%`;
+  const down = (place.y / course.height) * 100;
+  return (
+    <div
+      ref={ref}
+      className={styles.card}
+      role="dialog"
+      aria-label={task.title}
+      tabIndex={-1}
+      data-testid="leaf-card"
+      style={{
+        left: `max(0.5rem, min(${across} - 9.5rem, 100% - 19.5rem))`,
+        ...(down > 50
+          ? { bottom: `calc(${100 - down}% + 2rem)` }
+          : { top: `calc(${down}% + 2rem)` }),
+      }}
+    >
+      <h2>{task.title}</h2>
+      {children}
+    </div>
+  );
+}

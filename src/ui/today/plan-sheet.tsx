@@ -1,11 +1,12 @@
 "use client";
 
 /**
- * "Choose for today": the rules-based suggestions (up to five), shown for the person to keep,
- * change or add to. Nothing is applied until they confirm. The plan holds up to ten tasks.
+ * "Choose for today": tap leaves in the order you want to do them, then set sail. The rules-based
+ * suggestions come first, "More tasks" adds the rest of the open ones, and nothing is applied
+ * until the one main button. The plan holds up to ten tasks.
  *
- * The extension point `plan-day-proposal` sits here: an AI-ranked proposal can be shown in
- * place of the rules-based list (see the slot in TodaySection).
+ * The extension point `plan-day-proposal` sits here: the AI can pick for the person, who still
+ * decides.
  */
 import { useState } from "react";
 import { TODAY_PLAN_MAX_ITEMS } from "@/shared/tuning";
@@ -13,13 +14,14 @@ import type {
   DayPlanView,
   EnergyLevel,
   SuggestionReason,
-  TaskView,
   TaskPage,
+  TaskView,
 } from "@/shared/views";
 import { api, messageFor } from "@/ui/api/client";
 import { getSuggestions, putPlan } from "@/ui/api/resources";
 import { invalidate, useQuery } from "@/ui/data/query";
-import { ChoiceGroup, Button, Sheet, LoadingLine, Notice } from "@/ui/primitives";
+import { Button, ChoiceGroup, LoadingLine, Notice, Sheet, Tile } from "@/ui/primitives";
+import { LeafShape } from "@/ui/river/leaf-shape";
 import { useToast } from "@/ui/toast";
 import { ExtensionSlot } from "@/ui/extensions/slots";
 import { PlanAiProposal } from "@/ui/ai/plan-ai";
@@ -31,10 +33,11 @@ import { TODAY_KEY } from "./today-data";
 const REASON_TEXT: Record<SuggestionReason, string> = {
   due_today: "Due today",
   due_soon: "Due soon",
-  in_progress: "Already in progress",
+  in_progress: "In progress",
   high_priority: "High priority",
-  resurfacing: "Not touched for a while",
+  resurfacing: "Quiet for a while",
 };
+const PAGE = 50;
 
 type EnergyChoice = EnergyLevel | "any";
 
@@ -66,38 +69,52 @@ function PlanSheetBody({
   onDone: () => void;
 }) {
   const toast = useToast();
+  const ai = useAi();
   const [energy, setEnergy] = useState<EnergyChoice>(readEnergy() ?? "any");
   const energyFilter = energy === "any" ? undefined : energy;
-  const ai = useAi();
   const suggestions = useQuery(`suggestions:${energy}`, () => getSuggestions(energyFilter));
 
-  // Start from the plan as it is now. Each change is a deliberate tick or untick.
+  // Starts from the plan as it is now. The order of the ids is the order on the river.
   const [selected, setSelected] = useState<string[]>(() => plan.tasks.map((task) => task.id));
+  const [extra, setExtra] = useState<TaskView[]>([]);
+  const [reasons, setReasons] = useState<Record<string, string>>({});
+  const [offset, setOffset] = useState(0);
+  const [hasMore, setHasMore] = useState(true);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const [manual, setManual] = useState(false);
-  const [offset, setOffset] = useState(0);
-  const available = useQuery(manual ? `tasks:plan-picker:${offset}` : null, () =>
-    api.get<TaskPage>("/api/tasks", { status: "open", limit: 50, offset }),
-  );
-  const [picked, setPicked] = useState<TaskView[]>([]);
 
-  const suggested: { task: TaskView; reasons: SuggestionReason[] }[] =
-    suggestions.data?.suggestions ?? [];
-  const suggestedIds = new Set(suggested.map((item) => item.task.id));
-  // Tasks already planned but not among today's suggestions still appear, so nothing is lost.
-  const keptFromPlan = [
-    ...plan.tasks,
-    ...picked.filter((task) => !plan.tasks.some((item) => item.id === task.id)),
-  ].filter((task) => !suggestedIds.has(task.id));
-  const atLimit = selected.length >= TODAY_PLAN_MAX_ITEMS;
+  const suggested = suggestions.data?.suggestions ?? [];
+  const options = new Map<string, { task: TaskView; detail?: string }>();
+  // What is on the river stays in view, so nothing is lost by opening this.
+  for (const task of plan.tasks) options.set(task.id, { task });
+  for (const { task, reasons: why } of suggested)
+    options.set(task.id, { task, detail: why[0] ? REASON_TEXT[why[0]] : undefined });
+  for (const task of extra) if (!options.has(task.id)) options.set(task.id, { task });
+  const full = selected.length >= TODAY_PLAN_MAX_ITEMS;
 
   function toggle(id: string) {
-    setSelected((current) => {
-      if (current.includes(id)) return current.filter((item) => item !== id);
-      if (current.length >= TODAY_PLAN_MAX_ITEMS) return current;
-      return [...current, id];
-    });
+    setSelected((current) =>
+      current.includes(id)
+        ? current.filter((item) => item !== id)
+        : current.length >= TODAY_PLAN_MAX_ITEMS
+          ? current
+          : [...current, id],
+    );
+  }
+
+  async function loadMore() {
+    setBusy(true);
+    setProblem(null);
+    try {
+      const page = await api.get<TaskPage>("/api/tasks", { status: "open", limit: PAGE, offset });
+      setExtra((current) => [...current, ...page.tasks]);
+      setOffset(offset + PAGE);
+      setHasMore(page.hasMore);
+    } catch (error) {
+      setProblem(messageFor(error));
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function confirm() {
@@ -114,7 +131,7 @@ function PlanSheetBody({
         setProblem("The plan is saving. Try again in a moment.");
         return;
       }
-      toast.show(selected.length === 0 ? "Plan cleared." : "Your plan for today is set.");
+      toast.show(selected.length === 0 ? "The river is clear." : "Your river is set.");
       onDone();
     } catch (error) {
       setProblem(messageFor(error));
@@ -124,9 +141,10 @@ function PlanSheetBody({
   }
 
   return (
-    <div className="fz-stack">
+    <>
       <ChoiceGroup<EnergyChoice>
-        legend="How much energy do you have?"
+        legend="Your energy"
+        hint="Suggests tasks that fit how you feel."
         name="plan-energy"
         testId="plan-energy"
         value={energy}
@@ -134,136 +152,73 @@ function PlanSheetBody({
           { value: "low", label: "Low" },
           { value: "medium", label: "Medium" },
           { value: "high", label: "High" },
-          { value: "any", label: "Not sure" },
+          { value: "any", label: "Any" },
         ]}
-        onChange={(value) => setEnergy(value)}
+        onChange={setEnergy}
       />
-      <p className="fz-muted" style={{ fontSize: "var(--text-sm)" }}>
-        Keep, change or add. Up to {TODAY_PLAN_MAX_ITEMS} for today. Nothing changes until you
-        confirm.
-      </p>
 
-      <ExtensionSlot name="plan-day-proposal" fallback={null}>
-        {ai.features ? (
-          <PlanAiProposal
-            energy={energyFilter}
-            onUse={(taskIds) => setSelected(taskIds.slice(0, TODAY_PLAN_MAX_ITEMS))}
-          />
-        ) : undefined}
-      </ExtensionSlot>
-
-      {suggestions.status === "loading" && !suggestions.data ? (
-        <LoadingLine label="Finding a few for today…" />
-      ) : null}
       {suggestions.status === "error" ? (
         <Notice role="alert">{messageFor(suggestions.error)}</Notice>
       ) : null}
-
-      {suggested.length === 0 && suggestions.status === "ready" && keptFromPlan.length === 0 ? (
-        <Notice>
-          Nothing open needs a choice right now. Add something from your Inbox or capture a new
-          task.
-        </Notice>
-      ) : null}
-
-      <fieldset
-        className="fz-stack"
-        style={{ border: 0, padding: 0, margin: 0 }}
-        data-testid="plan-options"
-      >
-        <legend className="fz-visually-hidden">Tasks for today</legend>
-        {[
-          ...suggested.map((item) => ({ task: item.task, reasons: item.reasons })),
-          ...keptFromPlan.map((task) => ({ task, reasons: [] as SuggestionReason[] })),
-        ].map(({ task, reasons }) => (
-          <label
-            key={task.id}
-            className="fz-toggle"
-            style={{ alignItems: "flex-start", padding: "var(--space-1) 0" }}
-          >
-            <span>
-              {task.title}
-              {reasons.length > 0 ? (
-                <span className="fz-hint" style={{ display: "block", fontWeight: 400 }}>
-                  {reasons.map((reason) => REASON_TEXT[reason]).join(", ")}
-                </span>
-              ) : null}
-            </span>
-            <input
-              type="checkbox"
-              checked={selected.includes(task.id)}
-              disabled={busy || (!selected.includes(task.id) && atLimit)}
-              onChange={() => toggle(task.id)}
-              data-testid="plan-option"
-            />
-          </label>
-        ))}
-      </fieldset>
-
-      <details onToggle={(event) => setManual(event.currentTarget.open)}>
-        <summary style={{ minHeight: "var(--touch)", cursor: "pointer" }}>
-          Choose from all open tasks
-        </summary>
-        {manual ? (
-          <div className="fz-stack">
-            {available.status === "loading" ? <LoadingLine label="Loading open tasks…" /> : null}
-            {available.status === "error" ? (
-              <Notice role="alert">
-                {messageFor(available.error)}{" "}
-                <Button variant="line" onClick={() => void available.refresh()}>
-                  Try again
-                </Button>
-              </Notice>
-            ) : null}
-            {available.data?.tasks.map((task) => (
-              <label key={task.id} className="fz-toggle">
-                <span style={{ overflowWrap: "anywhere" }}>{task.title}</span>
-                <input
-                  type="checkbox"
-                  aria-label={`Add to today's plan: ${task.title}`}
-                  checked={selected.includes(task.id)}
-                  disabled={busy || (!selected.includes(task.id) && atLimit)}
-                  onChange={() => {
-                    setPicked((current) =>
-                      current.some((item) => item.id === task.id) ? current : [...current, task],
-                    );
-                    toggle(task.id);
-                  }}
+      {suggestions.status === "loading" && !suggestions.data ? (
+        <LoadingLine label="Finding a few for today…" />
+      ) : options.size === 0 ? (
+        <Notice>No open tasks yet. Capture one first.</Notice>
+      ) : (
+        <ul className="fz-tiles" aria-label="Tasks for today" data-testid="plan-options">
+          {[...options.values()].map(({ task, detail }) => {
+            const place = selected.indexOf(task.id);
+            const chosen = place >= 0;
+            return (
+              <li key={task.id}>
+                <Tile
+                  icon={chosen ? <span className="fz-tile-place">{place + 1}</span> : <LeafShape />}
+                  label={task.title}
+                  detail={reasons[task.id] ?? detail}
+                  aria-pressed={chosen}
+                  disabled={busy || (!chosen && full)}
+                  onClick={() => toggle(task.id)}
+                  data-testid="plan-option"
                 />
-              </label>
-            ))}
-            <div className="fz-row">
-              <Button
-                variant="line"
-                disabled={busy || offset === 0}
-                onClick={() => setOffset((value) => Math.max(0, value - 50))}
-              >
-                Previous tasks
-              </Button>
-              <Button
-                variant="line"
-                disabled={busy || !available.data?.hasMore}
-                onClick={() => setOffset((value) => value + 50)}
-              >
-                More tasks
-              </Button>
-            </div>
-          </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      <div className="fz-row">
+        <ExtensionSlot name="plan-day-proposal" fallback={null}>
+          {ai.features ? (
+            <PlanAiProposal
+              energy={energyFilter}
+              onUse={(items) => {
+                setExtra((current) => [...current, ...items.map((item) => item.task)]);
+                setReasons(Object.fromEntries(items.map((item) => [item.task.id, item.reason])));
+                setSelected(items.slice(0, TODAY_PLAN_MAX_ITEMS).map((item) => item.task.id));
+              }}
+            />
+          ) : undefined}
+        </ExtensionSlot>
+        {hasMore ? (
+          <Button variant="quiet" small disabled={busy} onClick={() => void loadMore()}>
+            More tasks
+          </Button>
         ) : null}
-      </details>
-      <p role="status">
-        {selected.length} of {TODAY_PLAN_MAX_ITEMS} selected. Reorder the saved plan in Today.
-      </p>
+      </div>
       {problem ? <Notice role="alert">{problem}</Notice> : null}
 
-      <div className="fz-sheet-foot">
-        <Button variant="quiet" onClick={onDone}>
-          Not now
-        </Button>
-        <Button onClick={() => void confirm()} disabled={busy} data-testid="plan-confirm">
-          {busy ? "Saving…" : selected.length === 0 ? "Clear the plan" : "Set today's plan"}
+      <div className="fz-sheet-foot fz-sheet-foot--stick">
+        <p className="fz-hint" role="status">
+          {selected.length} of {TODAY_PLAN_MAX_ITEMS}
+        </p>
+        <Button
+          onClick={() => void confirm()}
+          disabled={busy || (selected.length === 0 && plan.tasks.length === 0)}
+          data-testid="plan-confirm"
+        >
+          {selected.length === 0 && plan.tasks.length > 0 ? "Clear the river" : "Set sail"}
         </Button>
       </div>
-    </div>
+    </>
   );
 }

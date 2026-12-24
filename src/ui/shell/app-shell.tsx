@@ -7,10 +7,10 @@
  */
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, type ReactNode } from "react";
 import { getSettings, updateSettings } from "@/ui/api/resources";
-import { invalidate, useQuery } from "@/ui/data/query";
+import { invalidate } from "@/ui/data/query";
 import { authClient } from "@/ui/auth-client";
 import {
   discardCapture,
@@ -33,7 +33,7 @@ import {
 import { Button } from "@/ui/primitives";
 import { SignOutButton } from "@/ui/sign-out-button";
 import { ToastProvider } from "@/ui/toast";
-import { TODAY_KEY, loadToday } from "@/ui/today/today-data";
+import { TODAY_KEY, useToday } from "@/ui/today/today-data";
 import { FirstRunChoices } from "@/ui/ai/first-run";
 import { GlobalAssistant } from "@/ui/ai/assistant";
 import { useAi } from "@/ui/ai/use-ai";
@@ -41,17 +41,9 @@ import { QuickAddProvider, useQuickAdd } from "./quick-add";
 import { PaletteToggle } from "./palette-toggle";
 import { WorkspaceTools } from "./workspace-tools";
 import type { SearchAdapter } from "@/ui/workspace/contracts";
-import { RiverHero } from "@/ui/workspace/river-hero";
-import { longDate } from "@/ui/format";
-import { workspacePreferencesAdapter, WORKSPACE_PREFERENCES_KEY } from "@/ui/api/workspace";
 import { LevelMeter } from "@/ui/progress/level-meter";
 import { ProgressMoments } from "@/ui/progress/moments";
-import { useToggleTask } from "@/ui/tasks/use-toggle-task";
-import { CompanionAnchor } from "@/ui/world/companion-anchor";
-import { useWorldLight } from "@/ui/world/use-world-light";
-import { useNightChoice } from "@/ui/water/water-state";
-import { messageFor } from "@/ui/api/client";
-import { Notice } from "@/ui/primitives";
+import { useLight } from "@/ui/world/use-world-light";
 
 interface AppShellProps {
   children: ReactNode;
@@ -84,23 +76,12 @@ export function AppShell({ children, search, onboarding }: AppShellProps) {
 
 function ShellFrame({ children, search, onboarding }: AppShellProps) {
   const pathname = usePathname();
-  const router = useRouter();
   useFirstRunSetup();
   useCaptureOwnerAndSync();
 
   // The date comes from the server's Today, shared with the Today screen (one request, one cache).
-  const todayQuery = useQuery(TODAY_KEY, loadToday);
-  const preferenceQuery = useQuery(WORKSPACE_PREFERENCES_KEY, workspacePreferencesAdapter.load);
-  const ai = useAi();
-  const online = useOnline();
-  const toggleTask = useToggleTask();
-  const [companionProblem, setCompanionProblem] = useState<string | null>(null);
-  const today = todayQuery.data?.today.date ?? null;
-  const preferences = preferenceQuery.data;
-  const settings = useQuery("settings", getSettings);
-  const hour = useWorldLight(preferences?.lightMode ?? "auto", settings.data?.timeZone ?? "UTC");
-  const nightChoice = useNightChoice();
-  const light = nightChoice === null ? hour : nightChoice ? "night" : "day";
+  const today = useToday();
+  const light = useLight();
   // The water is behind every page, so its light belongs to the document.
   useEffect(() => {
     document.documentElement.dataset.light = light;
@@ -108,21 +89,6 @@ function ShellFrame({ children, search, onboarding }: AppShellProps) {
       delete document.documentElement.dataset.light;
     };
   }, [light]);
-  const showCompanion =
-    preferences?.companion.visible && (ai.features || preferences.companion.decorativeOnly);
-
-  async function hideCompanion() {
-    if (!preferences) return;
-    setCompanionProblem(null);
-    try {
-      await workspacePreferencesAdapter.save({
-        ...preferences,
-        companion: { ...preferences.companion, visible: false },
-      });
-    } catch (error) {
-      setCompanionProblem(messageFor(error));
-    }
-  }
 
   return (
     <QuickAddProvider today={today}>
@@ -138,68 +104,7 @@ function ShellFrame({ children, search, onboarding }: AppShellProps) {
             id="main"
             className={`fz-main${pathname === "/today" || pathname.startsWith("/focus/") ? " fz-main--today" : ""}${["/inbox", "/projects", "/journal", "/quit"].includes(pathname) ? " fz-main--overview" : ""}${pathname === "/settings" ? " fz-main--settings" : ""}`}
             tabIndex={-1}
-            data-river-hero={pathname === "/today" && todayQuery.data ? "true" : undefined}
           >
-            {pathname === "/today" && todayQuery.data ? (
-              <RiverHero
-                detail={longDate(todayQuery.data.today.date)}
-                readOnly={todayQuery.data.savedAt !== null || !online}
-                snapshot={{
-                  tasks: todayQuery.data.today.plan.tasks.map(
-                    ({ id, title, status, position, projectId }) => ({
-                      id,
-                      title,
-                      status,
-                      position,
-                      projectId,
-                    }),
-                  ),
-                  selectedTaskId: null,
-                  progress: todayQuery.data.today.plan.tasks.length
-                    ? todayQuery.data.today.plan.tasks.filter((task) => task.status === "completed")
-                        .length / todayQuery.data.today.plan.tasks.length
-                    : 0,
-                  environment: preferences?.environment ?? "woodland",
-                  theme: "dark",
-                  light,
-                  motion: "still",
-                  quality: "still",
-                  companion: { form: "water-spirit", visible: false, cosmeticIds: [] },
-                }}
-                onIntent={(intent) => {
-                  if (intent.type === "inspectTask")
-                    router.push(`/tasks/${encodeURIComponent(intent.taskId)}`);
-                  if (intent.type === "completeTask") {
-                    const task = todayQuery.data?.today.plan.tasks.find(
-                      (item) => item.id === intent.taskId,
-                    );
-                    if (task) void toggleTask(task);
-                  }
-                  if (intent.type === "focusTask")
-                    router.push(`/focus/${encodeURIComponent(intent.taskId)}`);
-                  if (intent.type === "selectProject")
-                    router.push(`/projects/${encodeURIComponent(intent.projectId)}`);
-                }}
-                fallback={
-                  <p>Capture something when it comes to mind, then choose a few tasks for Today.</p>
-                }
-              />
-            ) : null}
-            {pathname === "/today" && showCompanion ? (
-              <CompanionAnchor
-                form={preferences.companion.form}
-                position="bank"
-                decorative={preferences.companion.decorativeOnly || !ai.features}
-                onOpen={() => {
-                  if (ai.features && !preferences.companion.decorativeOnly)
-                    window.dispatchEvent(new Event("flowzone:open-assistant"));
-                }}
-                onDismiss={() => void hideCompanion()}
-              />
-            ) : null}
-            {pathname === "/today" && companionProblem ? (
-              <Notice role="alert">{companionProblem}</Notice>
-            ) : null}
             {children}
           </main>
         </div>
@@ -264,18 +169,19 @@ function Topbar({ search }: { search?: SearchAdapter }) {
   const ai = useAi();
   return (
     <div className="fz-topbar">
-      <Link href="/today" className="fz-wordmark">
-        FlowZone
+      <Link href="/today" className="fz-wordmark" aria-label="FlowZone home, Today">
+        <Image src="/icon.svg" alt="" width={34} height={34} />
+        <span>FlowZone</span>
       </Link>
       <div className="fz-topbar-actions">
         <WorkspaceTools search={search} />
+        <PaletteToggle />
         {/* Only offered once Tasks and chat is on. With AI off the top bar is the plain app. */}
         <ExtensionSlot name="global-assistant">
           {ai.features ? <GlobalAssistant /> : undefined}
         </ExtensionSlot>
       </div>
-      <PaletteToggle />
-      <Button small variant="soft" onClick={() => quickAdd.open()} data-testid="quick-add-button">
+      <Button small onClick={() => quickAdd.open()} data-testid="quick-add-button">
         <IconPlus aria-hidden="true" width={18} height={18} />
         Capture
       </Button>
@@ -291,38 +197,12 @@ function Navigation() {
   const pathname = usePathname();
   return (
     <nav className="fz-nav" aria-label="Sections">
-      <Link className="fz-rail-brand" href="/today" aria-label="FlowZone home, Today">
-        FlowZone
-      </Link>
-      <button
-        type="button"
-        className="fz-account-trigger"
-        popoverTarget="fz-account-panel"
-        aria-label="Account options"
-      >
-        <Image src="/icon.svg" alt="" width={34} height={34} />
-        <svg
-          className="fz-account-exit"
-          width="34"
-          height="34"
-          viewBox="0 0 64 64"
-          aria-hidden="true"
-        >
-          <rect width="64" height="64" rx="14" fill="#4b2f6b" />
-          <g fill="none" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M30 14H19a4 4 0 0 0-4 4v28a4 4 0 0 0 4 4h11" stroke="#ff9b85" />
-            <path className="fz-account-arrow" d="M28 32h22m-9-9 9 9-9 9" stroke="#fff4ee" />
-          </g>
-        </svg>
-      </button>
-      <div
-        key={pathname}
-        id="fz-account-panel"
-        popover="auto"
-        aria-label="Account options"
-        role="group"
-      >
-        <SignOutButton label="Log out" />
+      <div className="fz-rail-top">
+        <Link className="fz-rail-brand" href="/today" aria-label="FlowZone home, Today">
+          <Image src="/icon.svg" alt="" width={34} height={34} />
+          FlowZone
+        </Link>
+        <SignOutButton rail />
       </div>
       <ul className="fz-nav-list">
         {NAV.map(({ href, label, Icon, railOnly }) => (
@@ -354,7 +234,7 @@ function SyncLine() {
   if (!online && count === 0) {
     return (
       <p className="fz-sync" role="status" data-testid="offline-line">
-        You&apos;re offline. Today still opens from this device, and anything you add waits here.
+        You&apos;re offline. What you add waits on this device.
       </p>
     );
   }

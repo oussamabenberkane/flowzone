@@ -1,78 +1,78 @@
 "use client";
 
 /**
- * The end-of-day reflection: an optional, in-app invitation to write a short journal entry.
- * It appears from the evening on (REFLECTION_START_HOUR, account-local time), only
- * when nothing has been written about today yet (a thought parked on a task does not count), and it is always skippable for the day.
- *
- * Owner decision: the default start time is 19:00 account-local time. Change REFLECTION_START_HOUR.
+ * The end-of-day reflection: an optional invitation to write a short journal entry. It is offered
+ * from the evening on (REFLECTION_START_HOUR, account-local time), only when nothing has been
+ * written about today yet (a thought parked on a task does not count), and it can always be
+ * skipped for the day.
  *
  * The extension point `reflection-prompt` wraps the wording, so an AI-worded prompt can
  * replace the plain one. The plain wording is the fallback.
  */
-import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { ReflectionPromptText } from "@/ui/ai/reflection-prompt";
+import { useAi } from "@/ui/ai/use-ai";
 import { listEntries } from "@/ui/api/resources";
 import { useQuery } from "@/ui/data/query";
 import { ExtensionSlot } from "@/ui/extensions/slots";
-import { Button } from "@/ui/primitives";
-import { ReflectionPromptText } from "@/ui/ai/reflection-prompt";
-import { useAi } from "@/ui/ai/use-ai";
+import { Button, Sheet } from "@/ui/primitives";
 import { markReflectionSkipped, reflectionSkippedFor } from "./device-prefs";
-
 import { reflectionEligible } from "./planning";
-export { REFLECTION_START_HOUR } from "./planning";
 
-const PLAIN_REFLECTION = "A line or two is plenty. Or skip it. Either is fine.";
+const PLAIN_REFLECTION = "How was today? A line or two is plenty.";
 
-export function ReflectionCard({ today, timeZone }: { today: string | null; timeZone: string }) {
+/** Whether to offer it now, and how to put it away until tomorrow. */
+export function useReflectionDue(today: string, timeZone: string) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 60_000);
     return () => window.clearInterval(timer);
   }, []);
-  const evening = today !== null && reflectionEligible(now, timeZone, today);
   const [hidden, setHidden] = useState(false);
-  const ai = useAi();
-  const eligible = today !== null && evening && !hidden && !reflectionSkippedFor(today);
-
-  // Only ask the server once the card might show, and only for today's date.
-  const existing = useQuery(eligible && today ? `entries:journal:${today}` : null, () =>
-    listEntries({ from: today ?? undefined, to: today ?? undefined, limit: 50 }),
+  const eligible =
+    reflectionEligible(now, timeZone, today) && !hidden && !reflectionSkippedFor(today);
+  // Only ask the server once it might be offered, and only for today's date.
+  const existing = useQuery(eligible ? `entries:journal:${today}` : null, () =>
+    listEntries({ from: today, to: today, limit: 50 }),
   );
+  return {
+    due:
+      eligible &&
+      existing.status === "ready" &&
+      !existing.data?.entries.some((entry) => entry.taskId === null),
+    skip() {
+      markReflectionSkipped(today);
+      setHidden(true);
+    },
+  };
+}
 
-  if (!eligible || !today) return null;
-  if (existing.status !== "ready") return null;
-  if (existing.data?.entries.some((entry) => entry.taskId === null)) return null;
-
+export function ReflectionSheet({
+  open,
+  onClose,
+  onSkip,
+  today,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onSkip: () => void;
+  today: string;
+}) {
+  const ai = useAi();
   return (
-    <section
-      className="fz-card fz-section"
-      aria-labelledby="reflection-title"
-      data-testid="reflection-card"
-    >
-      <h2 id="reflection-title">A moment for the day?</h2>
-      <ExtensionSlot
-        name="reflection-prompt"
-        fallback={<p className="fz-muted">{PLAIN_REFLECTION}</p>}
-      >
+    <Sheet open={open} onClose={onClose} title="A moment for the day" testId="reflection-sheet">
+      <ExtensionSlot name="reflection-prompt" fallback={<p>{PLAIN_REFLECTION}</p>}>
         {ai.features ? <ReflectionPromptText today={today} plain={PLAIN_REFLECTION} /> : undefined}
       </ExtensionSlot>
-      <div className="fz-row" style={{ marginTop: "var(--space-3)" }}>
-        <Link href={`/journal/new?date=${today}`} className="fz-button fz-button--small">
+      <div className="fz-sheet-foot">
+        <Link href={`/journal/new?date=${today}`} className="fz-button">
           Write a few lines
         </Link>
-        <Button
-          variant="quiet"
-          small
-          onClick={() => {
-            markReflectionSkipped(today);
-            setHidden(true);
-          }}
-        >
+        <Button variant="quiet" onClick={onSkip}>
           Skip for today
         </Button>
       </div>
-    </section>
+    </Sheet>
   );
 }

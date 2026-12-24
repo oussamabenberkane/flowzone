@@ -43,11 +43,11 @@ const OFFLINE_HTML = `<!doctype html>
   body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px;
     background: #1d1528; color: #f4ecf5; font: 17px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
   main { max-width: 26rem; display: grid; gap: 14px; }
-  h1 { font: 500 1.75rem/1.2 Georgia, serif; margin: 0; color: #ff9b85; }
-  a { color: #ff9b85; font-weight: 700; }
+  h1 { font: 500 1.75rem/1.2 Georgia, serif; margin: 0; color: #6fe7dc; }
+  a { color: #6fe7dc; font-weight: 700; }
   @media (prefers-color-scheme: dark) {
     body { background: #1d1528; color: #f4ecf5; }
-    h1, a { color: #ff9b85; }
+    h1, a { color: #6fe7dc; }
   }
 </style>
 </head>
@@ -110,7 +110,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/")) {
+  if (/^\/(_next\/static\/|icons\/|icon\.svg$)/.test(url.pathname)) {
     event.respondWith(networkFirstAsset(request, event));
   }
 });

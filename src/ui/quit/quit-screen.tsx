@@ -46,11 +46,11 @@ export function QuitScreen() {
     <div className={styles.screen}>
       <ScreenTitle
         title="Quit"
-        detail="Quit something, or cut it down, one day at a time. What you count here stays counted."
+        help="Quit something, or cut it down, one day at a time. What you count here stays counted."
         actions={
           view.plans.length > 0 ? (
             <Link href="/quit/new" className="fz-button fz-button--line fz-button--small">
-              Start another plan
+              New plan
             </Link>
           ) : undefined
         }
@@ -96,10 +96,14 @@ function FirstPlan() {
   return (
     <section aria-labelledby="first-plan-title" className={styles.first}>
       <h2 id="first-plan-title">What would you like to change?</h2>
-      <ul>
+      <ul className="fz-tiles">
         {QUIT_TYPES.map((type) => (
           <li key={type}>
-            <Link href={`/quit/new?type=${type}`} data-testid={`quit-type-${type}`}>
+            <Link
+              href={`/quit/new?type=${type}`}
+              className="fz-tile"
+              data-testid={`quit-type-${type}`}
+            >
               {QUIT_TYPE_INFO[type].name}
             </Link>
           </li>
@@ -152,11 +156,11 @@ function Choices({ view }: { view: QuitOverviewView }) {
       : settings.reminderTime >= quiet.start || settings.reminderTime < quiet.end);
 
   return (
-    <section className={`fz-section ${styles.choices}`} aria-labelledby="quit-choices-title">
-      <h2 id="quit-choices-title">Reminders and privacy</h2>
+    <details className={`fz-fold fz-section ${styles.choices}`}>
+      <summary>Reminders and privacy</summary>
       <ToggleField
         label="Show on Today"
-        hint="A small card with your total and a way through an urge."
+        hint="A button by the river with your total and a way through an urge."
         checked={settings.showOnToday}
         onChange={(showOnToday) => void save({ showOnToday })}
       />
@@ -195,7 +199,7 @@ function Choices({ view }: { view: QuitOverviewView }) {
           ) : null}
           <ToggleField
             label="Name the plan in the notification"
-            hint="Off, it only says “Your daily check-in is ready.” On, anyone who sees your screen can read the name."
+            note="Off, it only says “Your daily check-in is ready.” On, anyone who sees your screen can read the name."
             checked={settings.reminderDetail}
             onChange={(reminderDetail) => void save({ reminderDetail })}
           />
@@ -203,7 +207,7 @@ function Choices({ view }: { view: QuitOverviewView }) {
       ) : null}
       <ToggleField
         label="Share my plans with the assistant"
-        hint={`Off, the assistant is told nothing about them. On, the AI provider gets their names, goals, totals, reasons, common triggers and what helped, plus journal entries written for them if Journal is on in Settings. Your notes about slips and your trusted contact are never sent.${
+        note={`Off, the assistant is told nothing about them. On, the AI provider gets their names, goals, totals, reasons, common triggers and what helped, plus journal entries written for them if Journal is on in Settings. Your notes about slips and your trusted contact are never sent.${
           consent && !consent.ai_features.enabled ? " AI is off in Settings right now." : ""
         }`}
         checked={settings.aiSharing}
@@ -211,6 +215,6 @@ function Choices({ view }: { view: QuitOverviewView }) {
         testId="quit-ai-sharing"
       />
       {problem ? <Notice role="alert">{problem}</Notice> : null}
-    </section>
+    </details>
   );
 }

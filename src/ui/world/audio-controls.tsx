@@ -1,10 +1,17 @@
 "use client";
 import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { worldAudio, type AudioBus } from "./audio";
+import { ToggleField } from "@/ui/primitives";
 import styles from "./audio.module.css";
 const initial = worldAudio.getSettings();
+const NAMES: Record<AudioBus, string> = {
+  master: "Volume",
+  ambience: "Water",
+  effects: "Effects",
+  companion: "Companion",
+};
+
 export function WorldAudioControls() {
-  const id = useId();
   const settings = useSyncExternalStore(
     worldAudio.subscribe,
     worldAudio.getSettings,
@@ -18,48 +25,62 @@ export function WorldAudioControls() {
     [],
   );
   return (
-    <details className={styles.controls}>
-      <summary>Sound controls (off until you enable them)</summary>
-      <p>
-        Optional quiet tone. Returning to this tab keeps sound paused until you enable it again.
-      </p>
-      <button
-        type="button"
-        onClick={async () => {
+    <div className="fz-stack">
+      <ToggleField
+        label="Quiet river sound"
+        hint="Off until you turn it on, and again each time you come back to this tab."
+        checked={!settings.master.muted}
+        onChange={async (on) => {
+          if (!on) return worldAudio.configure("master", { muted: true });
           const ready = await worldAudio.unlock();
           setProblem(!ready);
-          // Enabling never changes volume, including a chosen zero.
+          // Turning it on never changes the volume, including a chosen zero.
           if (ready) worldAudio.configure("master", { muted: false });
         }}
-      >
-        Enable / resume sound
-      </button>
-      {(["master", "ambience", "effects", "companion"] as AudioBus[]).map((bus) => (
-        <fieldset key={bus}>
-          <legend>{bus === "master" ? "All sound" : bus[0].toUpperCase() + bus.slice(1)}</legend>
-          <label>
-            <input
-              type="checkbox"
-              checked={settings[bus].muted}
-              onChange={(e) => worldAudio.configure(bus, { muted: e.target.checked })}
-            />{" "}
-            Mute
-          </label>
-          <label htmlFor={`${id}-${bus}`}>Volume {Math.round(settings[bus].volume * 100)}%</label>
+      />
+      {settings.master.muted ? null : (
+        <>
+          <Volume bus="master" />
+          <details className="fz-fold">
+            <summary>Each sound</summary>
+            <Volume bus="ambience" />
+            <Volume bus="effects" />
+            <Volume bus="companion" />
+          </details>
+        </>
+      )}
+      {problem ? <p role="status">Sound is unavailable in this browser.</p> : null}
+    </div>
+  );
+}
+
+function Volume({ bus }: { bus: AudioBus }) {
+  const id = useId();
+  const setting = useSyncExternalStore(worldAudio.subscribe, worldAudio.getSettings, () => initial)[
+    bus
+  ];
+  return (
+    <div className={styles.bus}>
+      <label htmlFor={id}>{NAMES[bus]}</label>
+      <input
+        id={id}
+        type="range"
+        min="0"
+        max="1"
+        step="0.01"
+        value={setting.volume}
+        onChange={(event) => worldAudio.configure(bus, { volume: Number(event.target.value) })}
+      />
+      {bus === "master" ? null : (
+        <label className="fz-check">
           <input
-            id={`${id}-${bus}`}
-            type="range"
-            min="0"
-            max="1"
-            step="0.01"
-            value={settings[bus].volume}
-            onChange={(e) => worldAudio.configure(bus, { volume: Number(e.target.value) })}
+            type="checkbox"
+            checked={!setting.muted}
+            onChange={(event) => worldAudio.configure(bus, { muted: !event.target.checked })}
           />
-        </fieldset>
-      ))}
-      {problem ? (
-        <p role="status">Sound is unavailable. Your timer and task controls still work.</p>
-      ) : null}
-    </details>
+          On
+        </label>
+      )}
+    </div>
   );
 }

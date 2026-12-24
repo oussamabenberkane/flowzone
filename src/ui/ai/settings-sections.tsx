@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * The Settings sections that the `settings-sections` slot holds: the four switches, time zone
- * and quiet hours, the chat history, the profile and your data. Each switch takes effect at once
+ * The Settings sections about the assistant and the account: the four switches, time zone and
+ * quiet hours, the chat history, the profile and your data. The Settings screen places them. Each switch takes effect at once
  * and says in one short sentence what it turns on.
  */
 import { useEffect, useMemo, useState } from "react";
@@ -26,22 +26,9 @@ import { ProfileManager } from "./profile-manager";
 import { afterAiChange, useAi } from "./use-ai";
 import styles from "./ai.module.css";
 
-export function SettingsSections() {
-  return (
-    <>
-      <ChatGPTConnectionSection />
-      <AiChoicesSection />
-      <ProfileSection />
-      <TimeAndQuietSection />
-      <ChatHistorySection />
-      <YourDataSection />
-    </>
-  );
-}
-
 /* ----- ChatGPT plan connection ----- */
 
-function ChatGPTConnectionSection() {
+export function ChatGPTConnectionSection() {
   const connection = useQuery("ai:chatgpt-connection", getChatGPTConnection);
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -62,7 +49,11 @@ function ChatGPTConnectionSection() {
     if (!result) return;
     params.delete("chatgpt");
     const query = params.toString();
-    window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`,
+    );
   }, []);
 
   async function disconnect() {
@@ -88,9 +79,8 @@ function ChatGPTConnectionSection() {
       <div className={styles.chatgptCopy}>
         <h2 id="chatgpt-title">Use your ChatGPT plan</h2>
         <p>
-          Connect ChatGPT to use your plan&apos;s available usage for FlowZone&apos;s AI features.
-          Requests use your shared plan allowance and are subject to its limits. FlowZone won&apos;t
-          see your ChatGPT chats.
+          AI requests then count toward your ChatGPT plan&apos;s limits. FlowZone won&apos;t see
+          your ChatGPT chats.
         </p>
       </div>
 
@@ -154,7 +144,7 @@ function ChatGPTConnectionSection() {
 
 /* ----- The four switches ----- */
 
-function AiChoicesSection() {
+export function AiChoicesSection() {
   const settings = useQuery("settings", getSettings);
   const ai = useAi();
   const toast = useToast();
@@ -181,11 +171,6 @@ function AiChoicesSection() {
   return (
     <section className="fz-section" aria-labelledby="ai-choices-title" data-testid="ai-choices">
       <h2 id="ai-choices-title">Your AI choices</h2>
-      <p className={styles.lede} style={{ margin: "var(--space-1) 0 var(--space-4)" }}>
-        Everything starts off. Each choice takes effect straight away and can be changed at any
-        time.
-      </p>
-
       {settings.status === "loading" && !settings.data ? (
         <LoadingLine label="Checking your choices…" />
       ) : null}
@@ -197,7 +182,7 @@ function AiChoicesSection() {
             <ToggleField
               key={key}
               label={SWITCH_COPY[key].label}
-              hint={SWITCH_COPY[key].hint}
+              note={SWITCH_COPY[key].hint}
               checked={settings.data?.consent[key].enabled ?? false}
               onChange={(enabled) => void change(key, enabled)}
               testId={`switch-${key}`}
@@ -206,8 +191,7 @@ function AiChoicesSection() {
           {busy ? <p className={styles.consentStatus}>Saving…</p> : null}
           {ai.features && ai.usage ? (
             <p className={styles.usage} data-testid="ai-usage">
-              Today, {ai.usage.used} of {ai.usage.limit} AI requests used. The count resets at
-              midnight in your time zone.
+              {ai.usage.used} of {ai.usage.limit} AI requests used today.
             </p>
           ) : null}
         </div>
@@ -218,14 +202,10 @@ function AiChoicesSection() {
 
 /* ----- Profile ----- */
 
-function ProfileSection() {
+export function ProfileSection() {
   return (
     <section className="fz-section" aria-labelledby="memory-title">
       <h2 id="memory-title">Memory</h2>
-      <p className={styles.lede}>
-        Read and edit what FlowZone remembers. Suggestions wait for your approval, and your memory
-        remains available when AI is off.
-      </p>
       <div style={{ marginTop: "var(--space-3)" }}>
         <ProfileManager />
       </div>
@@ -241,7 +221,7 @@ function supportedTimeZones(current: string): string[] {
   return list.includes(current) ? list : [current, ...list];
 }
 
-function TimeAndQuietSection() {
+export function TimeAndQuietSection() {
   const settings = useQuery("settings", getSettings);
   const toast = useToast();
   const [problem, setProblem] = useState<string | null>(null);
@@ -276,7 +256,7 @@ function TimeAndQuietSection() {
           <div className={styles.group}>
             <SelectField
               label="Time zone"
-              hint="Decides what counts as today. It is set from this device the first time you open FlowZone."
+              hint="Decides what counts as today."
               value={data.timeZone}
               onChange={(event) => void saveZone(event.target.value)}
               data-testid="time-zone"
@@ -344,13 +324,10 @@ function QuietHoursForm({
 
   return (
     <div className={styles.group}>
-      <p className={styles.lede}>
-        Quiet hours are when FlowZone keeps notifications to itself. Nothing is lost, it simply
-        waits.
-      </p>
       <div className={styles.dataRow}>
         <TextField
           label="Quiet from"
+          hint="No notifications in these hours. They wait until the end."
           type="time"
           value={from}
           onChange={(event) => setFrom(event.target.value)}
@@ -381,14 +358,13 @@ function QuietHoursForm({
 
 /* ----- Chat history ----- */
 
-function ChatHistorySection() {
+export function ChatHistorySection() {
   return (
     <section className="fz-section" aria-labelledby="chat-title">
       <h2 id="chat-title">Chat history</h2>
       <div className={styles.stack} style={{ marginTop: "var(--space-3)" }}>
         <p className={styles.lede}>
-          Your conversation with FlowZone is kept until you clear it. Clearing it does not undo
-          anything the assistant changed.
+          Kept until you clear it. Clearing does not undo what the assistant changed.
         </p>
         <div>
           <ClearChatControl />
@@ -400,7 +376,7 @@ function ChatHistorySection() {
 
 /* ----- Your data ----- */
 
-function YourDataSection() {
+export function YourDataSection() {
   return (
     <section className="fz-section" aria-labelledby="data-title">
       <h2 id="data-title">Your data</h2>

@@ -6,20 +6,25 @@
 .editor :global(.fz-link-row) {
   overflow-wrap: anywhere;
 }
-.details {
-  background: var(--panel);
-  border: 1px solid var(--panel-edge);
-  border-radius: var(--radius);
-  padding: var(--space-4);
-}
-.details summary {
-  min-height: var(--touch);
-  cursor: pointer;
-  font-weight: 600;
-}
 .details fieldset {
   border: 0;
   padding: 0;
-  margin: var(--space-3) 0 0;
+  margin: 0;
   min-width: 0;
+}
+/* Appears once something changed, and stays in reach while editing. */
+.save {
+  position: sticky;
+  z-index: 2;
+  bottom: calc(var(--nav-height) + var(--space-3) + env(safe-area-inset-bottom));
+  padding: var(--space-3);
+  border: 2px solid var(--river);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sheet);
+}
+@media (min-width: 960px) {
+  .save {
+    bottom: var(--space-4);
+  }
 }

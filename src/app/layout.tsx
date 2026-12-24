@@ -3,6 +3,7 @@ import { Atkinson_Hyperlegible_Next, Lexend, Newsreader } from "next/font/google
 import "./globals.css";
 import { BOOT_SCRIPT } from "@/ui/a11y/prefs";
 import { ServiceWorkerRegistration } from "@/ui/pwa/service-worker-registration";
+import { TooltipLayer } from "@/ui/tooltip";
 import { Water } from "@/ui/water/water";
 
 /*
@@ -70,6 +71,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <Water />
         {children}
+        <TooltipLayer />
         <ServiceWorkerRegistration />
       </body>
     </html>

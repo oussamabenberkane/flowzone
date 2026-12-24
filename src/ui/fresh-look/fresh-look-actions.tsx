@@ -10,7 +10,8 @@ import { addDays } from "@/shared/calendar";
 import type { TaskView } from "@/shared/views";
 import { messageFor } from "@/ui/api/client";
 import { breakDownTask, dropTask, rescheduleTask, snoozeTask } from "@/ui/api/resources";
-import { Button, TextAreaField, TextField } from "@/ui/primitives";
+import { IconCalendar, IconDrop, IconEddy, IconSnooze, IconSteps, IconSun } from "@/ui/icons";
+import { Button, TextAreaField, TextField, Tile } from "@/ui/primitives";
 import { useToast } from "@/ui/toast";
 import { refreshTaskViews } from "@/ui/tasks/task-actions";
 
@@ -31,7 +32,8 @@ export function FreshLookActions({
   const pending = useRef(false);
   const [customDate, setCustomDate] = useState("");
   const [steps, setSteps] = useState("");
-  const [dropping, setDropping] = useState(false);
+  const [panel, setPanel] = useState<"date" | "steps" | "drop" | null>(null);
+  const show = (next: "date" | "steps" | "drop") => setPanel(panel === next ? null : next);
   const isRepeating = task.recurrence !== null;
 
   async function run(action: () => Promise<unknown>, message: string) {
@@ -57,27 +59,13 @@ export function FreshLookActions({
     .filter(Boolean);
 
   return (
-    <section
-      className="fz-stack"
-      aria-labelledby={`fresh-${task.id}`}
-      data-testid="fresh-look-actions"
-    >
-      <h3 id={`fresh-${task.id}`}>Options for this one</h3>
-
-      <div className="fz-stack">
-        <p className="fz-muted" style={{ fontSize: "var(--text-sm)" }}>
-          Move it to a new day
-        </p>
-        {isRepeating ? (
-          <p className="fz-muted" style={{ fontSize: "var(--text-sm)" }}>
-            A repeating task keeps its days from its repeat setting. Change that in the details
-            below.
-          </p>
-        ) : (
-          <div className="fz-row">
-            <Button
-              variant="line"
-              small
+    <section className="fz-stack" aria-label="What to do with it" data-testid="fresh-look-actions">
+      <div className="fz-tiles fz-tiles--small">
+        {isRepeating ? null : (
+          <>
+            <Tile
+              icon={<IconSun />}
+              label="Tomorrow"
               disabled={busy || !today}
               onClick={() =>
                 today &&
@@ -86,12 +74,10 @@ export function FreshLookActions({
                   "Moved to tomorrow.",
                 )
               }
-            >
-              Tomorrow
-            </Button>
-            <Button
-              variant="line"
-              small
+            />
+            <Tile
+              icon={<IconCalendar />}
+              label="Next week"
               disabled={busy || !today}
               onClick={() =>
                 today &&
@@ -100,128 +86,116 @@ export function FreshLookActions({
                   "Moved to next week.",
                 )
               }
-            >
-              Next week
-            </Button>
-            <Button
-              variant="line"
-              small
+            />
+            <Tile
+              icon={<IconCalendar />}
+              label="Pick a day"
+              aria-expanded={panel === "date"}
+              disabled={busy}
+              onClick={() => show("date")}
+            />
+            <Tile
+              icon={<IconEddy />}
+              label="No date"
               disabled={busy}
               onClick={() =>
                 run(() => rescheduleTask(task.id, { dueDate: null }), "No date for now.")
               }
-            >
-              No date
-            </Button>
-          </div>
-        )}
-        {!isRepeating ? (
-          <div className="fz-row">
-            <TextField
-              disabled={busy}
-              label="Or pick a day"
-              type="date"
-              value={customDate}
-              onChange={(event) => setCustomDate(event.target.value)}
             />
-            <Button
-              variant="line"
-              small
-              disabled={busy || !customDate}
-              onClick={() => run(() => rescheduleTask(task.id, { dueDate: customDate }), "Moved.")}
-            >
-              Move it
-            </Button>
-          </div>
+          </>
+        )}
+        <Tile
+          icon={<IconSnooze />}
+          label="Hide 3 days"
+          disabled={busy}
+          onClick={() => run(() => snoozeTask(task.id), "Hidden for three days.")}
+        />
+        <Tile
+          icon={<IconSnooze />}
+          label="Hide a week"
+          disabled={busy || !today}
+          onClick={() =>
+            today && run(() => snoozeTask(task.id, addDays(today, 7)), "Hidden for a week.")
+          }
+        />
+        {task.parentTaskId === null ? (
+          <Tile
+            icon={<IconSteps />}
+            label="Into steps"
+            aria-expanded={panel === "steps"}
+            disabled={busy}
+            onClick={() => show("steps")}
+          />
         ) : null}
+        <Tile
+          icon={<IconDrop />}
+          label="Let it go"
+          aria-expanded={panel === "drop"}
+          disabled={busy}
+          onClick={() => show("drop")}
+        />
       </div>
 
-      {task.parentTaskId === null ? (
+      {panel === "date" ? (
+        <div className="fz-row fz-row--end">
+          <TextField
+            disabled={busy}
+            label="Day"
+            type="date"
+            value={customDate}
+            onChange={(event) => setCustomDate(event.target.value)}
+          />
+          <Button
+            disabled={busy || !customDate}
+            onClick={() => run(() => rescheduleTask(task.id, { dueDate: customDate }), "Moved.")}
+          >
+            Move it
+          </Button>
+        </div>
+      ) : null}
+      {panel === "steps" ? (
         <div className="fz-stack">
           <TextAreaField
             disabled={busy}
-            label="Break it into steps"
-            hint={`One step per line, up to ${MAX_STEPS}. Small enough to start.`}
+            label="One step per line"
+            hint={`Up to ${MAX_STEPS}. Small enough to start.`}
             value={steps}
             onChange={(event) => setSteps(event.target.value)}
             rows={4}
           />
-          <div className="fz-row">
-            <Button
-              variant="line"
-              small
-              disabled={busy || stepTitles.length === 0 || stepTitles.length > MAX_STEPS}
-              onClick={() =>
-                run(async () => {
-                  await breakDownTask(
-                    task.id,
-                    stepTitles.map((title) => ({ title })),
-                  );
-                  setSteps("");
-                }, "Broken into steps.")
-              }
-            >
-              Break it down
-            </Button>
-          </div>
-        </div>
-      ) : null}
-
-      <div className="fz-stack">
-        <p className="fz-muted" style={{ fontSize: "var(--text-sm)" }}>
-          Hide it for a while
-        </p>
-        <div className="fz-row">
           <Button
-            variant="line"
-            small
-            disabled={busy}
-            onClick={() => run(() => snoozeTask(task.id), "Hidden for three days.")}
-          >
-            Three days
-          </Button>
-          <Button
-            variant="line"
-            small
-            disabled={busy || !today}
+            disabled={busy || stepTitles.length === 0 || stepTitles.length > MAX_STEPS}
             onClick={() =>
-              today && run(() => snoozeTask(task.id, addDays(today, 7)), "Hidden for a week.")
+              run(async () => {
+                await breakDownTask(
+                  task.id,
+                  stepTitles.map((title) => ({ title })),
+                );
+                setSteps("");
+                setPanel(null);
+              }, "Broken into steps.")
             }
           >
-            A week
+            Break it down
           </Button>
         </div>
-      </div>
-
-      <div className="fz-stack">
-        {dropping ? (
-          <>
-            <p>Let it go? It leaves all your lists. It stays in your export.</p>
-            <div className="fz-row">
-              <Button
-                disabled={busy}
-                onClick={() =>
-                  run(async () => {
-                    await dropTask(task.id);
-                    setDropping(false);
-                  }, "Let go. It's off your lists.")
-                }
-              >
-                Yes, let it go
-              </Button>
-              <Button variant="quiet" onClick={() => setDropping(false)}>
-                Keep it
-              </Button>
-            </div>
-          </>
-        ) : (
-          <div className="fz-row">
-            <Button disabled={busy} variant="quiet" onClick={() => setDropping(true)}>
-              Let it go
-            </Button>
-          </div>
-        )}
-      </div>
+      ) : null}
+      {panel === "drop" ? (
+        <div className="fz-row">
+          <p>It leaves your lists and stays in your export.</p>
+          <Button
+            disabled={busy}
+            onClick={() =>
+              run(async () => {
+                await dropTask(task.id);
+                setPanel(null);
+              }, "Let go. It's off your lists.")
+            }
+          >
+            Yes, let it go
+          </Button>
+        </div>
+      ) : null}
     </section>
   );
 }

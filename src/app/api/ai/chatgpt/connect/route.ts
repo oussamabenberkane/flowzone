@@ -8,6 +8,6 @@ export const GET = userRoute(async ({ user }) => {
     const authorizationUrl = await beginChatGPTAuthorization(user.userId);
     return Response.redirect(authorizationUrl, 302);
   } catch {
-    return Response.redirect(new URL("/settings?chatgpt=error", env.baseUrl));
+    return Response.redirect(new URL("/settings?chatgpt=error#chatgpt-title", env.baseUrl));
   }
 });

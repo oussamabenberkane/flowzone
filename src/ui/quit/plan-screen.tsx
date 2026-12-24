@@ -111,17 +111,22 @@ function Plan({
         </div>
 
         <div className={styles.side}>
-          <section aria-labelledby="reasons-title">
-            <h2 id="reasons-title">Why I want this</h2>
-            {plan.reasons ? (
+          {plan.reasons ? (
+            <section aria-labelledby="reasons-title">
+              <h2 id="reasons-title">Why I want this</h2>
               <p className={styles.reasons}>{plan.reasons}</p>
-            ) : (
-              <p className="fz-muted">
-                Nothing here yet. <Link href={`/quit/${plan.id}/edit`}>Add your reasons</Link>, and
-                they show up when an urge comes.
-              </p>
-            )}
-          </section>
+            </section>
+          ) : (
+            <div>
+              <Link
+                href={`/quit/${plan.id}/edit`}
+                className="fz-button fz-button--line fz-button--small"
+                data-tip="They show up when an urge comes"
+              >
+                Add your reasons
+              </Link>
+            </div>
+          )}
           <Patterns patterns={patterns} />
           <Written planId={plan.id} today={today} />
           {ai.features && settings.aiSharing ? (
@@ -213,39 +218,34 @@ function Patterns({ patterns }: { patterns: QuitPatterns | null }) {
   const trigger = patterns?.triggers[0];
   const dayPart = patterns?.dayParts[0];
   const helped = patterns?.helped[0];
+  if (!patterns || !(trigger || dayPart || helped)) return null;
   return (
     <section aria-labelledby="patterns-title" data-testid="quit-patterns">
       <h2 id="patterns-title">What you have noticed</h2>
-      {patterns && (trigger || dayPart || helped) ? (
-        <dl className={styles.patterns}>
-          {trigger ? (
-            <div>
-              <dt>Most common trigger</dt>
-              <dd>
-                {TRIGGERS[trigger.key]}, {trigger.count} of {patterns.total}
-              </dd>
-            </div>
-          ) : null}
-          {dayPart ? (
-            <div>
-              <dt>Most common time</dt>
-              <dd>
-                {DAY_PARTS[dayPart.key]}, {dayPart.count} of {patterns.total}
-              </dd>
-            </div>
-          ) : null}
-          {helped ? (
-            <div>
-              <dt>Helped most often</dt>
-              <dd>{HELPED[helped.key]}</dd>
-            </div>
-          ) : null}
-        </dl>
-      ) : (
-        <p className="fz-muted">
-          After a few urges or slips, this shows when they tend to come and what helps.
-        </p>
-      )}
+      <dl className={styles.patterns}>
+        {trigger ? (
+          <div>
+            <dt>Most common trigger</dt>
+            <dd>
+              {TRIGGERS[trigger.key]}, {trigger.count} of {patterns.total}
+            </dd>
+          </div>
+        ) : null}
+        {dayPart ? (
+          <div>
+            <dt>Most common time</dt>
+            <dd>
+              {DAY_PARTS[dayPart.key]}, {dayPart.count} of {patterns.total}
+            </dd>
+          </div>
+        ) : null}
+        {helped ? (
+          <div>
+            <dt>Helped most often</dt>
+            <dd>{HELPED[helped.key]}</dd>
+          </div>
+        ) : null}
+      </dl>
     </section>
   );
 }

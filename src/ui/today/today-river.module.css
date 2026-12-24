@@ -1,0 +1,393 @@
+/* Today is one screen: the river fills it, and everything you can do floats on it. */
+.stage {
+  --scene-width: max(
+    min(100%, (100svh - var(--today-around)) * var(--scene-fit)),
+    min(100%, 26rem)
+  );
+  /* What is not river: the top bar, the title and a breath below. */
+  --today-around: calc(var(--header-height) + 5.25rem);
+  --into-sky: 4.25rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-bottom: calc(var(--space-3) - var(--space-12));
+}
+@media (max-width: 959px) {
+  .stage {
+    --today-around: calc(
+      var(--header-height) + var(--nav-height) + 5.75rem + env(safe-area-inset-bottom)
+    );
+    --into-sky: 1rem;
+    margin-bottom: 0;
+  }
+}
+
+/* The title stands in the open sky, above the hills. */
+.heading {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  color: var(--sky-ink);
+}
+.heading .meter {
+  flex: 0 1 11rem;
+  min-width: 8.5rem;
+}
+
+/* No frame and no stacking context: the land is drawn behind the page's water (-1) and the leaves
+   in front of it. The space below is the near water, down to the line where the page goes under. */
+.scene {
+  position: relative;
+  width: var(--scene-width);
+  aspect-ratio: var(--scene-ratio);
+  margin-inline: auto;
+  margin-block: calc(var(--into-sky) * -1) calc(var(--scene-width) * var(--shore));
+}
+@media (max-width: 639px) {
+  /* A phone gives the river its full width. */
+  .scene {
+    --bleed: min(var(--space-4), (100vw - var(--scene-width)) / 2);
+    width: calc(var(--scene-width) + 2 * var(--bleed));
+    margin-inline: calc((100% - var(--scene-width)) / 2 - var(--bleed));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Coming up for air: the water drains first, then what floats on it settles. */
+  :global(html[data-water="live"]:not([data-motion="less"])) .scene > :not([data-layer="far"]) {
+    animation: surface 700ms 450ms var(--ease-calm) backwards;
+  }
+}
+@keyframes surface {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The sun is the switch for moonlight. */
+.sun {
+  position: absolute;
+  z-index: 1;
+  width: 4.5rem;
+  height: 4.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+}
+.sun:hover {
+  background: color-mix(in srgb, var(--world-moon) 22%, transparent);
+}
+
+.leaves {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.leaf {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  /* The drawing is wider than the button, so centre the overflow too. */
+  place-content: center;
+  width: var(--touch);
+  height: var(--touch);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink);
+  font: 700 var(--text-sm) / 1.2 var(--font-body);
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+}
+.leaf svg {
+  grid-area: 1 / 1;
+  width: 4.4rem;
+  height: 3.3rem;
+  overflow: visible;
+  transform: scale(var(--leaf-scale));
+  transition: transform var(--dur-quick) var(--ease-calm);
+}
+.leaf:hover svg {
+  transform: scale(calc(var(--leaf-scale) * 1.12)) rotate(-4deg);
+}
+.place {
+  grid-area: 1 / 1;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--world-night);
+  color: #fff;
+  font-size: var(--text-xs);
+}
+.leaf[aria-expanded="true"]::before {
+  content: "";
+  position: absolute;
+  inset: -0.45rem -0.7rem;
+  border: 2.5px solid var(--world-foam);
+  border-radius: 50%;
+}
+.leaf:focus-visible {
+  z-index: 3;
+  outline: 3px solid var(--focus);
+  outline-offset: 6px;
+  border-radius: 50%;
+}
+
+/* The task's own words beside its leaf. Part of the button, so tapping them works too. */
+.title {
+  position: absolute;
+  display: block;
+  width: max-content;
+  max-width: var(--title-width);
+  padding: 0.3rem 0.65rem;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.title[data-side="right"] {
+  left: calc(50% + 1.65rem);
+}
+.title[data-side="left"] {
+  right: calc(50% + 1.65rem);
+}
+.title[data-side="below"] {
+  top: calc(50% + 1.15rem);
+  translate: var(--title-shift);
+}
+.title[data-side="above"] {
+  bottom: calc(50% + 1.15rem);
+  translate: var(--title-shift);
+}
+.leaf[data-next] .title {
+  background: var(--river);
+  color: var(--river-contrast);
+}
+.leaf[data-completed="true"] .title {
+  background: color-mix(in srgb, var(--surface) 62%, transparent);
+  color: var(--ink-soft);
+  text-decoration: line-through;
+}
+
+/* The free place on the river: where the next choice goes. */
+.add {
+  position: absolute;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 3rem;
+  height: 3rem;
+  padding: 0;
+  border: 2px dashed var(--world-foam);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  color: var(--ink);
+  font: 700 var(--text-base) / 1 var(--font-body);
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+}
+.add:hover {
+  border-style: solid;
+  border-color: var(--river);
+  color: var(--river);
+}
+.add[data-first] {
+  width: auto;
+  height: 3.5rem;
+  padding: 0 var(--space-6);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--river);
+  color: var(--river-contrast);
+  box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--river) 68%, #000);
+  white-space: nowrap;
+}
+
+.boat {
+  position: absolute;
+  z-index: 2;
+  width: 3.5rem;
+  pointer-events: none;
+  transform: translate(-50%, -72%) scale(var(--boat-scale));
+}
+@media (max-width: 639px) {
+  .heading .meter {
+    flex-basis: 8.5rem;
+  }
+  .title {
+    padding: 0.2rem 0.5rem;
+    font-size: var(--text-xs);
+  }
+  .title[data-side="right"] {
+    left: calc(50% + 1.3rem);
+  }
+  .title[data-side="left"] {
+    right: calc(50% + 1.3rem);
+  }
+  .title[data-side="below"] {
+    top: calc(50% + 0.95rem);
+  }
+  .title[data-side="above"] {
+    bottom: calc(50% + 0.95rem);
+  }
+  .leaf svg {
+    width: 3.5rem;
+    height: 2.65rem;
+  }
+  .boat {
+    width: 2.75rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :global(html:not([data-motion="less"])) .boat {
+    transition:
+      left 1100ms var(--ease-calm),
+      top 1100ms var(--ease-calm),
+      transform 1100ms var(--ease-calm);
+  }
+}
+
+/* The card that opens at a leaf. */
+.card {
+  position: absolute;
+  z-index: 5;
+  display: grid;
+  gap: var(--space-3);
+  width: min(19rem, 100% - 1rem);
+  padding: var(--space-4);
+  border: 2px solid var(--river);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sheet);
+}
+.card h2 {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--text-xl);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.card p {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+.main {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: var(--space-2);
+}
+.main > * {
+  padding-inline: var(--space-2);
+  white-space: nowrap;
+}
+.more {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: calc(var(--space-2) * -1);
+}
+.reward {
+  color: var(--glow-text);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :global(html:not([data-motion="less"])) .card {
+    animation: pop 200ms cubic-bezier(0.2, 1.3, 0.4, 1);
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+/* The bank: what else today holds, in the near water. */
+.bank {
+  position: absolute;
+  z-index: 3;
+  inset: calc(100% + var(--scene-width) * var(--shore) / 2) 0 auto;
+  display: flex;
+  justify-content: center;
+  gap: var(--space-4);
+  height: 0;
+  align-items: center;
+}
+.buoy {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 3.25rem;
+  height: 3.25rem;
+  padding: 0;
+  border: 2px solid var(--panel-edge);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--river);
+  box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--surface) 55%, #000);
+  cursor: pointer;
+}
+.figure {
+  color: var(--sky-ink);
+}
+.buoy:hover {
+  border-color: var(--river);
+}
+.buoy:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+.count {
+  position: absolute;
+  top: -0.35rem;
+  right: -0.35rem;
+  display: grid;
+  place-items: center;
+  min-width: 1.4rem;
+  height: 1.4rem;
+  padding-inline: 0.3rem;
+  border-radius: var(--radius-pill);
+  background: var(--river);
+  color: var(--river-contrast);
+  font: 700 var(--text-xs) / 1 var(--font-body);
+}
+.caption {
+  display: none;
+}
+/* Nothing can hover on a touch screen, so the name is written out there. */
+@media (hover: none) {
+  .buoy {
+    width: 2.9rem;
+    height: 2.9rem;
+    margin-bottom: 1rem;
+  }
+  .caption {
+    position: absolute;
+    top: calc(100% + 0.2rem);
+    display: block;
+    color: var(--sky-ink);
+    font: 600 var(--text-xs) / 1 var(--font-body);
+    white-space: nowrap;
+  }
+}
+
+/* The side rail already carries the meter on wide screens. */
+@media (min-width: 960px) {
+  .heading .meter {
+    display: none;
+  }
+}

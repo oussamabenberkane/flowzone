@@ -34,7 +34,7 @@ import { useAi } from "@/ui/ai/use-ai";
 import { FreshLookActions } from "@/ui/fresh-look/fresh-look-actions";
 import { dayLabel, estimateLabel, timeLabel } from "@/ui/format";
 import { LeafCheck } from "@/ui/leaf";
-import { IconFocus, IconTrash } from "@/ui/icons";
+import { IconBack, IconFocus, IconTrash } from "@/ui/icons";
 import {
   Button,
   ChoiceGroup,
@@ -241,7 +241,7 @@ function TaskEditor({ task, projects }: { task: TaskDetailView; projects: Projec
   return (
     <div className={`fz-stack ${styles.editor}`} style={{ gap: "var(--space-5)" }}>
       <Link href="/today" className="fz-button fz-button--quiet" style={{ justifySelf: "start" }}>
-        Back to Today
+        <IconBack width={20} height={20} /> Today
       </Link>
       <header className="fz-row" style={{ alignItems: "flex-start", flexWrap: "nowrap" }}>
         <LeafCheck
@@ -255,17 +255,19 @@ function TaskEditor({ task, projects }: { task: TaskDetailView; projects: Projec
           <h1 style={{ fontSize: "var(--text-2xl)", overflowWrap: "anywhere" }}>{task.title}</h1>
           <p className="fz-muted" style={{ fontSize: "var(--text-sm)" }}>
             {completed
-              ? "Done. Select the leaf to reopen it."
+              ? "Done"
               : repeating
                 ? task.recurrence?.paused
-                  ? "Paused for now."
-                  : `Next time: ${task.recurrence?.currentOccurrence ?? "not set"}`
+                  ? "Paused"
+                  : task.recurrence?.currentOccurrence
+                    ? `Next: ${dayLabel(task.recurrence.currentOccurrence, today)}`
+                    : "Repeats"
                 : isSubtask
-                  ? "A step inside a larger task."
+                  ? "A step inside a larger task"
                   : [
                       task.dueDate
                         ? `${dayLabel(task.dueDate, today)}${task.dueTime ? ` at ${timeLabel(task.dueTime)}` : ""}`
-                        : "No date set",
+                        : "No date",
                       estimateLabel(task.estimateMinutes),
                     ]
                       .filter(Boolean)
@@ -275,46 +277,35 @@ function TaskEditor({ task, projects }: { task: TaskDetailView; projects: Projec
       </header>
 
       {task.recurrence?.adjustSuggested ? (
-        <Notice>
-          This one has been quiet for a while. You can change how often it repeats, pause it, or
-          leave it as it is.
-        </Notice>
+        <Notice>This one has been quiet for a while. Repeat it less often, or pause it?</Notice>
       ) : null}
 
       <div className="fz-row">
-        <Link href={`/focus/${task.id}`} className="fz-button fz-button--small">
-          <IconFocus aria-hidden="true" width={18} height={18} />
-          Focus on this
+        <Link href={`/focus/${task.id}`} className="fz-button">
+          <IconFocus aria-hidden="true" width={20} height={20} />
+          Focus
         </Link>
         {!completed ? (
           <Button
             variant="line"
-            small
             onClick={() => void toggleDone()}
             disabled={acting || saving || dirty || task.recurrence?.paused === true}
           >
-            {repeating ? "Done for this time" : "Mark as done"}
+            {repeating ? "Done for this time" : "Done"}
           </Button>
         ) : null}
         {repeating && !task.recurrence?.paused ? (
           <Button
             variant="quiet"
-            small
             disabled={acting || saving || dirty}
             onClick={() => void skipOccurrence()}
           >
-            Skip this occurrence
+            Skip this time
           </Button>
         ) : null}
       </div>
-      {dirty ? <Notice>Save your changes before completing or skipping this task.</Notice> : null}
-
-      <ExtensionSlot name="task-detail-mute">
-        <TaskNudgeControl taskId={task.id} />
-      </ExtensionSlot>
-
-      <details className={styles.details}>
-        <summary>Edit task details</summary>
+      <details className={`fz-fold ${styles.details}`}>
+        <summary>Details</summary>
         <fieldset className="fz-stack" disabled={saving || acting}>
           <legend className="fz-visually-hidden">Task details</legend>
 
@@ -429,8 +420,7 @@ function TaskEditor({ task, projects }: { task: TaskDetailView; projects: Projec
 
       {task.updatedAt !== baseline.updatedAt ? (
         <Notice>
-          Saved task data changed while this form was open. Your draft is kept; saving sends only
-          your changed fields.
+          This task changed somewhere else. Your edits are kept.{" "}
           <Button
             variant="quiet"
             onClick={() => {
@@ -438,53 +428,44 @@ function TaskEditor({ task, projects }: { task: TaskDetailView; projects: Projec
               setDraft(draftOf(task));
             }}
           >
-            Discard edits and use saved details
+            Use the other version
           </Button>
         </Notice>
       ) : null}
       {problem ? <Notice role="alert">{problem}</Notice> : null}
 
-      <div className="fz-row" style={{ justifyContent: "space-between" }}>
-        <Button
-          onClick={() => void save()}
-          disabled={!dirty || saving || acting || !draft.title.trim()}
-          data-testid="task-save"
-        >
-          {saving ? "Saving…" : "Save changes"}
-        </Button>
-        {dirty ? (
-          <span className="fz-muted" style={{ fontSize: "var(--text-sm)" }}>
-            Not saved yet.
-          </span>
-        ) : null}
-      </div>
+      {dirty ? (
+        <div className={`fz-row ${styles.save}`}>
+          <Button
+            onClick={() => void save()}
+            disabled={saving || acting || !draft.title.trim()}
+            data-testid="task-save"
+          >
+            {saving ? "Saving…" : "Save changes"}
+          </Button>
+          <Button variant="quiet" disabled={saving} onClick={() => setDraft(draftOf(baseline))}>
+            Undo changes
+          </Button>
+        </div>
+      ) : null}
 
       {!isSubtask ? <StepsSection task={task} /> : null}
+      <ExtensionSlot name="task-assist" fallback={null}>
+        {ai.features && !isSubtask ? (
+          <TaskAssist taskId={task.id} label="Find steps for me" testId="detail-task-assist" />
+        ) : undefined}
+      </ExtensionSlot>
       <JournalSection taskId={task.id} />
 
       {!completed ? (
-        <details className="fz-card" data-testid="task-options">
-          <summary
-            style={{
-              fontWeight: 700,
-              minHeight: "var(--touch)",
-              display: "flex",
-              alignItems: "center",
-              cursor: "pointer",
-            }}
-          >
-            Other options
-          </summary>
-          <div style={{ marginTop: "var(--space-3)" }}>
-            <FreshLookActions task={task} today={today} onDone={() => router.push("/inbox")} />
-          </div>
+        <details className="fz-fold" data-testid="task-options">
+          <summary>Move, hide or let go</summary>
+          <FreshLookActions task={task} today={today} onDone={() => router.push("/inbox")} />
         </details>
       ) : null}
 
-      <ExtensionSlot name="task-assist" fallback={null}>
-        {ai.features ? (
-          <TaskAssist taskId={task.id} label="Break it into steps" testId="detail-task-assist" />
-        ) : undefined}
+      <ExtensionSlot name="task-detail-mute">
+        <TaskNudgeControl taskId={task.id} />
       </ExtensionSlot>
 
       <DeleteTask
@@ -541,9 +522,7 @@ function StepsSection({ task }: { task: TaskDetailView }) {
   return (
     <section className="fz-stack" aria-labelledby="steps-title" data-testid="task-steps">
       <h2 id="steps-title">Steps</h2>
-      {task.subtasks.length === 0 ? (
-        <p className="fz-muted">No steps yet. Small steps make it easier to start.</p>
-      ) : (
+      {task.subtasks.length === 0 ? null : (
         <ul className="fz-list">
           {task.subtasks.map((step) => (
             <li key={step.id} className={`fz-task${step.status === "completed" ? " is-done" : ""}`}>
@@ -598,12 +577,12 @@ function JournalSection({ taskId }: { taskId: string }) {
   return (
     <section className="fz-stack" aria-labelledby="task-journal-title" data-testid="task-journal">
       <div className="fz-row" style={{ justifyContent: "space-between" }}>
-        <h2 id="task-journal-title">Written about this</h2>
+        <h2 id="task-journal-title">Journal</h2>
         <Link
           href={`/journal/new?taskId=${taskId}`}
           className="fz-button fz-button--line fz-button--small"
         >
-          Write an entry
+          Write
         </Link>
       </div>
       {written.status === "loading" ? <LoadingLine label="Getting what you wrote…" /> : null}
@@ -615,11 +594,7 @@ function JournalSection({ taskId }: { taskId: string }) {
           </Button>
         </Notice>
       ) : null}
-      {written.status === "ready" && entries.length === 0 ? (
-        <p className="fz-muted">
-          Nothing written here yet. Parked thoughts from Focus also land here.
-        </p>
-      ) : (
+      {entries.length > 0 ? (
         <ul className="fz-list">
           {entries.map((entry) => (
             <li key={entry.id}>
@@ -632,7 +607,7 @@ function JournalSection({ taskId }: { taskId: string }) {
             </li>
           ))}
         </ul>
-      )}
+      ) : null}
     </section>
   );
 }
@@ -669,8 +644,8 @@ function DeleteTask({
       {confirming ? (
         <>
           <p>
-            Delete this for good? Its steps and history go with it. Dropping it is the gentler
-            choice.
+            Delete this for good? Its steps and history go with it. “Let it go” keeps them in your
+            export.
           </p>
           <div className="fz-row">
             <Button onClick={() => void remove()} disabled={busy} data-testid="task-delete-confirm">

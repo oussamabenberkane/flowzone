@@ -45,7 +45,7 @@ export function GlobalAssistant() {
     <>
       <Button
         small
-        variant="soft"
+        variant="quiet"
         onClick={() => setOpen(true)}
         data-testid="assistant-button"
         aria-label={waiting > 0 ? `Ask FlowZone, ${waiting} waiting for your yes` : "Ask FlowZone"}

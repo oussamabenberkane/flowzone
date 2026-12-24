@@ -3,8 +3,8 @@
 /**
  * Quick add: the always-available box for capturing a task in plain language.
  *
- * - The text is read by the server's deterministic parser (POST /api/quick-add/parse). The
- *   result is shown as "what I understood", and every field can be corrected before saving.
+ * - The text is read by the server's deterministic parser (POST /api/quick-add/parse). What it
+ *   understood shows as chips, and they open the fields, so all of it can be corrected.
  * - Saving creates the task with a client request id, so a retry cannot make a second one.
  * - Offline, the task is kept on this device and sent later (ui/offline/capture-queue.ts).
  * - "Today" is never decided here: dates come from the parser, which uses the person's time zone.
@@ -26,6 +26,7 @@ import { invalidate, useQuery } from "@/ui/data/query";
 import { saveCapture } from "@/ui/offline/capture-queue";
 import { useOnline } from "@/ui/offline/connection";
 import { dayLabel, timeLabel } from "@/ui/format";
+import { IconDown } from "@/ui/icons";
 import { Button, ChoiceGroup, Notice, SelectField, Sheet, TextField } from "@/ui/primitives";
 import { useToast } from "@/ui/toast";
 import { ExtensionSlot } from "@/ui/extensions/slots";
@@ -77,14 +78,6 @@ export function useQuickAdd(): QuickAddApi {
   return api;
 }
 
-const UNDERSTOOD_LABEL: Record<ParsedField["field"], string> = {
-  title: "Title",
-  dueDate: "Date",
-  dueTime: "Time",
-  project: "Project",
-  priority: "Priority",
-};
-
 /** What the person changed by hand. Anything not changed follows the parser. */
 interface Overrides {
   title?: string;
@@ -125,7 +118,6 @@ function QuickAddForm({
         .then((result) => {
           if (!current) return;
           setParsed(result);
-          if (result.understood.some((item) => item.field !== "title")) setShowDetails(true);
         })
         .catch(() => {
           if (current) setParsed(null);
@@ -158,7 +150,6 @@ function QuickAddForm({
     : (projectList.find((p) => p.id === projectChoice)?.name ?? null);
 
   const canSave = hasText && title.trim().length > 0 && !busy;
-  const understood = live?.understood ?? [];
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -217,11 +208,20 @@ function QuickAddForm({
     }
   }
 
+  const chips = [
+    { key: "project", text: projectName ?? "Inbox" },
+    ...(dueDate ? [{ key: "date", text: describe("dueDate", dueDate, today) }] : []),
+    ...(dueDate && dueTime ? [{ key: "time", text: describe("dueTime", dueTime, today) }] : []),
+    ...(priority === "normal"
+      ? []
+      : [{ key: "priority", text: priority === "high" ? "High priority" : "Low priority" }]),
+  ];
+
   return (
     <form className="fz-sheet-body" onSubmit={save} data-testid="quick-add-form">
       <TextField
         label="What's on your mind?"
-        hint="For example: Call Sam tomorrow at 5pm #Work !high"
+        hint="Write it the way you say it: Call Sam tomorrow at 5pm #Work !high"
         value={text}
         onChange={(event) => {
           setText(event.target.value);
@@ -236,71 +236,58 @@ function QuickAddForm({
       />
 
       {!online ? (
-        <Notice>
-          You&apos;re offline. The task will be kept on this device and sent when you&apos;re back
-          online.
-        </Notice>
+        <Notice>You&apos;re offline. It waits on this device until you&apos;re back.</Notice>
       ) : null}
-
-      {understood.length > 0 ? (
-        <div className="fz-stack" data-testid="quick-add-understood">
-          <h3>What I understood</h3>
-          <ul className="fz-list" style={{ fontSize: "var(--text-sm)" }}>
-            {understood.map((item) => (
-              <li key={`${item.field}-${item.text}`}>
-                {UNDERSTOOD_LABEL[item.field]}: {describe(item.field, item.value, today)}{" "}
-                {item.text ? <span className="fz-muted">(from “{item.text}”)</span> : null}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-
-      <ExtensionSlot name="quick-add-assist" fallback={null}>
-        {ai.features && hasText && online ? (
-          <CaptureHint
-            key={text.trim()}
-            text={text.trim()}
-            today={today}
-            onUse={(parsedByAi) => {
-              // The AI reading fills the fields as a set; the person still corrects anything.
-              const named = parsedByAi.projectName?.trim().toLowerCase();
-              const existing = named
-                ? projectList.find((project) => project.name.toLowerCase() === named)
-                : undefined;
-              const project =
-                parsedByAi.projectId ??
-                existing?.id ??
-                (parsedByAi.projectName ? `${NEW_PROJECT_PREFIX}${parsedByAi.projectName}` : "");
-              setOverrides({
-                title: parsedByAi.title,
-                dueDate: parsedByAi.dueDate ?? "",
-                dueTime: parsedByAi.dueTime ?? "",
-                priority: parsedByAi.priority ?? "normal",
-                project,
-              });
-              setShowDetails(true);
-            }}
-          />
-        ) : undefined}
-      </ExtensionSlot>
 
       {hasText ? (
         <>
-          <Button
-            variant="quiet"
-            small
-            aria-expanded={showDetails}
-            aria-controls="quick-add-details"
-            onClick={() => setShowDetails((value) => !value)}
-            data-testid="quick-add-details-toggle"
-          >
-            {showDetails ? "Hide details" : "Review or add details"}
-          </Button>
+          <div className="fz-row">
+            <button
+              type="button"
+              className="fz-chips"
+              aria-expanded={showDetails}
+              aria-controls="quick-add-details"
+              aria-label={`Change details: ${chips.map((chip) => chip.text).join(", ")}`}
+              data-tip="Change the details"
+              onClick={() => setShowDetails((value) => !value)}
+              data-testid="quick-add-details-toggle"
+            >
+              {chips.map((chip) => (
+                <span key={chip.key}>{chip.text}</span>
+              ))}
+              <IconDown width={20} height={20} />
+            </button>
+            <ExtensionSlot name="quick-add-assist" fallback={null}>
+              {ai.features && online ? (
+                <CaptureHint
+                  key={text.trim()}
+                  text={text.trim()}
+                  onUse={(parsedByAi) => {
+                    // The AI reading fills the fields as a set; the person still corrects anything.
+                    const named = parsedByAi.projectName?.trim().toLowerCase();
+                    const existing = named
+                      ? projectList.find((project) => project.name.toLowerCase() === named)
+                      : undefined;
+                    const project =
+                      parsedByAi.projectId ??
+                      existing?.id ??
+                      (parsedByAi.projectName
+                        ? `${NEW_PROJECT_PREFIX}${parsedByAi.projectName}`
+                        : "");
+                    setOverrides({
+                      title: parsedByAi.title,
+                      dueDate: parsedByAi.dueDate ?? "",
+                      dueTime: parsedByAi.dueTime ?? "",
+                      priority: parsedByAi.priority ?? "normal",
+                      project,
+                    });
+                    setShowDetails(true);
+                  }}
+                />
+              ) : undefined}
+            </ExtensionSlot>
+          </div>
           <div id="quick-add-details" className="fz-stack" hidden={!showDetails}>
-            <p className="fz-muted" style={{ fontSize: "var(--text-sm)" }}>
-              You can change what was understood before adding this task.
-            </p>
             <div className="fz-two">
               <TextField
                 label="Title"
@@ -315,7 +302,7 @@ function QuickAddForm({
                 onChange={(event) => setOverrides((o) => ({ ...o, project: event.target.value }))}
                 data-testid="quick-add-project"
               >
-                <option value="">No project (Inbox)</option>
+                <option value="">Inbox</option>
                 {projectList.map((project) => (
                   <option key={project.id} value={project.id}>
                     {project.name}
@@ -337,12 +324,11 @@ function QuickAddForm({
                 type="time"
                 value={dueTime}
                 disabled={!dueDate}
-                hint={dueDate ? undefined : "Choose a date to set a time."}
+                hint={dueDate ? undefined : "Choose a date first."}
                 onChange={(event) => setOverrides((o) => ({ ...o, dueTime: event.target.value }))}
                 data-testid="quick-add-time"
               />
             </div>
-
             <ChoiceGroup<TaskPriority>
               legend="Priority"
               name="quick-add-priority"
@@ -356,18 +342,12 @@ function QuickAddForm({
               onChange={(value) => setOverrides((o) => ({ ...o, priority: value }))}
             />
           </div>
-          <p className="fz-muted" style={{ fontSize: "var(--text-sm)" }}>
-            {projectName ? `Goes to ${projectName}.` : "Goes to your Inbox."}
-          </p>
         </>
       ) : null}
 
       {problem ? <Notice role="alert">{problem}</Notice> : null}
 
       <div className="fz-sheet-foot">
-        <Button variant="quiet" onClick={onDone}>
-          Cancel
-        </Button>
         <Button type="submit" disabled={!canSave} data-testid="quick-add-save">
           {busy ? "Saving…" : online ? "Add task" : "Save on this device"}
         </Button>

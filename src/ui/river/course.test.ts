@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { berths, boatBerth, COURSES, pointAt } from "./course";
+import { berths, boatBerth, COURSES, labelSpots, pointAt } from "./course";
 
 test("every berth is inside the scene, in order, with room to tap on a small phone", () => {
   for (const [name, course] of Object.entries(COURSES)) {
@@ -27,4 +27,35 @@ test("the boat waits before the next open task and rests beyond the last", () =>
   assert.equal(boatBerth([false, true, false]), boatBerth([false, false, false]));
   assert(boatBerth([true, true, true]) > places[2]);
   assert(boatBerth(Array.from({ length: 10 }, () => true)) < 1);
+});
+
+test("a free place at the end keeps the boat at the next open task", () => {
+  const places = berths(4);
+  const at = boatBerth([true, false, false], 4);
+  assert(at > places[0] && at < places[1]);
+  assert(boatBerth([true, true, true], 4) > places[3]);
+});
+
+test("titles never cover a leaf or each other, and the first in line is always shown", () => {
+  for (const [name, course] of Object.entries(COURSES)) {
+    const width = name === "tall" ? 375 : 1030;
+    const scale = width / course.width;
+    for (let count = 1; count <= 10; count++) {
+      const places = berths(count).map((t) => {
+        const place = pointAt(course, t);
+        return { x: place.x * scale, y: place.y * scale };
+      });
+      const label = name === "tall" ? 130 : 170;
+      const spots = labelSpots(
+        places,
+        places.map(() => label),
+        { width, height: course.height * scale, leaf: 52, line: 28 },
+      );
+      assert(spots[0], `${name} ${count}: the first title shows`);
+      if (name === "wide" && count <= 5) assert(spots.every(Boolean), `${name} ${count}: all show`);
+      if (name === "tall" && count <= 5) assert(spots.every(Boolean), `${name} ${count}: all show`);
+      const shown = spots.filter(Boolean).length;
+      assert(shown >= Math.min(count, 7), `${name} ${count}: only ${shown} titles show`);
+    }
+  }
 });

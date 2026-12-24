@@ -42,11 +42,7 @@ export function NotificationsSection() {
 
   return (
     <section className="fz-section" aria-labelledby="notifications-title">
-      <h2 id="notifications-title">Notifications on this device</h2>
-      <p className="fz-muted" style={{ margin: "var(--space-1) 0 var(--space-4)" }}>
-        FlowZone sends a short note only when something on your list needs a look, and never during
-        your quiet hours.
-      </p>
+      <h2 id="notifications-title">Notifications</h2>
       <NotificationsPanel />
     </section>
   );
@@ -169,38 +165,32 @@ function NotificationsPanel() {
   return (
     <div className="fz-stack">
       {!view.configured ? (
-        <Notice>
-          Notifications aren&apos;t set up on this server yet. Everything else in FlowZone works as
-          usual.
-        </Notice>
+        <Notice>Notifications aren&apos;t set up on this server yet.</Notice>
       ) : null}
 
       {browser.kind === "install" ? <InstallGuide /> : null}
       {browser.kind === "unsupported" ? (
-        <Notice>
-          This browser can&apos;t send notifications. Everything else in FlowZone works as usual.
-        </Notice>
+        <Notice>This browser can&apos;t send notifications.</Notice>
       ) : null}
       {browser.kind === "denied" ? (
         <Notice>
-          Notifications are blocked for FlowZone in this browser. You can allow them in the
-          browser&apos;s site settings. Everything else still works.
+          Notifications are blocked. Allow them for FlowZone in your browser&apos;s site settings.
         </Notice>
       ) : null}
 
       {view.configured && browser.kind === "ready" && !browser.subscribed ? (
         <div className="fz-row">
           <Button variant="soft" onClick={() => void allowHere()} disabled={busy}>
-            Allow notifications on this device
+            Turn on for this device
           </Button>
         </div>
       ) : null}
 
       {view.configured && browser.kind === "ready" && browser.subscribed ? (
         <div className="fz-row">
-          <p style={{ margin: 0 }}>Notifications are on for this device.</p>
+          <p style={{ margin: 0 }}>On for this device.</p>
           <Button variant="line" small onClick={() => void sendTest()} disabled={busy}>
-            Send a test notification
+            Send a test
           </Button>
         </div>
       ) : null}
@@ -233,7 +223,7 @@ function DeviceList({
   onRemove: (device: NudgeDeviceView) => void;
 }) {
   if (view.devices.length === 0) {
-    return <p className="fz-muted">No devices yet.</p>;
+    return null;
   }
   return (
     <section aria-labelledby="devices-title" className="fz-stack">
