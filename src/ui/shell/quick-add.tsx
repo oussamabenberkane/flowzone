@@ -1,12 +1,15 @@
 "use client";
 
 /**
- * Quick add: the always-available box for capturing a task in plain language.
+ * Add: type anything, then tap where it goes. That tap saves it.
  *
- * - The text is read by the server's deterministic parser (POST /api/quick-add/parse). What it
- *   understood shows as chips, and they open the fields, so all of it can be corrected.
- * - Saving creates the task with a client request id, so a retry cannot make a second one.
- * - Offline, the task is kept on this device and sent later (ui/offline/capture-queue.ts).
+ * - Today puts the task on the river, Later keeps it in the Inbox (or its project), and Journal
+ *   makes it an entry. A later date in the words takes the place of Today and Later.
+ * - Enter uses the filled button: Today on the Today screen, Later everywhere else.
+ * - The text is read by the server's deterministic parser (POST /api/quick-add/parse). Everything
+ *   it understood can be corrected under Details.
+ * - Saving uses a client request id, so a retry cannot make a second one.
+ * - Offline, it is kept on this device and sent later (ui/offline/capture-queue.ts).
  * - "Today" is never decided here: dates come from the parser, which uses the person's time zone.
  */
 import {
@@ -19,9 +22,16 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
-import type { ParsedField, QuickAddView, TaskPriority } from "@/shared/views";
+import { usePathname, useRouter } from "next/navigation";
+import type { QuickAddView, TaskPriority } from "@/shared/views";
 import { isNetworkError, messageFor } from "@/ui/api/client";
-import { createProject, createTask, listProjects, parseQuickAdd } from "@/ui/api/resources";
+import {
+  createEntry,
+  createProject,
+  createTask,
+  listProjects,
+  parseQuickAdd,
+} from "@/ui/api/resources";
 import { invalidate, useQuery } from "@/ui/data/query";
 import { saveCapture } from "@/ui/offline/capture-queue";
 import { useOnline } from "@/ui/offline/connection";
@@ -29,12 +39,13 @@ import { dayLabel, timeLabel } from "@/ui/format";
 import { IconDown } from "@/ui/icons";
 import { Button, ChoiceGroup, Notice, SelectField, Sheet, TextField } from "@/ui/primitives";
 import { useToast } from "@/ui/toast";
-import { ExtensionSlot } from "@/ui/extensions/slots";
-import { CaptureHint } from "@/ui/ai/capture-hint";
-import { useAi } from "@/ui/ai/use-ai";
+import { addToToday, RIVER_FULL } from "@/ui/today/add-to-today";
 
 const NEW_PROJECT_PREFIX = "__new__:";
 const OFFLINE_SAVED = "Saved on this device. It will arrive when you're back online.";
+
+/** Where a tap sends it. "dated" is a task whose own date says when. */
+type Place = "today" | "later" | "dated" | "journal";
 
 interface QuickAddApi {
   open: (initialText?: string) => void;
@@ -60,7 +71,7 @@ export function QuickAddProvider({
   return (
     <QuickAddContext.Provider value={api}>
       {children}
-      <Sheet open={state.open} onClose={close} title="Capture" testId="quick-add-sheet">
+      <Sheet open={state.open} onClose={close} title="Add" testId="quick-add-sheet">
         <QuickAddForm
           key={state.key}
           initialText={state.initialText}
@@ -98,7 +109,8 @@ function QuickAddForm({
 }) {
   const online = useOnline();
   const toast = useToast();
-  const ai = useAi();
+  const router = useRouter();
+  const onTodayScreen = usePathname() === "/today";
   const projects = useQuery("projects", listProjects);
   const [text, setText] = useState(initialText);
   const [parsed, setParsed] = useState<QuickAddView | null>(null);
@@ -106,7 +118,7 @@ function QuickAddForm({
   const [showDetails, setShowDetails] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  // One id per capture. Retries reuse it, so a repeated tap cannot create a second task.
+  // One id per thing added. Retries reuse it, so a repeated tap cannot create a second task.
   const [requestId] = useState(() => crypto.randomUUID());
 
   // Ask the parser, a moment after the person stops typing. Only when a connection exists.
@@ -151,77 +163,165 @@ function QuickAddForm({
 
   const canSave = hasText && title.trim().length > 0 && !busy;
 
-  async function save(event: FormEvent) {
-    event.preventDefault();
+  // A date after today is its own answer to "where", so it takes the place of Today and Later.
+  const dated = dueDate !== "" && today !== null && dueDate !== today;
+  const places: { place: Place; label: string }[] = !online
+    ? [
+        { place: "later", label: "Task" },
+        { place: "journal", label: "Journal" },
+      ]
+    : dated
+      ? [
+          { place: "dated", label: whenText(dueDate, dueTime, today) },
+          { place: "journal", label: "Journal" },
+        ]
+      : [
+          { place: "today", label: dueTime ? `Today ${timeLabel(dueTime)}` : "Today" },
+          ...(dueDate ? [] : [{ place: "later" as const, label: "Later" }]),
+          { place: "journal", label: "Journal" },
+        ];
+  const usual: Place =
+    places.find(({ place }) => place === (onTodayScreen ? "today" : "later"))?.place ??
+    places[0].place;
+
+  async function save(place: Place) {
     if (!canSave) return;
     setProblem(null);
     setBusy(true);
-
-    const fields = {
-      title: title.trim(),
-      dueDate: dueDate || null,
-      dueTime: dueTime || null,
-      priority,
-    };
-
     try {
-      if (!online) {
-        // Plain typed text with no corrections is read by the server when it syncs.
-        const untouched = Object.keys(overrides).length === 0;
-        await saveCapture(
-          untouched
-            ? { text: text.trim() }
-            : { fields: { ...fields, projectId: creatingProject ? null : projectChoice || null } },
-        );
-        toast.show(OFFLINE_SAVED);
-        onDone();
-        return;
-      }
-
-      let projectId: string | null = creatingProject ? null : projectChoice || null;
-      if (creatingProject) {
-        const project = await createProject({
-          name: projectName ?? "Project",
-          clientRequestId: `${requestId}-project`,
-        });
-        projectId = project.id;
-      }
-      await createTask({ ...fields, projectId, clientRequestId: requestId });
-      await invalidate("inbox", "today", "tasks", "fresh-look", "projects");
-      toast.show(projectName ? `Added to ${projectName}` : "Added to your Inbox");
-      onDone();
+      if (place === "journal") await saveEntry();
+      else await saveTask(place);
     } catch (error) {
-      if (isNetworkError(error)) {
-        // The connection dropped mid-save. Keep the task on this device rather than lose it.
-        // The same request id as the attempt: if the server did get it, the queued copy finds that task.
-        await saveCapture({
-          fields: { ...fields, projectId: creatingProject ? null : projectChoice || null },
-          clientRequestId: requestId,
-        }).catch(() => undefined);
-        toast.show(OFFLINE_SAVED);
-        onDone();
-      } else {
-        setProblem(messageFor(error));
-      }
+      setProblem(messageFor(error));
     } finally {
       setBusy(false);
     }
   }
 
+  async function saveEntry() {
+    // The words as they were typed: an entry has no date or project to read out of them.
+    const body = text.trim();
+    try {
+      if (!online) {
+        await saveCapture({ entry: { body } });
+        toast.show(OFFLINE_SAVED);
+      } else {
+        const entry = await createEntry({ body, clientRequestId: requestId });
+        await invalidate("entries");
+        toast.show("Saved in your journal.", {
+          actionLabel: "Open",
+          onAction: () => router.push(`/journal/${entry.id}`),
+        });
+      }
+    } catch (error) {
+      if (!isNetworkError(error)) throw error;
+      await saveCapture({ entry: { body }, clientRequestId: requestId });
+      toast.show(OFFLINE_SAVED);
+    }
+    onDone();
+  }
+
+  async function saveTask(place: Exclude<Place, "journal">) {
+    const untouched = Object.keys(overrides).length === 0;
+    if (!online) {
+      // Plain typed text with no corrections is read by the server when it syncs.
+      await saveCapture(
+        untouched
+          ? { text: text.trim() }
+          : {
+              fields: {
+                title: title.trim(),
+                dueDate: dueDate || null,
+                dueTime: dueTime || null,
+                priority,
+                projectId: creatingProject ? null : projectChoice || null,
+              },
+            },
+      );
+      toast.show(OFFLINE_SAVED);
+      onDone();
+      return;
+    }
+
+    let fields = {
+      title: title.trim(),
+      dueDate: dueDate || null,
+      dueTime: dueTime || null,
+      priority,
+    };
+    let projectId: string | null = creatingProject ? null : projectChoice || null;
+    let newProject = creatingProject ? projectName : null;
+    let named = projectName;
+    try {
+      // Someone quick can tap before the words were read. Read them now rather than lose a date.
+      if (!live && untouched) {
+        const read = await parseQuickAdd({ text: text.trim() });
+        fields = {
+          title: read.title || fields.title,
+          dueDate: read.dueDate ?? null,
+          dueTime: read.dueTime ?? null,
+          priority: read.priority ?? "normal",
+        };
+        projectId = read.projectId ?? null;
+        newProject = projectId ? null : (read.projectName ?? null);
+        named = projectList.find((item) => item.id === projectId)?.name ?? newProject;
+      }
+      if (newProject !== null) {
+        const project = await createProject({
+          name: newProject,
+          clientRequestId: `${requestId}-project`,
+        });
+        projectId = project.id;
+      }
+      const task = await createTask({ ...fields, projectId, clientRequestId: requestId });
+
+      const later = fields.dueDate !== null && today !== null && fields.dueDate !== today;
+      const home = named ? `In ${named}.` : "In your Inbox.";
+      let message =
+        later && fields.dueDate
+          ? `Added for ${whenText(fields.dueDate, fields.dueTime ?? "", today).replace("Tomorrow", "tomorrow")}.`
+          : home;
+      if (place === "today" && !later) {
+        // The task is safe by now, so a plan that cannot take it is not a failed save.
+        const added = await addToToday(task.id).catch(() => "busy" as const);
+        message =
+          added === "added"
+            ? "On today's river."
+            : added === "full"
+              ? `${RIVER_FULL} ${home}`
+              : `${home} Today couldn't be changed just now.`;
+      }
+      await invalidate("inbox", "today", "tasks", "fresh-look", "projects");
+      toast.show(message);
+    } catch (error) {
+      if (!isNetworkError(error)) throw error;
+      // The connection dropped mid-save. Keep the task on this device rather than lose it.
+      // The same request id as the attempt: if the server did get it, the queued copy finds that task.
+      await saveCapture({ fields: { ...fields, projectId }, clientRequestId: requestId });
+      toast.show(OFFLINE_SAVED);
+    }
+    onDone();
+  }
+
+  // What the buttons do not already say.
   const chips = [
-    { key: "project", text: projectName ?? "Inbox" },
-    ...(dueDate ? [{ key: "date", text: describe("dueDate", dueDate, today) }] : []),
-    ...(dueDate && dueTime ? [{ key: "time", text: describe("dueTime", dueTime, today) }] : []),
-    ...(priority === "normal"
-      ? []
-      : [{ key: "priority", text: priority === "high" ? "High priority" : "Low priority" }]),
+    ...(projectName ? [projectName] : []),
+    ...(priority === "normal" ? [] : [priority === "high" ? "High priority" : "Low priority"]),
   ];
 
   return (
-    <form className="fz-sheet-body" onSubmit={save} data-testid="quick-add-form">
+    <form
+      className="fz-sheet-body"
+      onSubmit={(event: FormEvent) => {
+        event.preventDefault();
+        void save(usual);
+      }}
+      data-testid="quick-add-form"
+    >
       <TextField
         label="What's on your mind?"
-        hint="Write it the way you say it: Call Sam tomorrow at 5pm #Work !high"
+        placeholder="Call Sam tomorrow at 5pm"
+        hint="Dates, times, #project and !high in your words are understood."
         value={text}
         onChange={(event) => {
           setText(event.target.value);
@@ -239,54 +339,38 @@ function QuickAddForm({
         <Notice>You&apos;re offline. It waits on this device until you&apos;re back.</Notice>
       ) : null}
 
+      <fieldset className="fz-places" disabled={!canSave}>
+        <legend>Where does it go?</legend>
+        {places.map(({ place, label }) => (
+          <Button
+            key={place}
+            // Enter presses the one submit button, which is the filled one.
+            type={place === usual ? "submit" : "button"}
+            variant={place === usual ? "primary" : "line"}
+            onClick={place === usual ? undefined : () => void save(place)}
+            data-testid={place === usual ? "quick-add-save" : `quick-add-${place}`}
+          >
+            {label}
+          </Button>
+        ))}
+      </fieldset>
+
       {hasText ? (
         <>
-          <div className="fz-row">
-            <button
-              type="button"
-              className="fz-chips"
-              aria-expanded={showDetails}
-              aria-controls="quick-add-details"
-              aria-label={`Change details: ${chips.map((chip) => chip.text).join(", ")}`}
-              data-tip="Change the details"
-              onClick={() => setShowDetails((value) => !value)}
-              data-testid="quick-add-details-toggle"
-            >
-              {chips.map((chip) => (
-                <span key={chip.key}>{chip.text}</span>
-              ))}
-              <IconDown width={20} height={20} />
-            </button>
-            <ExtensionSlot name="quick-add-assist" fallback={null}>
-              {ai.features && online ? (
-                <CaptureHint
-                  key={text.trim()}
-                  text={text.trim()}
-                  onUse={(parsedByAi) => {
-                    // The AI reading fills the fields as a set; the person still corrects anything.
-                    const named = parsedByAi.projectName?.trim().toLowerCase();
-                    const existing = named
-                      ? projectList.find((project) => project.name.toLowerCase() === named)
-                      : undefined;
-                    const project =
-                      parsedByAi.projectId ??
-                      existing?.id ??
-                      (parsedByAi.projectName
-                        ? `${NEW_PROJECT_PREFIX}${parsedByAi.projectName}`
-                        : "");
-                    setOverrides({
-                      title: parsedByAi.title,
-                      dueDate: parsedByAi.dueDate ?? "",
-                      dueTime: parsedByAi.dueTime ?? "",
-                      priority: parsedByAi.priority ?? "normal",
-                      project,
-                    });
-                    setShowDetails(true);
-                  }}
-                />
-              ) : undefined}
-            </ExtensionSlot>
-          </div>
+          <button
+            type="button"
+            className="fz-chips"
+            aria-expanded={showDetails}
+            aria-controls="quick-add-details"
+            onClick={() => setShowDetails((value) => !value)}
+            data-testid="quick-add-details-toggle"
+          >
+            Details
+            {chips.map((chip) => (
+              <span key={chip}>{chip}</span>
+            ))}
+            <IconDown width={20} height={20} aria-hidden="true" />
+          </button>
           <div id="quick-add-details" className="fz-stack" hidden={!showDetails}>
             <div className="fz-two">
               <TextField
@@ -346,18 +430,11 @@ function QuickAddForm({
       ) : null}
 
       {problem ? <Notice role="alert">{problem}</Notice> : null}
-
-      <div className="fz-sheet-foot">
-        <Button type="submit" disabled={!canSave} data-testid="quick-add-save">
-          {busy ? "Saving…" : online ? "Add task" : "Save on this device"}
-        </Button>
-      </div>
     </form>
   );
 }
 
-function describe(field: ParsedField["field"], value: string, today: string | null): string {
-  if (field === "dueTime") return timeLabel(value);
-  if (field === "dueDate") return today ? dayLabel(value, today) : value;
-  return value;
+function whenText(date: string, time: string, today: string | null): string {
+  const day = today ? dayLabel(date, today) : date;
+  return time ? `${day} ${timeLabel(time)}` : day;
 }

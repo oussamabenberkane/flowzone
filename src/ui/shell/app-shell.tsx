@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The app shell: the top bar with the always-available Capture button, navigation (a bottom
+ * The app shell: the top bar with the always-available Add button, navigation (a bottom
  * bar on phones, a side rail on wide screens), the offline and sync line, and the persistent
  * global-assistant area. Every signed-in screen lives inside it.
  */
@@ -38,7 +38,7 @@ import { FirstRunChoices } from "@/ui/ai/first-run";
 import { GlobalAssistant } from "@/ui/ai/assistant";
 import { useAi } from "@/ui/ai/use-ai";
 import { QuickAddProvider, useQuickAdd } from "./quick-add";
-import { PaletteToggle } from "./palette-toggle";
+import { useBarColor } from "@/ui/a11y/bar-color";
 import { WorkspaceTools } from "./workspace-tools";
 import type { SearchAdapter } from "@/ui/workspace/contracts";
 import { LevelMeter } from "@/ui/progress/level-meter";
@@ -78,6 +78,7 @@ function ShellFrame({ children, search, onboarding }: AppShellProps) {
   const pathname = usePathname();
   useFirstRunSetup();
   useCaptureOwnerAndSync();
+  useBarColor();
 
   // The date comes from the server's Today, shared with the Today screen (one request, one cache).
   const today = useToday();
@@ -175,7 +176,6 @@ function Topbar({ search }: { search?: SearchAdapter }) {
       </Link>
       <div className="fz-topbar-actions">
         <WorkspaceTools search={search} />
-        <PaletteToggle />
         {/* Only offered once Tasks and chat is on. With AI off the top bar is the plain app. */}
         <ExtensionSlot name="global-assistant">
           {ai.features ? <GlobalAssistant /> : undefined}
@@ -183,7 +183,7 @@ function Topbar({ search }: { search?: SearchAdapter }) {
       </div>
       <Button small onClick={() => quickAdd.open()} data-testid="quick-add-button">
         <IconPlus aria-hidden="true" width={18} height={18} />
-        Capture
+        Add
       </Button>
     </div>
   );
@@ -249,7 +249,7 @@ function SyncLine() {
         style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", flexWrap: "wrap" }}
       >
         <span>
-          {count === 1 ? "One saved capture" : `${count} saved captures`} couldn&apos;t be sent yet.{" "}
+          {count === 1 ? "One saved thing" : `${count} saved things`} couldn&apos;t be sent yet.{" "}
           {refused.problem}
         </span>
         <Button variant="quiet" small onClick={() => void flushCaptures()}>

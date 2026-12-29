@@ -118,14 +118,6 @@
   color: var(--glow-text);
 }
 
-.reward {
-  max-width: 48ch;
-  color: var(--ink-soft);
-}
-.reward strong {
-  color: var(--glow-text);
-}
-
 /* Moments */
 .moments {
   position: fixed;

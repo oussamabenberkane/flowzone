@@ -1,18 +1,20 @@
 "use client";
 
 /**
- * Focus: one task, one step at a time. The leaf is the only thing on screen that matters.
+ * Focus: one task, one step at a time, on one screen.
  *
  * - The current step is the first open step, or the task itself when it has no steps.
- * - The timer is OFF until the person starts it. It counts down from the task's estimate
- *   (or 25 minutes). When it ends it says so once, without sound or pressure.
- * - "Park a thought" saves a journal entry linked to this task, so an idea is not lost or acted on now.
- * - Completing a step offers the next one. Optional recording is separately consented.
+ * - Opening the screen starts the timer. It counts down from the task's estimate (or 25 minutes)
+ *   and can be paused. When it ends it says so once, without sound or pressure.
+ * - Finishing a step offers the next one, and finishing the task offers the next one of today.
+ * - "I'm stuck", parking a thought and sound wait behind one button each.
+ * - Recording focus time is a separate choice, made in Settings, and the screen always says
+ *   whether it is on.
  *
- * The extension point `task-assist` sits under the step ("I'm stuck", break down).
+ * The extension point `task-assist` sits with those buttons ("I'm stuck", break down).
  */
 import Link from "next/link";
-import { Component, useRef, useState, type ReactNode } from "react";
+import { Component, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import type { TaskDetailView, TaskView } from "@/shared/views";
 import { messageFor } from "@/ui/api/client";
@@ -22,11 +24,12 @@ import { DEFAULT_WORKSPACE_PREFERENCES } from "@/shared/workspace";
 import { useWorldLight } from "@/ui/world/use-world-light";
 import { FocusRiver } from "./focus-river";
 import { useFocusSession } from "./use-focus-session";
-import { FocusReward } from "@/ui/progress/focus-reward";
 import styles from "./focus.module.css";
 import { useQuery } from "@/ui/data/query";
 import { ExtensionSlot } from "@/ui/extensions/slots";
-import { LeafCheck } from "@/ui/leaf";
+import { IconBack } from "@/ui/icons";
+import { nextPlannedTask } from "@/ui/today/planning";
+import { loadToday, TODAY_KEY } from "@/ui/today/today-data";
 import { completeNow, refreshTaskViews, reopenNow } from "@/ui/tasks/task-actions";
 import { Button, EmptyState, LoadingLine, Notice, TextAreaField } from "@/ui/primitives";
 import { useToast } from "@/ui/toast";
@@ -81,17 +84,15 @@ function FocusBody({ task }: { task: TaskDetailView }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [thought, setThought] = useState("");
   const [parking, setParking] = useState(false);
-  const [parked, setParked] = useState(0);
   const pendingThought = useRef<{ body: string; id: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [minimal, setMinimal] = useState(false);
-  const [soundOpen, setSoundOpen] = useState(false);
-  const [environment, setEnvironment] = useState<"woodland" | "moonlit" | null>(null);
-  const [light, setLight] = useState<"day" | "night" | null>(null);
+  const [panel, setPanel] = useState<"thought" | "sound" | null>(null);
+  // A repeating task moves on to its next day when done, so its status alone cannot say "finished".
+  const [doneForNow, setDoneForNow] = useState(false);
   const preferences = useQuery(WORKSPACE_PREFERENCES_KEY, workspacePreferencesAdapter.load);
   const settings = useQuery("settings", getSettings);
   const prefs = preferences.data ?? DEFAULT_WORKSPACE_PREFERENCES;
-  const accountLight = useWorldLight(prefs.lightMode, settings.data?.timeZone ?? "UTC");
+  const light = useWorldLight(prefs.lightMode, settings.data?.timeZone ?? "UTC");
   const session = useFocusSession(
     task.id,
     task.estimateMinutes ?? DEFAULT_TIMER_MINUTES,
@@ -105,6 +106,21 @@ function FocusBody({ task }: { task: TaskDetailView }) {
   const current = step ?? (taskDone ? null : task);
   const repeating = task.recurrence !== null;
   const paused = task.recurrence?.paused === true;
+  const finished = taskDone || doneForNow;
+  const plan = useQuery(TODAY_KEY, loadToday).data?.today.plan.tasks ?? [];
+  const nextTask = nextPlannedTask(plan.filter((item) => item.id !== task.id));
+
+  // Starts by itself once it is known whether this time is recorded. A hidden page stays off and
+  // shows the button instead.
+  const waiting = preferences.status === "loading" || finished || paused;
+  const begin = useEffectEvent(() => {
+    if (session.state === "off") session.resume();
+  });
+  useEffect(() => {
+    if (waiting) return;
+    const timer = window.setTimeout(begin, 0);
+    return () => window.clearTimeout(timer);
+  }, [waiting]);
 
   async function complete(target: TaskView, label: string) {
     if (busy) return;
@@ -112,6 +128,10 @@ function FocusBody({ task }: { task: TaskDetailView }) {
     setProblem(null);
     try {
       await completeNow(target);
+      if (target.id === task.id) {
+        if (session.state !== "off" && session.state !== "ended") session.end();
+        setDoneForNow(repeating);
+      }
       await refreshTaskViews(task.id);
       toast.show(label);
     } catch (error) {
@@ -150,7 +170,8 @@ function FocusBody({ task }: { task: TaskDetailView }) {
       });
       pendingThought.current = null;
       setThought("");
-      setParked((count) => count + 1);
+      setPanel(null);
+      toast.show("Parked in your journal.");
       await refreshTaskViews(task.id);
     } catch (error) {
       setProblem(messageFor(error));
@@ -159,63 +180,84 @@ function FocusBody({ task }: { task: TaskDetailView }) {
     }
   }
 
-  const shownLight = light ?? accountLight;
-  const shownEnvironment = environment ?? prefs.environment;
-  const showRiver = !minimal && prefs.sceneEnabled;
+  const panelButton = (name: "thought" | "sound", label: string) => (
+    <Button
+      variant="quiet"
+      small
+      aria-expanded={panel === name}
+      onClick={() => setPanel(panel === name ? null : name)}
+      data-testid={`focus-${name}`}
+    >
+      {label}
+    </Button>
+  );
+
   return (
-    <div className={styles.focus} data-river={showRiver} data-testid="focus-screen">
+    <div className={styles.focus} data-river={prefs.sceneEnabled} data-testid="focus-screen">
       <div className={styles.topbar}>
-        <Link href={`/tasks/${task.id}`}>Back to this task</Link>
-        <Button variant="line" small onClick={() => setMinimal(!minimal)} aria-pressed={minimal}>
-          {minimal ? "Show river" : "Minimal view"}
-        </Button>
+        <Link href="/today" className="fz-button fz-button--quiet fz-button--small">
+          <IconBack width={20} height={20} aria-hidden="true" /> Today
+        </Link>
       </div>
-      {showRiver ? (
+      {prefs.sceneEnabled ? (
         <div className={styles.scene}>
           <FocusRiver
-            travelled={taskDone ? 1 : session.elapsed / session.duration}
-            light={shownLight}
-            environment={shownEnvironment}
+            travelled={finished ? 1 : session.elapsed / session.duration}
+            light={light}
+            environment={prefs.environment}
           />
-          <div className={styles.sceneTools}>
-            <Button
-              variant="quiet"
-              small
-              onClick={() =>
-                setEnvironment(shownEnvironment === "woodland" ? "moonlit" : "woodland")
-              }
-            >
-              Preview {shownEnvironment === "woodland" ? "moonlit" : "woodland"}
-            </Button>
-            <Button
-              variant="quiet"
-              small
-              onClick={() => setLight(shownLight === "day" ? "night" : "day")}
-            >
-              Preview {shownLight === "day" ? "night" : "day"}
-            </Button>
-          </div>
         </div>
       ) : null}
       <div className={styles.work}>
-        <div className={styles.current}>
-          {taskDone ? (
-            <>
+        {finished ? (
+          <>
+            <div className={styles.current}>
               <h1 className="fz-focus-step">{task.title}</h1>
-              <p className="fz-muted">Done. Nicely finished.</p>
-              <Button variant="line" small disabled={busy} onClick={() => void reopenTask()}>
-                Reopen it
-              </Button>
-            </>
-          ) : (
-            <>
-              <div className={styles.step}>
-                {current ? (
-                  <LeafCheck
-                    title={current.title}
-                    status={current.status}
+              <p role="status">{doneForNow ? "Done for this time." : "Done. Nicely finished."}</p>
+            </div>
+            <div className={styles.main}>
+              {nextTask ? (
+                <Link
+                  href={`/focus/${nextTask.id}`}
+                  className={`fz-button ${styles.nextTask}`}
+                  data-testid="focus-next-task"
+                >
+                  <span>Next: {nextTask.title}</span>
+                </Link>
+              ) : (
+                <Link href="/today" className="fz-button">
+                  Back to Today
+                </Link>
+              )}
+              {taskDone ? (
+                <Button variant="quiet" disabled={busy} onClick={() => void reopenTask()}>
+                  Not done yet
+                </Button>
+              ) : null}
+            </div>
+          </>
+        ) : (
+          <>
+            <div className={styles.current}>
+              <h1 className="fz-focus-step" data-testid="focus-step">
+                {current?.title}
+              </h1>
+              {step ? <p className="fz-muted">A step in “{task.title}”</p> : null}
+              {paused ? <p className="fz-muted">This one is paused for now.</p> : null}
+              {step && openSteps.length > 1 ? (
+                <p className={styles.small} data-testid="focus-next">
+                  Next: {openSteps[1].title}
+                </p>
+              ) : null}
+            </div>
+            <FocusTimer
+              session={session}
+              minutes={task.estimateMinutes ?? DEFAULT_TIMER_MINUTES}
+              done={
+                current ? (
+                  <Button
                     disabled={paused || busy}
-                    onToggle={() =>
+                    onClick={() =>
                       void complete(
                         current,
                         step
@@ -227,171 +269,145 @@ function FocusBody({ task }: { task: TaskDetailView }) {
                             : "Done.",
                       )
                     }
-                    testId="focus-done"
-                  />
-                ) : null}
-                <h1 className="fz-focus-step" data-testid="focus-step">
-                  {current?.title}
-                </h1>
-              </div>
-              {step ? <p className="fz-muted">A step in “{task.title}”</p> : null}
-              {paused ? <p className="fz-muted">This one is paused for now.</p> : null}
-              {step && openSteps.length > 1 ? (
-                <p
-                  className="fz-muted"
-                  style={{ fontSize: "var(--text-sm)" }}
-                  data-testid="focus-next"
-                >
-                  Next: {openSteps[1].title}
-                </p>
-              ) : null}
-            </>
-          )}
-        </div>
+                    data-testid="focus-done"
+                  >
+                    {step ? "Step done" : "Done"}
+                  </Button>
+                ) : null
+              }
+            />
+          </>
+        )}
 
-        <FocusTimer session={session} minutes={task.estimateMinutes ?? DEFAULT_TIMER_MINUTES} />
-        {!minimal ? <FocusReward /> : null}
-        <p className={styles.disclosure}>
-          {prefs.focusCollectionEnabled && preferences.status === "ready"
-            ? "Your focus time is recorded: only which task and how long."
-            : "The timer stays on this page. Your focus time is not recorded."}{" "}
-          Leaving the page pauses it, and reloading starts a new one.
-        </p>
         {session.recordingError ? (
           <Notice role="status">
-            Focus recording stopped. The local timer and task controls still work. This interval
-            will not be backfilled.
+            Focus recording stopped. The timer still works, but this time is not saved.
           </Notice>
         ) : null}
-
-        <ExtensionSlot name="task-assist" fallback={null}>
-          {ai.features ? (
-            <TaskAssist taskId={task.id} label="I'm stuck" testId="focus-task-assist" />
-          ) : undefined}
-        </ExtensionSlot>
-
-        <section
-          className="fz-stack"
-          style={{ width: "100%", textAlign: "left" }}
-          aria-labelledby="park-title"
-        >
-          <h2 id="park-title">Park a thought</h2>
-          <p className="fz-muted" style={{ fontSize: "var(--text-sm)" }}>
-            Save an idea to this task so it is not lost. You do not have to act on it now.
-          </p>
-          <TextAreaField
-            label="Your thought"
-            value={thought}
-            onChange={(event) => setThought(event.target.value)}
-            maxLength={20000}
-            disabled={parking}
-            rows={3}
-            data-testid="park-input"
-          />
-          <div className="fz-row">
-            <Button
-              variant="line"
-              onClick={() => void park()}
-              disabled={parking || !thought.trim()}
-              data-testid="park-save"
-            >
-              {parking ? "Parking…" : "Park it"}
-            </Button>
-            {parked > 0 ? (
-              <span role="status" className="fz-muted" style={{ fontSize: "var(--text-sm)" }}>
-                Parked. It is in your journal, linked to this task.
-              </span>
-            ) : null}
-          </div>
-        </section>
-
         {problem ? <Notice role="alert">{problem}</Notice> : null}
-        <Button variant="line" onClick={() => setSoundOpen(!soundOpen)} aria-expanded={soundOpen}>
-          {soundOpen ? "Close sound controls" : "Sound options"}
-        </Button>
-        {soundOpen ? (
-          <OptionalSoundBoundary>
-            <AudioControls />
-          </OptionalSoundBoundary>
-        ) : null}
+
+        {finished ? null : (
+          <>
+            <div className={styles.tools}>
+              <ExtensionSlot name="task-assist" fallback={null}>
+                {ai.features ? (
+                  <TaskAssist taskId={task.id} label="I'm stuck" testId="focus-task-assist" />
+                ) : undefined}
+              </ExtensionSlot>
+              {panelButton("thought", "Park a thought")}
+              {panelButton("sound", "Sound")}
+            </div>
+            {panel === "thought" ? (
+              <form
+                className={styles.panel}
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void park();
+                }}
+              >
+                <TextAreaField
+                  label="Your thought"
+                  hint="Saved in your journal, linked to this task."
+                  value={thought}
+                  onChange={(event) => setThought(event.target.value)}
+                  maxLength={20000}
+                  disabled={parking}
+                  rows={2}
+                  autoFocus
+                  data-testid="park-input"
+                />
+                <Button
+                  type="submit"
+                  variant="line"
+                  disabled={parking || !thought.trim()}
+                  data-testid="park-save"
+                >
+                  {parking ? "Parking…" : "Park it"}
+                </Button>
+              </form>
+            ) : null}
+            {panel === "sound" ? (
+              <div className={styles.panel}>
+                <OptionalSoundBoundary>
+                  <AudioControls />
+                </OptionalSoundBoundary>
+              </div>
+            ) : null}
+            <p className={styles.small}>
+              {prefs.focusCollectionEnabled && preferences.status === "ready"
+                ? "Your focus time is recorded: only which task and how long."
+                : "Your focus time is not recorded."}{" "}
+              <Link href="/settings#progress-title">Change</Link>
+            </p>
+          </>
+        )}
       </div>
     </div>
   );
 }
 
-/**
- * The optional timer. It starts only when the person asks. Counts down in whole seconds and
- * announces the end once, politely, in a live region.
- */
+/** The clock and the two buttons that matter. The end is announced once, in a live region. */
 function FocusTimer({
   minutes,
   session,
+  done,
 }: {
   minutes: number;
   session: ReturnType<typeof useFocusSession>;
+  /** The button that finishes the step. It leads, beside whatever the clock offers. */
+  done: ReactNode;
 }) {
   const { state } = session;
   const remaining = Math.max(0, Math.ceil((session.duration - session.elapsed) / 1000));
-
-  if (state === "off") {
-    return (
-      <div className="fz-stack" style={{ justifyItems: "start" }}>
-        <Button variant="line" onClick={session.resume} data-testid="timer-start">
-          Start a {minutes} minute timer
-        </Button>
-        <p className="fz-muted" style={{ fontSize: "var(--text-sm)" }}>
-          The timer is off until you start it.
-        </p>
-      </div>
-    );
-  }
-
   const mm = Math.floor(remaining / 60)
     .toString()
     .padStart(2, "0");
   const ss = (remaining % 60).toString().padStart(2, "0");
+  const note =
+    state === "ended"
+      ? "Time's up. Keep going, or take a breath."
+      : state === "needs-resume"
+        ? "Paused after five quiet minutes."
+        : state === "paused"
+          ? "Paused."
+          : "";
 
   return (
-    <div className="fz-stack" style={{ justifyItems: "start" }} data-testid="timer">
-      <p
-        className="fz-timer"
-        aria-label={`${Math.floor(remaining / 60)} minutes ${remaining % 60} seconds left`}
-      >
-        {mm}:{ss}
-      </p>
-      <p role="status" className="fz-muted" style={{ fontSize: "var(--text-sm)" }}>
-        {state === "ended"
-          ? "Time's up. Keep going, or take a breath."
-          : state === "needs-resume"
-            ? "Paused after five minutes without interaction. Resume when you choose."
-            : state === "paused"
-              ? "Paused. Resume when you choose."
-              : "Going."}
-      </p>
-      <div className="fz-row">
+    <>
+      <div data-testid="timer">
+        <p
+          className={styles.clock}
+          role="timer"
+          aria-label={`${Math.floor(remaining / 60)} minutes ${remaining % 60} seconds left`}
+        >
+          {mm}:{ss}
+        </p>
+        <p role="status" className={styles.small}>
+          {note}
+        </p>
+      </div>
+      <div className={styles.main}>
+        {done}
         {state === "running" ? (
-          <Button variant="line" small onClick={session.pause}>
+          <Button variant="line" onClick={session.pause}>
             Pause
           </Button>
-        ) : null}
-        {state === "paused" || state === "needs-resume" ? (
-          <Button small onClick={session.resume}>
-            Resume
-          </Button>
-        ) : null}
-        {state !== "ended" ? (
-          <Button variant="quiet" small onClick={session.end}>
-            End timer
+        ) : state === "ended" ? (
+          <Button
+            variant="line"
+            onClick={() => {
+              session.reset();
+              session.resume();
+            }}
+          >
+            {minutes} more min
           </Button>
         ) : (
-          <>
-            <p className="fz-muted">The timer ended. Your task stays open until you complete it.</p>
-            <Button variant="line" onClick={session.reset}>
-              Set up another timer
-            </Button>
-          </>
+          <Button variant="line" onClick={session.resume} data-testid="timer-start">
+            {state === "off" ? "Start timer" : "Resume"}
+          </Button>
         )}
       </div>
-    </div>
+    </>
   );
 }

@@ -26,7 +26,7 @@ import { useToast } from "@/ui/toast";
 import { useLight } from "@/ui/world/use-world-light";
 import { Bank } from "./bank";
 import { PlanSheet } from "./plan-sheet";
-import { movePlannedTask, writePlan } from "./planning";
+import { movePlannedTask, nextPlannedTask, writePlan } from "./planning";
 import { loadToday, TODAY_KEY, type TodayData } from "./today-data";
 import { TodayRiver, useMovingWater } from "./today-river";
 import styles from "./today-river.module.css";
@@ -126,6 +126,7 @@ export function TodayScreen() {
             today={date}
             timeZone={today.timeZone}
             freshLook={freshLook.items}
+            next={nextPlannedTask(tasks)}
             onChoose={tasks.length > 0 ? () => setPlanOpen(true) : undefined}
           />
         )}

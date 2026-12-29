@@ -268,7 +268,7 @@ export function TodayRiver({
               ) : (
                 <>
                   <Link href={`/focus/${open.id}`} className="fz-button">
-                    Focus
+                    Start
                   </Link>
                   <Button
                     variant="soft"

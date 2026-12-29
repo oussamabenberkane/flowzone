@@ -163,7 +163,7 @@ function PlanSheetBody({
       {suggestions.status === "loading" && !suggestions.data ? (
         <LoadingLine label="Finding a few for today…" />
       ) : options.size === 0 ? (
-        <Notice>No open tasks yet. Capture one first.</Notice>
+        <Notice>No open tasks yet. Add one first.</Notice>
       ) : (
         <ul className="fz-tiles" aria-label="Tasks for today" data-testid="plan-options">
           {[...options.values()].map(({ task, detail }) => {

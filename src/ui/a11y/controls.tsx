@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Embeddable accessibility controls: text size, a dyslexia-friendly font, and less motion.
+ * Embeddable accessibility controls: colours, text size, a dyslexia-friendly font, and less motion.
  * They are small, self-contained and save to this device (see prefs.ts). The Settings screen
  * places them; the Frontend AI agent may move them, but should keep them together.
  */
@@ -13,6 +13,7 @@ import {
   subscribePrefs,
   writePrefs,
   type AccessibilityPrefs,
+  type PaletteChoice,
   type TextSize,
 } from "./prefs";
 
@@ -26,6 +27,17 @@ export function AccessibilityControls() {
 
   return (
     <div className="fz-stack" data-testid="accessibility-controls">
+      <ChoiceGroup<PaletteChoice>
+        legend="Colors"
+        name="palette"
+        testId="palette"
+        value={prefs.palette}
+        onChange={(palette) => update({ palette })}
+        options={[
+          { value: "dusk", label: "Dusk" },
+          { value: "daylight", label: "Daylight" },
+        ]}
+      />
       <ChoiceGroup<TextSize>
         legend="Text size"
         name="text-size"

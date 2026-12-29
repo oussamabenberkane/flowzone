@@ -200,9 +200,6 @@ function EntryEditor({ entry, start }: { entry: EntryView | null; start: EntryFo
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const [showDetails, setShowDetails] = useState(
-    Boolean(entry?.taskId || entry?.projectId || start.taskId || start.projectId),
-  );
   const quitPlanId = entry ? entry.quitPlanId : (start.quitPlanId ?? null);
   const [showPrompts, setShowPrompts] = useState(quitPlanId !== null && entry === null);
 
@@ -260,7 +257,7 @@ function EntryEditor({ entry, start }: { entry: EntryView | null; start: EntryFo
     event.preventDefault();
     if (saving.current) return;
     if (!title.trim() && !body.trim()) {
-      setProblem("Write a title or a few words first.");
+      setProblem("Write a few words first.");
       return;
     }
     saving.current = true;
@@ -370,20 +367,13 @@ function EntryEditor({ entry, start }: { entry: EntryView | null; start: EntryFo
         <form onSubmit={save} className={styles.form} data-testid="entry-form">
           <ScreenTitle title={isNew ? "New entry" : "Journal entry"} />
 
-          <TextField
-            label="Title (optional)"
-            value={title}
-            maxLength={200}
-            onChange={(event) => setTitle(event.target.value)}
-            data-testid="entry-title"
-          />
           <div className={styles.bodyField}>
             <TextAreaField
               label="Your entry"
-              hint="Plain text. Your spacing and line breaks are kept."
               value={body}
+              autoFocus={isNew}
               maxLength={20000}
-              rows={12}
+              rows={7}
               onChange={(event) => setBody(event.target.value)}
               data-testid="entry-body"
             />
@@ -395,7 +385,7 @@ function EntryEditor({ entry, start }: { entry: EntryView | null; start: EntryFo
               aria-expanded={showPrompts}
               onClick={() => setShowPrompts(!showPrompts)}
             >
-              Optional writing prompts
+              Need a prompt?
             </Button>
             {showPrompts ? (
               <div className={styles.promptList}>
@@ -418,62 +408,60 @@ function EntryEditor({ entry, start }: { entry: EntryView | null; start: EntryFo
             ) : null}
           </div>
 
-          <div className={styles.details}>
+          <details className="fz-fold" open={entry?.title ? true : undefined}>
+            <summary>Title, date and links</summary>
+            <TextField
+              label="Title"
+              value={title}
+              maxLength={200}
+              onChange={(event) => setTitle(event.target.value)}
+              data-testid="entry-title"
+            />
             <TextField
               label="Date"
               type="date"
-              required
               value={entryDate}
               onChange={(event) => setEntryDate(event.target.value)}
               data-testid="entry-date"
             />
-            <Button
-              variant="quiet"
-              aria-expanded={showDetails}
-              onClick={() => setShowDetails(!showDetails)}
-            >
-              {showDetails ? "Hide connections" : "Task and project connections"}
-            </Button>
-            {showDetails ? (
-              <div className={styles.connections}>
-                <SelectField
-                  label="About a task"
-                  value={taskId}
-                  onChange={(event) => setTaskId(event.target.value)}
-                >
-                  <option value="">None</option>
-                  {taskOptions.map((task) => (
-                    <option key={task.id} value={task.id}>
-                      {task.title}
-                    </option>
-                  ))}
-                  {taskId && !taskOptions.some((task) => task.id === taskId) ? (
-                    <option value={taskId}>A linked task</option>
-                  ) : null}
-                </SelectField>
-                <SelectField
-                  label="About a project"
-                  value={projectId}
-                  onChange={(event) => setProjectId(event.target.value)}
-                >
-                  <option value="">None</option>
-                  {projectOptions.map((project) => (
-                    <option key={project.id} value={project.id}>
-                      {project.name}
-                    </option>
-                  ))}
-                  {projectId && !projectOptions.some((project) => project.id === projectId) ? (
-                    <option value={projectId}>Linked project</option>
-                  ) : null}
-                </SelectField>
-                {tasks.status === "error" || projects.status === "error" ? (
-                  <Notice role="alert">
-                    Connections could not load. Existing links are kept; try again when connected.
-                  </Notice>
+            <div className={styles.connections}>
+              <SelectField
+                label="About a task"
+                value={taskId}
+                onChange={(event) => setTaskId(event.target.value)}
+              >
+                <option value="">None</option>
+                {taskOptions.map((task) => (
+                  <option key={task.id} value={task.id}>
+                    {task.title}
+                  </option>
+                ))}
+                {taskId && !taskOptions.some((task) => task.id === taskId) ? (
+                  <option value={taskId}>A linked task</option>
                 ) : null}
-              </div>
-            ) : null}
-          </div>
+              </SelectField>
+              <SelectField
+                label="About a project"
+                value={projectId}
+                onChange={(event) => setProjectId(event.target.value)}
+              >
+                <option value="">None</option>
+                {projectOptions.map((project) => (
+                  <option key={project.id} value={project.id}>
+                    {project.name}
+                  </option>
+                ))}
+                {projectId && !projectOptions.some((project) => project.id === projectId) ? (
+                  <option value={projectId}>Linked project</option>
+                ) : null}
+              </SelectField>
+              {tasks.status === "error" || projects.status === "error" ? (
+                <Notice role="alert">
+                  Connections could not load. Existing links are kept; try again when connected.
+                </Notice>
+              ) : null}
+            </div>
+          </details>
 
           {problem ? <Notice role="alert">{problem}</Notice> : null}
 
@@ -481,9 +469,6 @@ function EntryEditor({ entry, start }: { entry: EntryView | null; start: EntryFo
             <Button type="submit" disabled={busy} data-testid="entry-save">
               {busy ? "Saving…" : isNew ? "Save entry" : "Save changes"}
             </Button>
-            <Link href={backTo} className="fz-button fz-button--quiet" onClick={cancel}>
-              Cancel
-            </Link>
             <span role="status" aria-live="polite">
               {busy ? "Saving your entry" : dirty ? "Unsaved changes" : ""}
             </span>

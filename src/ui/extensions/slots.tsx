@@ -22,7 +22,6 @@ export type SlotName =
   | "global-assistant"
   | "plan-day-proposal"
   | "task-assist"
-  | "quick-add-assist"
   | "fresh-look-assist"
   | "reflection-prompt"
   | "settings-sections"

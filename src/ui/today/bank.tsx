@@ -2,15 +2,16 @@
 
 /**
  * The bar below the river: every button of Today that is not about one task, in one row and with
- * its name. Choosing comes first; the others are there only when they have something to offer,
- * and open as a card. The number is what is waiting inside.
+ * its name. Starting the next task comes first, then choosing; the others are there only when they
+ * have something to offer, and open as a card. The number is what is waiting inside.
  */
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import type { FreshLookItemView } from "@/shared/views";
+import type { FreshLookItemView, TaskView } from "@/shared/views";
 import { WORKSPACE_PREFERENCES_KEY, workspacePreferencesAdapter } from "@/ui/api/workspace";
 import { useAi } from "@/ui/ai/use-ai";
 import { useQuery } from "@/ui/data/query";
-import { IconEddy, IconFinds, IconJournal, IconPlus, IconQuit } from "@/ui/icons";
+import { IconEddy, IconFinds, IconFocus, IconJournal, IconPlus, IconQuit } from "@/ui/icons";
 import { FindsSheet } from "@/ui/progress/collection";
 import { useProgress } from "@/ui/progress/use-progress";
 import { useQuitOverview } from "@/ui/quit/quit-api";
@@ -26,11 +27,14 @@ export function Bank({
   today,
   timeZone,
   freshLook,
+  next,
   onChoose,
 }: {
   today: string;
   timeZone: string;
   freshLook: FreshLookItemView[];
+  /** The task to do next, if one is waiting on the river. */
+  next: TaskView | null;
   /** Opens the sheet to choose tasks. Left out while the river itself carries that button. */
   onChoose?: () => void;
 }) {
@@ -50,11 +54,24 @@ export function Bank({
   return (
     <>
       <div className={styles.dock} role="group" aria-label="More for today">
+        {next ? (
+          <Link
+            href={`/focus/${next.id}`}
+            className={styles.dockButton}
+            data-main=""
+            aria-label={`Start: ${next.title}`}
+            data-tip={next.title}
+            data-testid="start-next"
+          >
+            <IconFocus />
+            <span aria-hidden="true">Start</span>
+          </Link>
+        ) : null}
         {onChoose ? (
           <DockButton
             name="Choose"
             tip="Choose for today"
-            main
+            main={next === null}
             testId="plan-open"
             onClick={onChoose}
           >
