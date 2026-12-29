@@ -7,19 +7,19 @@ FlowZone is an installable, mobile-first web app. It is English only, has light 
 ## Principles
 
 - **Calm, never guilt-inducing.** No "overdue", red states, or missed-day warnings. XP, levels and river finds celebrate work and never take anything away after a gap. They can be switched off in Settings. A task you have not touched for a while is simply offered again, gently.
-- **Low friction.** Capture a thought in plain language in one tap, from anywhere. It goes to your Inbox, and you sort it later.
+- **Low friction.** Type a thought in plain language from anywhere, then tap where it goes: today, later or your journal.
 - **Tasks are the foundation.** Everything else is there to help them, not to compete with them.
 - **AI is opt-in.** Four switches, all off by default. With everything off, FlowZone is a normal todo app: no AI surface appears at all.
 - **Your data is yours.** Sign-in is closed to the addresses you list. Export everything, or delete your account and all data, at any time.
-- **Works offline.** Capture works without a connection and is sent exactly once when you are back. Today opens from a saved copy.
+- **Works offline.** Adding works without a connection and is sent exactly once when you are back. Today opens from a saved copy.
 
 ## Features
 
-- **Quick capture** from anywhere, with plain-language input (`Call Sam tomorrow at 5pm #Work !high`). Every field can be corrected before saving.
+- **Add** from anywhere, with plain-language input (`Call Sam tomorrow at 5pm #Work !high`). Every field can be corrected before saving.
 - **Inbox** for anything not yet sorted, plus **projects**.
 - **Tasks** with due dates and times, priority, energy, time estimates, subtasks (one level), repeating schedules (daily, every few days, weekly, monthly, pausable) and three statuses (pending, in progress, completed).
 - **Today**: a short list you choose. An optional, dismissible "plan my day" prompt appears once a day.
-- **Focus mode**: one task and its current step, an optional timer that is off until you start it, and "park a thought" that saves a journal entry linked to the task.
+- **Focus mode**: one task and its current step, a timer that starts when you do and can be paused, and "park a thought" that saves a journal entry linked to the task.
 - **Falling behind, gently**: a calm "fresh look" list with simple options (tomorrow, next week, no date, break it down, let it go). A repeating task that you skip is not piled up; after a few skips it asks whether to adjust or pause it.
 - **Journal**: one place for anything you write, on its own or linked to a task, a project or a quitting plan. An optional end-of-day reflection is saved here too.
 - **Quitting support**: stop something or cut it down, with a total of free days that only goes up, a way through an urge, patterns, reminders you choose, and urgent help by country. It is support, not medical treatment.

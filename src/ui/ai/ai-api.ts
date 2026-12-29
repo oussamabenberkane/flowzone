@@ -7,7 +7,7 @@ import { SIGN_IN_PATH } from "@/shared/auth";
 import { DEFAULT_ERROR_MESSAGE, type ErrorCode, type ValidationIssue } from "@/shared/errors";
 import type { AiAccessView, AiActionStatus, AiTier, AiUnavailableReason } from "@/shared/ai";
 import type { ConsentSwitch } from "@/shared/consent";
-import type { QuickAddView, SettingsView, TaskDetailView, TaskView } from "@/shared/views";
+import type { SettingsView, TaskDetailView, TaskView } from "@/shared/views";
 import { ApiRequestError, OFFLINE_MESSAGE, api } from "@/ui/api/client";
 
 const BASE = "/api/ai";
@@ -67,12 +67,6 @@ export interface ProfileItemView {
   status: ProfileStatus;
   createdAt: string;
   updatedAt: string;
-}
-
-export interface CaptureResultView {
-  source: "ai" | "deterministic";
-  reason: AiUnavailableReason | null;
-  parsed: QuickAddView;
 }
 
 export type BreakdownResultView =
@@ -138,8 +132,6 @@ export const refreshProfile = () => api.post<RefreshView>(`${BASE}/profile/refre
 
 /* ----- Features ----- */
 
-export const parseCapture = (text: string) =>
-  api.post<CaptureResultView>(`${BASE}/capture/parse`, { text });
 export const breakDownTaskWithAi = (id: string) =>
   api.post<BreakdownResultView>(`${BASE}/tasks/${id}/breakdown`);
 export const freshLookHelp = (id: string) =>

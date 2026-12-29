@@ -10,6 +10,9 @@ import { useState } from "react";
 import type { TaskView } from "@/shared/views";
 import { LeafCheck } from "@/ui/leaf";
 import { estimateLabel, whenLabel } from "@/ui/format";
+import { IconPlus } from "@/ui/icons";
+import { Button } from "@/ui/primitives";
+import { useAddToToday } from "@/ui/today/add-to-today";
 import { lessMotion } from "./task-actions";
 import { useToggleTask } from "./use-toggle-task";
 
@@ -28,9 +31,13 @@ export function TaskRow({
 }) {
   const toggleTask = useToggleTask();
   const [drifting, setDrifting] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const river = useAddToToday();
   const done = task.status === "completed";
+  const onToday = river.onToday(task.id);
 
   const meta = [
+    onToday && !done ? "On today's river" : null,
     done ? "Complete" : task.status === "in_progress" ? "In progress" : null,
     whenLabel({ dueDate: task.dueDate, dueTime: task.dueTime, today }),
     projectName ?? null,
@@ -70,6 +77,25 @@ export function TaskRow({
         ) : null}
         {task.recurrence?.paused ? <span className="fz-task-meta">Paused for now</span> : null}
       </div>
+      {onToday === false && !done && !task.recurrence?.paused ? (
+        <div className="fz-task-actions">
+          <Button
+            variant="quiet"
+            small
+            disabled={adding}
+            aria-label={`Today: put ${task.title} on today's river`}
+            data-tip="Put it on today's river"
+            data-testid={`${testId}-today`}
+            onClick={() => {
+              setAdding(true);
+              void river.add(task.id).finally(() => setAdding(false));
+            }}
+          >
+            <IconPlus aria-hidden="true" width={18} height={18} />
+            Today
+          </Button>
+        </div>
+      ) : null}
     </li>
   );
 }

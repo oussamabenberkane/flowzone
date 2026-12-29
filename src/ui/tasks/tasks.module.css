@@ -12,19 +12,3 @@
   margin: 0;
   min-width: 0;
 }
-/* Appears once something changed, and stays in reach while editing. */
-.save {
-  position: sticky;
-  z-index: 2;
-  bottom: calc(var(--nav-height) + var(--space-3) + env(safe-area-inset-bottom));
-  padding: var(--space-3);
-  border: 2px solid var(--river);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: var(--shadow-sheet);
-}
-@media (min-width: 960px) {
-  .save {
-    bottom: var(--space-4);
-  }
-}

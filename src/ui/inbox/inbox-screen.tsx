@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The Inbox: open tasks that have no project yet. Capture happens from the top bar (quick add),
+ * The Inbox: open tasks that have no project yet. Adding happens from the top bar (quick add),
  * so this screen only has to show what is waiting and let the person work through it.
  */
 import { useEffect, useRef, useState } from "react";
@@ -102,7 +102,7 @@ export function InboxScreen() {
       {first.status === "ready" && tasks.length === 0 ? (
         <EmptyState
           title="Nothing in your Inbox."
-          action={<Button onClick={() => quickAdd.open()}>Capture a task</Button>}
+          action={<Button onClick={() => quickAdd.open()}>Add a task</Button>}
         />
       ) : null}
 

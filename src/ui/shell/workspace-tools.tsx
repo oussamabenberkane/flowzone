@@ -77,7 +77,7 @@ export function WorkspaceTools({ search = existingSearch }: { search?: SearchAda
           onNavigate={close}
           onCapture={() => {
             close();
-            // Let the native dialog return focus before opening the capture card.
+            // Let the native dialog return focus before opening the Add card.
             requestAnimationFrame(() => capture.open());
           }}
         />
@@ -131,11 +131,11 @@ function WorkspaceSearch({
         type="search"
         autoFocus
       />
-      {places.length > 0 || matches("Capture a task") ? (
+      {places.length > 0 || matches("Add something") ? (
         <ul className="fz-tiles fz-tiles--small" aria-label="Go to">
-          {matches("Capture a task") ? (
+          {matches("Add something") ? (
             <li>
-              <Tile icon={<IconPlus />} label="Capture a task" onClick={onCapture} />
+              <Tile icon={<IconPlus />} label="Add something" onClick={onCapture} />
             </li>
           ) : null}
           {places.map(([label, href, Icon]) => (

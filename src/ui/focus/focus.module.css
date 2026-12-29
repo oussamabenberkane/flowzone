@@ -10,9 +10,10 @@
   justify-content: space-between;
   align-items: center;
   gap: var(--space-2) var(--space-4);
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--space-2);
 }
 .topbar a {
+  margin-inline-start: calc(var(--space-3) * -1);
   display: inline-flex;
   align-items: center;
   min-height: var(--touch);
@@ -31,15 +32,11 @@
   width: clamp(2rem, 9%, 3.5rem);
   transform: translate(-50%, -72%) scale(var(--boat-scale));
 }
-.sceneTools {
-  display: flex;
-  flex-wrap: wrap;
-  margin-top: var(--space-1);
-}
 .work {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: start;
-  gap: var(--space-6);
+  gap: var(--space-5);
   max-width: 42rem;
   margin-inline: auto;
   padding-block: var(--space-5) var(--space-10);
@@ -77,20 +74,54 @@
     padding-top: 0;
   }
 }
-.step {
+.small {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+.small:empty {
+  display: none;
+}
+.clock {
+  font-size: clamp(3.5rem, 18vw, 5rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+/* Finishing leads; the clock's own button sits beside it. */
+.main {
   display: flex;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 26rem;
+}
+.main > * {
+  flex: 1 1 7rem;
+  min-height: 3.25rem;
+}
+.main > .nextTask {
+  flex-basis: 100%;
+}
+.nextTask > span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
 }
-.step > h1 {
-  padding-top: 0.15rem;
+.panel {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  width: 100%;
 }
-.disclosure {
-  font-size: var(--text-sm);
-  color: var(--ink-soft);
-  line-height: 1.6;
-  text-align: left;
-  max-width: 65ch;
+.panel > :first-child {
+  width: 100%;
 }
 .work section {
   min-width: 0;

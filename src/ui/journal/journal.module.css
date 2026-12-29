@@ -74,14 +74,6 @@
   resize: vertical;
   line-height: 1.65;
 }
-.details {
-  display: grid;
-  gap: var(--space-4);
-  max-width: 74ch;
-  padding-block: var(--space-4);
-  border-block: 1px solid var(--line);
-}
-.details > button,
 .prompts > button {
   justify-self: start;
 }
@@ -157,6 +149,6 @@
     white-space: normal;
   }
   .bodyField textarea {
-    min-height: 17rem;
+    min-height: 11rem;
   }
 }

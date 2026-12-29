@@ -5,12 +5,12 @@ The app is running locally at [http://localhost:3000](http://localhost:3000).
 ## Get started
 
 1. Sign in with an allowed Google account.
-2. On **Today**, use **Capture** to add a task such as `Email Alex tomorrow`.
+2. On **Today**, press **Add**, type `Email Alex tomorrow`, and tap **Tomorrow**.
 3. Open **Inbox** and find the task. Open it to edit details, add a step, or mark it complete.
 
 ## Things to try
 
-- Add a task to **Today**, then open **Focus** and try its timer and “park a thought” option.
+- Press **Add** on Today, type a task and tap **Today**. Press **Start** and try the timer and “park a thought” option.
 - Create a **Project**, then add or group tasks under it.
 - Write a **Journal** entry and link it to a task. An old `/notes` address should open the Journal.
 - On a phone, open **Projects** from the top of **Inbox**.
