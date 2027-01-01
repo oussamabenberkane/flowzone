@@ -6,6 +6,7 @@
 import { z } from "zod";
 import { clientRequestIdSchema, idempotentCreate } from "./idempotency";
 import { isCalendarDate, isTimeOfDay, isValidTimeZone } from "./calendar";
+import { MOODS } from "./mood";
 import { recurrenceRuleSchema } from "./recurrence";
 import {
   BREAKDOWN_MAX_STEPS,
@@ -221,6 +222,7 @@ export const createEntrySchema = z
     ...retiredEntryKind,
     title: entryTitle.nullish(),
     body: entryBody.optional(),
+    mood: z.enum(MOODS).nullish(),
     /** Defaults to today in the owner's time zone. */
     entryDate: calendarDate.optional(),
     taskId: uuid.nullish(),
@@ -236,6 +238,7 @@ export const updateEntrySchema = z
     ...retiredEntryKind,
     title: entryTitle.nullable().optional(),
     body: entryBody.optional(),
+    mood: z.enum(MOODS).nullable().optional(),
     entryDate: calendarDate.optional(),
     taskId: uuid.nullable().optional(),
     projectId: uuid.nullable().optional(),

@@ -42,15 +42,22 @@ async function ensureLinks(
   }
 }
 
-function hasText(title: string | null | undefined, body: string | undefined): boolean {
-  return (title ?? "").trim() !== "" || (body ?? "").trim() !== "";
+/** A title, some text or a mood is enough to keep an entry. */
+function hasContent(entry: {
+  title?: string | null;
+  body?: string;
+  mood?: EntryView["mood"];
+}): boolean {
+  return (
+    (entry.title ?? "").trim() !== "" || (entry.body ?? "").trim() !== "" || entry.mood != null
+  );
 }
 
 export async function createEntry(
   ctx: ServiceContext,
   input: CreateEntryInput,
 ): Promise<{ entry: EntryView; created: boolean }> {
-  if (!hasText(input.title, input.body)) {
+  if (!hasContent(input)) {
     throw fieldError("body", "Write a title or some text for this entry.");
   }
   await ensureLinks(ctx, input);
@@ -58,6 +65,7 @@ export async function createEntry(
     kind: "journal",
     title: input.title?.trim() || null,
     body: input.body ?? "",
+    mood: input.mood ?? null,
     entryDate: input.entryDate ?? ctx.today,
     taskId: input.taskId ?? null,
     projectId: input.projectId ?? null,
@@ -109,15 +117,17 @@ export async function updateEntry(
   if (!current) throw notFound();
   await ensureLinks(ctx, patch);
 
-  const nextTitle = patch.title !== undefined ? patch.title : current.title;
-  const nextBody = patch.body !== undefined ? patch.body : current.body;
-  if (!hasText(nextTitle, nextBody)) {
-    throw fieldError("body", "An entry needs a title or some text.");
-  }
+  const next = {
+    title: patch.title !== undefined ? patch.title : current.title,
+    body: patch.body !== undefined ? patch.body : current.body,
+    mood: patch.mood !== undefined ? patch.mood : current.mood,
+  };
+  if (!hasContent(next)) throw fieldError("body", "An entry needs a title or some text.");
 
   const values: Partial<typeof entries.$inferInsert> = {};
   if (patch.title !== undefined) values.title = patch.title?.trim() || null;
   if (patch.body !== undefined) values.body = patch.body;
+  if (patch.mood !== undefined) values.mood = patch.mood;
   if (patch.entryDate !== undefined) values.entryDate = patch.entryDate;
   if (patch.taskId !== undefined) values.taskId = patch.taskId;
   if (patch.projectId !== undefined) values.projectId = patch.projectId;

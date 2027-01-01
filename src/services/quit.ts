@@ -16,6 +16,7 @@ import {
   type QuitCheckInInput,
   type QuitCheckInResult,
   type QuitMomentInput,
+  type QuitMomentPatch,
   type QuitMomentView,
   type QuitOverviewView,
   type QuitPlanDetailView,
@@ -492,6 +493,21 @@ export async function addQuitMoment(
 
 const dayRow = (ctx: ServiceContext, planId: string, day: string) =>
   ctx.scope.find(quitDays, and(eq(quitDays.planId, planId), eq(quitDays.day, day))!);
+
+/** Adds what helped to something already written down. It earns nothing a second time. */
+export async function updateQuitMoment(
+  ctx: ServiceContext,
+  id: string,
+  patch: QuitMomentPatch,
+): Promise<QuitMomentView> {
+  const row = await ctx.scope.updateById(
+    quitMoments,
+    id,
+    patchFor<typeof quitMoments>({ helped: patch.helped }),
+  );
+  if (!row) throw notFound();
+  return momentView(row);
+}
 
 /** Removes something logged by mistake. Removing the only slip of a day lets that day be answered. */
 export async function deleteQuitMoment(ctx: ServiceContext, id: string): Promise<void> {

@@ -4,6 +4,7 @@
  * docs/contracts/api.md; keep the two in step.
  */
 import type { ConsentSwitch } from "./consent";
+import type { Mood } from "./mood";
 import type { RecurrenceRule } from "./recurrence";
 
 export type TaskStatus = "pending" | "in_progress" | "completed";
@@ -75,6 +76,8 @@ export interface EntryView {
   id: string;
   title: string | null;
   body: string;
+  /** How it felt, as weather. Null when it was not said. */
+  mood: Mood | null;
   entryDate: string;
   taskId: string | null;
   projectId: string | null;

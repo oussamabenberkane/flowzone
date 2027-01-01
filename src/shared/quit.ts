@@ -110,6 +110,9 @@ export const quitMomentSchema = z
   })
   .strict();
 
+/** What helped, added to an urge that is already written down. */
+export const quitMomentPatchSchema = z.object({ helped: z.enum(HELPED_KEYS) }).strict();
+
 export const quitSettingsSchema = z
   .object({
     country: z
@@ -138,6 +141,7 @@ export type CreateQuitPlanInput = z.input<typeof createQuitPlanSchema>;
 export type UpdateQuitPlanInput = z.infer<typeof updateQuitPlanSchema>;
 export type QuitCheckInInput = z.infer<typeof quitCheckInSchema>;
 export type QuitMomentInput = z.infer<typeof quitMomentSchema>;
+export type QuitMomentPatch = z.infer<typeof quitMomentPatchSchema>;
 export type UpdateQuitSettingsInput = z.infer<typeof quitSettingsSchema>;
 
 /* ----- Responses ----- */

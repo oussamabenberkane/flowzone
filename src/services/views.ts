@@ -40,6 +40,7 @@ export function entryView(row: EntryRow): EntryView {
     id: row.id,
     title: row.title,
     body: row.body,
+    mood: row.mood,
     entryDate: row.entryDate,
     taskId: row.taskId,
     projectId: row.projectId,

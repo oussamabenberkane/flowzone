@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { boolean, date, index, pgEnum, text, uuid } from "drizzle-orm/pg-core";
 import { userOwnedTable } from "../user-owned-table";
+import { MOODS } from "../../../shared/mood";
 import { projects } from "./projects";
 import { tasks } from "./tasks";
 
@@ -22,6 +23,8 @@ export const entries = userOwnedTable(
     wasNote: boolean("was_note").notNull().default(false),
     title: text("title"),
     body: text("body").notNull().default(""),
+    /** How the day felt, as weather. Null when it was not said. */
+    mood: text("mood", { enum: MOODS }),
     /** The calendar day the entry belongs to, in the owner's time zone. */
     entryDate: date("entry_date", { mode: "string" }).notNull(),
     taskId: uuid("task_id").references(() => tasks.id, { onDelete: "set null" }),

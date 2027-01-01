@@ -187,7 +187,7 @@ Rule objects:
 | `quitPlanId`             | uuid or null                 | the quitting plan it is about, if any   |
 | `createdAt`, `updatedAt` | timestamp                    |                                         |
 
-An entry needs a title or some text. An end-of-day reflection is an entry with that day's `entryDate`.
+An entry needs a title, some text or a mood. `mood` is `sun`, `cloud`, `rain`, `storm` or null, and is never sent to the AI. An end-of-day reflection is an entry with that day's `entryDate`.
 
 Every entry is a journal entry. Notes became journal entries in migration `0006`; the export keeps `wasNote` for those. Requests may still carry the old `kind` field, for example from a device that was offline: it is accepted and ignored.
 
@@ -404,9 +404,9 @@ Notes:
 | Method and path           | Body / query                                                                                                       | Responses                                       |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------- |
 | `GET /api/entries`        | `taskId` · `projectId` · `quitPlanId` · `from` · `to` (dates, inclusive) · `limit` · `offset`                      | 200 `{ entries, limit, offset, hasMore }` · 400 |
-| `POST /api/entries`       | `{ title?, body?, entryDate?, taskId?, projectId?, quitPlanId?, clientRequestId? }`. `entryDate` defaults to today | 201 `EntryView` · 200 same id again · 400       |
+| `POST /api/entries`       | `{ title?, body?, mood?, entryDate?, taskId?, projectId?, quitPlanId?, clientRequestId? }`. `entryDate` defaults to today | 201 `EntryView` · 200 same id again · 400       |
 | `GET /api/entries/:id`    | —                                                                                                                  | 200 `EntryView` · 404                           |
-| `PATCH /api/entries/:id`  | any of `title`, `body`, `entryDate`, `taskId`, `projectId` (null clears a link)                                    | 200 `EntryView` · 400 · 404                     |
+| `PATCH /api/entries/:id`  | any of `title`, `body`, `mood`, `entryDate`, `taskId`, `projectId` (null clears a link)                                    | 200 `EntryView` · 400 · 404                     |
 | `DELETE /api/entries/:id` | —                                                                                                                  | 204 · 404                                       |
 
 ### 4.6 Search

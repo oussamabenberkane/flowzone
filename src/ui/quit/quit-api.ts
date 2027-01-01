@@ -3,6 +3,7 @@ import type {
   QuitCheckInInput,
   QuitCheckInResult,
   QuitMomentInput,
+  QuitMomentPatch,
   QuitMomentView,
   QuitOverviewView,
   QuitPlanDetailView,
@@ -42,6 +43,8 @@ export const addMoment = (id: string, body: QuitMomentInput) =>
   then(
     api.post<{ moment: QuitMomentView; plan: QuitPlanView }>(`/api/quit/plans/${id}/moments`, body),
   );
+export const updateMoment = (id: string, body: QuitMomentPatch) =>
+  then(api.patch<QuitMomentView>(`/api/quit/moments/${id}`, body));
 export const deleteMoment = (id: string) => then(api.delete(`/api/quit/moments/${id}`));
 export async function saveQuitSettings(body: UpdateQuitSettingsInput) {
   const settings = await api.patch<QuitSettingsView>("/api/quit/settings", body);
