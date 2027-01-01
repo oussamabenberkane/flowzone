@@ -35,7 +35,7 @@ const REASON_TEXT: Record<SuggestionReason, string> = {
   due_today: "Due today",
   due_soon: "Due soon",
   in_progress: "In progress",
-  high_priority: "High priority",
+  high_priority: "Important",
   resurfacing: "Quiet for a while",
 };
 const PAGE = 50;

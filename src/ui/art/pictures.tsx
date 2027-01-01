@@ -531,17 +531,19 @@ const HAND = (
     <path d="M40 7 26 27" stroke={PLANK} strokeWidth="3" strokeLinecap="round" />
   </>
 );
-const HELPED_ART: Partial<Record<Helped, ReactNode>> = {
+const HELPED_ART: Record<Helped, ReactNode> = {
   waiting: HOURGLASS,
   breathing: WIND,
   moving: PICTURES.shoe,
   water: PICTURES.drop,
   hands: HAND,
   person: PICTURES.people,
+  leaving: PICTURES.bag,
+  reasons: PICTURES.heart,
 };
 
 export function HelpedPicture({ helped }: { helped: Helped }) {
-  return <Canvas>{HELPED_ART[helped] ?? PICTURES.leaf}</Canvas>;
+  return <Canvas>{HELPED_ART[helped]}</Canvas>;
 }
 
 /* ----- Projects are islands ----- */

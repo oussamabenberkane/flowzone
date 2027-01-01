@@ -131,14 +131,21 @@ All in `src/ui/`. Client components are marked `"use client"`. Icons are inline 
 | `Sheet`                                                | `primitives.tsx`                    | a native dialog with a river scene on top and one main button             |
 | `ScreenTitle`, `EmptyState`, `Notice`, `LoadingLine`   | `primitives.tsx`                    | screen furniture                                                          |
 | `ToastProvider`, `useToast`                            | `toast.tsx`                         | short messages with optional Undo                                         |
-| `Leaf`, `LeafCheck`                                    | `leaf.tsx`                          | the task mark and its checkbox                                            |
-| `TaskRow`                                              | `tasks/task-row.tsx`                | a task in any list, with a gentle note for a repeating task that is quiet |
+| `Leaf`, `LeafCheck` | `leaf.tsx` | the leaf drawing, and the ring that finishes a task |
+| `TaskRow` | `tasks/task-row.tsx` | a task in any list: picture, words, "+ Today", ring, and swipes on a touch screen |
+| `TaskCardProvider`, `useTaskCard`, `TaskLink` | `tasks/task-card.tsx` | a task opens as a card over the screen; the link still works in a new tab |
+| `TaskPicture`, `HabitPicture`, `HelpedPicture`, `Weather`, `Island` | `art/pictures.tsx` | the drawings. `picture-kind.ts` picks a task's picture from its title |
+| `DayPicture`, `EnergyPicture`, `TimePicture`, … | `art/tools.tsx` | pictures for a task's details |
+| `Bloom` | `art/bloom.tsx` | the flower that opens when something is finished (900 ms, still with less motion) |
+| `EntryComposer` | `journal/entry-composer.tsx` | the writing box that saves itself |
+| `TidyButton` | `ai/tidy-button.tsx` | "Tidy up" and "Bring my text back" under a writing box |
+| `QuickPlan` | `quit/quick-plan.tsx` | a quitting plan in two taps |
 | `RecurrenceEditor`                                     | `tasks/recurrence-editor.tsx`       | never / every day / every few days / weekdays / monthly                   |
 | `FreshLookActions`                                     | `fresh-look/fresh-look-actions.tsx` | reschedule, break down, snooze, let go                                    |
 | `TodayRiver`                                           | `today/today-river.tsx`             | the whole of Today: leaves, the leaf card, the free place, the boat       |
-| `Bank`                                                 | `today/bank.tsx`                    | the labeled bar below the river: Start, Choose, then what holds something |
-| `FreshLookSheet`                                       | `today/eddy.tsx`                    | the tasks that could use a fresh look                                     |
-| `PlanSheet`                                            | `today/plan-sheet.tsx`              | choose today's plan (suggestions, energy, confirm)                        |
+| `Bank` | `today/bank.tsx` | "Start: {task}" and at most one hint, the most useful next thing |
+| `OldTasksSheet` | `today/eddy.tsx` | "Old tasks", one at a time |
+| `PlanSheet` | `today/plan-sheet.tsx` | picking today's tasks by hand. "Fill my river" is `today/fill-river.ts` |
 | `ReflectionSheet`                                      | `today/reflection-card.tsx`         | the evening journal invitation                                            |
 | `Tile`                                                 | `primitives.tsx`                    | a large tappable choice inside a sheet                                    |
 | `TooltipLayer`, `HelpTip`                              | `tooltip.tsx`                       | the one tooltip (`data-tip` on any element) and the "?" button            |
@@ -153,10 +160,10 @@ All in `src/ui/`. Client components are marked `"use client"`. Icons are inline 
 
 ## 6. Motion
 
-- **One orchestrated moment:** completing a task drifts its leaf off the list (`--dur-drift`), then the change is sent. If the change fails, the leaf returns and a calm message appears.
+- **One orchestrated moment:** finishing a task opens a flower where its leaf was and sends out two rings (900 ms), while the change is already being saved. Nothing has to be dismissed. If the change fails, the leaf returns and a calm message appears.
 - **Entrance:** each main screen fades in once (`fz-stream-enter`). Nothing animates on every card.
 - **Sheets** rise slightly on open (`--dur-quick`).
-- **Focus screen:** no breathing or looping animation. The timer is a number, not a moving graphic.
+- **Focus screen:** the boat moves only as far as the time that has passed. The minutes are written below it, and `role="timer"` says them exactly.
 - **Rules:** motion answers a person's action or appears once. No looping animation outside the Focus leaf (none in use). Nothing that moves is required to understand the screen. With less motion, every duration is `0ms` and the drift is a plain change.
 
 ## 7. Copy and tone
@@ -170,13 +177,13 @@ Voice: warm, brief, calm. Plain verbs, sentence case, no exclamation marks in no
 | Task completed                         | "Done." (repeating: "Done for this time.")                                                                                                |
 | Task reopened                          | "Reopened."                                                                                                                               |
 | Saved                                  | "Saved."                                                                                                                                  |
-| Task added                             | "Added to your Inbox" or "Added to {project}"                                                                                             |
+| Task added | "In your tasks." or "Added to {project}" |
 | Fresh-look reasons                     | "It was planned for an earlier day." and "It has been quiet for a while."                                                                 |
-| Suggestion reasons                     | "Due today" (also used for past dates, never as a failure), "Due soon", "Already in progress", "High priority", "Not touched for a while" |
+| Suggestion reasons | "Due today" (also used for past dates, never as a failure), "Due soon", "Already in progress", "Important", "Not touched for a while" |
 | Repeating task that keeps being missed | "This one has been quiet for a while. Adjust it or pause it?"                                                                             |
 | Offline                                | "You're offline. Today still opens from this device, and anything you add waits here."                                                    |
 | Saved on this device                   | "Saved on this device. It will arrive when you're back online."                                                                           |
-| Action buttons                         | Say what happens: "Show me", "Not today", "Set today's plan", "Add task", "Park it", "Let it go", "Yes, let it go", "Keep it"             |
+| Action buttons | Plain words for what happens: "Start", "Fill my river", "Plan my day", "Save plan", "Old tasks", "Rewards", "Park it", "Let it go". The river is in the drawings, never in a button's words |
 
 Failure copy comes from the API's calm `message` (see `foundation.md` section 6) or from the offline wording above. Errors are never red and never apologise at length.
 
@@ -239,33 +246,35 @@ Use these, and the accessible roles and names, in tests. Stable `data-testid` va
 
 | Hook                                                                                                                                                                                                                                                                                                      | Element                                                                   |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `quick-add-button`, `quick-add-sheet`, `quick-add-form`, `quick-add-input`, `quick-add-title`, `quick-add-project`, `quick-add-date`, `quick-add-time`, `quick-add-priority`, `quick-add-save` (the filled button), `quick-add-today`, `quick-add-later`, `quick-add-journal`, `quick-add-details-toggle` | Capture                                                                   |
-| `nav-today`, `nav-inbox`, `nav-projects`, `nav-journal`, `nav-quit`, `nav-settings`                                                                                                                                                                                                                       | navigation (one `nav.fz-nav`: bottom bar on phones, rail on wide screens) |
+| `quick-add-button` (wide screens), `quick-add-sheet`, `quick-add-form`, `quick-add-input`, `quick-add-title`, `quick-add-project`, `quick-add-date`, `quick-add-time`, `quick-add-priority`, `quick-add-save` (the filled button), `quick-add-today`, `quick-add-later`, `quick-add-journal`, `quick-add-details-toggle` | Add |
+| `nav-today`, `nav-tasks`, `nav-add` (phones), `nav-journal`, `nav-quit`, `nav-settings` (the gear) | navigation |
 | `offline-line`, `sync-line`, `toasts`                                                                                                                                                                                                                                                                     | shell status                                                              |
-| `today-plan`, `plan-task`, `leaf-card`, `leaf-done`, `plan-open`, `plan-sheet`, `plan-option`, `plan-confirm`, `plan-energy`, `start-next`                                                                                                                                                                | Today and the plan                                                        |
-| `eddy`, `eddy-item`, `fresh-look-sheet`, `fresh-look-actions`                                                                                                                                                                                                                                             | fresh look                                                                |
+| `today-plan`, `plan-task`, `leaf-card`, `leaf-done`, `river-fill`, `plan-open`, `plan-sheet`, `plan-option`, `plan-confirm`, `plan-energy`, `plan-more`, `start-next`, `level-meter` | Today and the plan |
+| `eddy`, `fresh-look-actions` | old tasks |
 | `reflection-card`, `reflection-sheet`                                                                                                                                                                                                                                                                     | reflection                                                                |
-| `inbox-list`, `inbox-task`, `inbox-task-today`                                                                                                                                                                                                                                                            | Inbox                                                                     |
-| `project-list`, `project-name-input`, `project-add`, `project-task-input`, `project-tasks`, `project-task`, `project-delete`, `project-delete-confirm`                                                                                                                                                    | projects                                                                  |
-| `task-done`, `task-title`, `task-date`, `task-time`, `task-priority`, `task-energy`, `task-save` (only after a failed save), `task-today`, `task-steps`, `step-input`, `step-add`, `step-check`, `task-journal`, `task-options`, `task-delete`, `task-delete-confirm`                                     | task detail                                                               |
+| `task-list`, `task-row`, `task-row-check` | the Tasks screen |
+| `project-new`, `project-name-input`, `project-add`, `project-more`, `project-delete`, `project-delete-confirm` | projects |
+| `task-card`, `task-title`, `task-tile-date`, `task-tile-project`, `task-tile-energy`, `task-tile-estimate`, `task-tile-priority`, `task-chooser`, `task-done`, `task-today`, `task-steps`, `step-input`, `step-add`, `step-check`, `task-journal`, `task-delete`, `task-delete-confirm` | task card and page |
 | `repeat-editor`, `repeat-kind`, `repeat-interval`, `repeat-days`, `repeat-day-of-month`, `repeat-paused`                                                                                                                                                                                                  | repeat settings                                                           |
-| `focus-screen`, `focus-step`, `focus-done`, `focus-next`, `focus-next-task`, `timer-start`, `timer`, `focus-thought`, `focus-sound`, `park-input`, `park-save`                                                                                                                                            | Focus                                                                     |
-| `journal-list`, `new-entry`, `entry-form`, `entry-title`, `entry-body`, `entry-date`, `entry-save`, `entry-delete`, `entry-delete-confirm`                                                                                                                                                                | journal                                                                   |
-| `quit-plans`, `quit-plan-form`, `quit-type`, `quit-goal`, `quit-label`, `quit-check-in`, `quit-free`, `quit-slip`, `quit-moment-sheet`, `quit-total`, `quit-tally`, `quit-patterns`, `quit-today`                                                                                                         | quitting support                                                          |
-| `urge-button`, `urge-clock`, `urge-passed`, `urge-after`, `urge-save`, `help-country`, `help-lines`, `call-contact`                                                                                                                                                                                       | riding out an urge, urgent help                                           |
+| `focus-screen`, `focus-step`, `focus-done`, `focus-next`, `focus-next-task`, `timer-start`, `timer`, `focus-more`, `focus-thought`, `focus-sound`, `park-input`, `park-save` | Focus |
+| `entry-body`, `mood-sun` (and the others), `entry-done`, `tidy`, `tidy-undo`, `weather`, `journal-list`, `entry-delete`, `entry-delete-confirm` | journal |
+| `quit-type-{type}`, `quit-goal`, `quit-fully`, `quit-reduce`, `quit-limit`, `quit-carried`, `quit-label`, `quit-plan-save`, `quit-plans`, `quit-plan-form`, `quit-reasons`, `quit-check-in`, `quit-free`, `quit-slip`, `quit-moment-sheet`, `quit-total`, `quit-tally`, `quit-patterns`, `quit-today` | quitting support |
+| `urge-button`, `urge-clock`, `urge-passed`, `urge-after`, `urge-written`, `helped-{answer}`, `help-country`, `help-lines`, `call-contact` | riding out an urge, urgent help |
+| `first-run-sheet`, `first-run-task`, `first-run-add`, `first-run-skip`, `first-run-save` | first visit |
 | `accessibility-controls`, `palette`, `text-size`, `dyslexia-font`, `less-motion`                                                                                                                                                                                                                          | accessibility controls                                                    |
 | `sign-in-google`, `sign-out`, `sign-out-confirm`                                                                                                                                                                                                                                                          | sign-in and sign-out                                                      |
 | `[data-slot="<name>"]` with `data-filled="true                                                                                                                                                                                                                                                            | false"`                                                                   | every extension slot |
 
 ## 10. Layout and navigation
 
-- **Phone (below 60 rem):** sticky top bar (logo, search, the global-assistant slot, Add), a single column, and a fixed bottom bar with five items: Today, Inbox, Journal, Quit, Settings. Each item has a visible label. Projects opens from the top of Inbox, and Inbox stays marked while you are in Projects.
-- **Wide screens (60 rem and up):** a left rail with the same items plus Projects, and the content in a centred reading column (40 rem). The bottom bar is hidden. The top bar keeps Add. The rail holds the one-tap log out button; it asks first only when something has not been sent yet.
-- **Add** is always on screen in the top bar. Type anything, then tap where it goes, and that tap saves it: Today (the river), Later (the Inbox or its project) or Journal. A later date in the words takes the place of Today and Later. Enter uses the filled button: Today on the Today screen, Later elsewhere. The deterministic parser reads the words, and Details corrects them.
-- **Start** is the main button of Today. It opens Focus for the next task, and opening Focus starts the timer.
-- **Task detail** saves each change by itself, with Undo in the message. Rare actions wait under More.
-- **Focus** is not in the navigation. It opens from a task (Start or its leaf on Today, task detail).
+- **Phone (below 60 rem):** sticky top bar (logo, search, the global-assistant slot, a gear for Settings), a single column, and a fixed bottom bar: Today, Tasks, a raised Add in the middle, Journal, Quit. Each has a visible label.
+- **Wide screens (60 rem and up):** a left rail with the same four places, and the content in a centred reading column (40 rem). The bottom bar is hidden and Add is in the top bar. The rail holds the one-tap log out button; it asks first only when something has not been sent yet.
+- **Add** is always on screen. Type anything, then tap where it goes, and that tap saves it: Today (the river), Later (Tasks, or the project that is open) or Journal. A later date in the words takes the place of Today and Later. Enter uses the filled button: Today on the Today screen, Later elsewhere. The deterministic parser reads the words, and Details corrects them.
+- **Start** is the main button of Today. It opens Focus for the next task, and opening Focus starts the timer. On a phone it stays above the bottom bar and must never cover the first leaf: the shorter the phone, the more sky the river gives up (`--into-sky`), and the hint stands in that sky.
+- **A task** opens as a card over the screen you are on. `/tasks/{id}` shows the same thing as a page, for links from outside. Each change saves itself, with Undo in the message. Rare actions wait under More.
+- **Focus** is not in the navigation. It opens from a task (Start). Done and Pause are its only main buttons; the rest is behind "…".
 - **Settings** shows one group at a time: Look, River, Assistant, Time and alerts, Account. The address names the group (`/settings#assistant`) or a section inside it (`/settings#chatgpt-title`).
+- **Old addresses** `/inbox` and `/projects` lead to `/tasks`.
 - **Alignment:** text is left-aligned and ragged-right. Nothing is justified or centred, except the Focus screen, which is centred by design.
 - **Line length:** prose stays within the reading column (40 rem), under about 80 characters.
 </content>

@@ -16,12 +16,12 @@ FlowZone is an installable, mobile-first web app. It is English only, has light 
 ## Features
 
 - **Add** from anywhere, with plain-language input (`Call Sam tomorrow at 5pm #Work !high`). Every field can be corrected before saving.
-- **Inbox** for anything not yet sorted, plus **projects**.
-- **Tasks** with due dates and times, priority, energy, time estimates, subtasks (one level), repeating schedules (daily, every few days, weekly, monthly, pausable) and three statuses (pending, in progress, completed).
-- **Today**: a short list you choose. An optional, dismissible "plan my day" prompt appears once a day.
-- **Focus mode**: one task and its current step, a timer that starts when you do and can be paused, and "park a thought" that saves a journal entry linked to the task.
-- **Falling behind, gently**: a calm "fresh look" list with simple options (tomorrow, next week, no date, break it down, let it go). A repeating task that you skip is not piled up; after a few skips it asks whether to adjust or pause it.
-- **Journal**: one place for anything you write, on its own or linked to a task, a project or a quitting plan. An optional end-of-day reflection is saved here too.
+- **Tasks** on one screen, with every **project** drawn as an island that gets greener as its tasks are finished. Tap an island to see only its tasks.
+- **Task cards** that open over the list and save themselves: due dates and times, priority, energy, time estimates, steps (one level), repeating schedules (daily, every few days, weekly, monthly, pausable). On a phone, swipe right to finish and left to put a task on today.
+- **Today**: a river with a few tasks on it. "Fill my river" picks 3 to 5 in one tap; any of them can be swapped or taken off.
+- **Focus mode**: one task and its current step. A boat crossing the river is the timer. "Park a thought" saves a journal entry linked to the task.
+- **Falling behind, gently**: "Old tasks" shows one task at a time with simple options (today, tomorrow, next week, no date, into steps, let it go). A repeating task that you skip is not piled up; after a few skips it asks whether to adjust or pause it.
+- **Journal**: write right on the screen and it saves itself, with the day's weather as an optional mood. Entries can be linked to a task, a project or a quitting plan. "Tidy up" fixes the structure and spelling of your own text, and one tap brings your words back.
 - **Quitting support**: stop something or cut it down, with a total of free days that only goes up, a way through an urge, patterns, reminders you choose, and urgent help by country. It is support, not medical treatment.
 - **Nudges** (optional): gentle reminders, at most three a day, quiet at night, and each one says why. You can mute or snooze a task's nudges. Notifications arrive on devices you allow.
 - **AI assistant** (optional): a chat that can add and plan tasks, write journal entries and break tasks into steps. Small changes apply at once with undo. Anything bigger (deleting, bulk completion, moving more than three items) waits for your yes. A profile of things that matter to you is only ever changed by you.

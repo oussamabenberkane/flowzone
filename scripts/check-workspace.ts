@@ -128,6 +128,7 @@ async function main() {
       ...entry,
       kind: "journal",
       was_note: entry.kind === "note",
+      mood: null,
       quit_plan_id: null,
     })),
   );

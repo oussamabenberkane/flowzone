@@ -1,5 +1,7 @@
 # Handoff 03: Frontend Core
 
+> This note records the first build. Since January 2027 the app has four places (Today, Tasks, Journal, Quit) and `/inbox` and `/projects` lead to `/tasks`. The current screens are described in `docs/contracts/design-system.md`.
+
 Status: **built and verified locally** in a production build, against a local Postgres 17 and the Backend API. Typecheck, lint, Prettier and `next build` pass for the Frontend Core files. **Nothing is committed.** The work is in the working tree on branch `backend-core-api`, on top of the Backend commit `4aae4f6`. Not pushed. Not tested on Neon, Vercel or real phones (see section 9).
 
 Next readers:

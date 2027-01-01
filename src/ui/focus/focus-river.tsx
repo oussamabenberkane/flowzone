@@ -14,6 +14,9 @@ import { useMedia } from "@/ui/river/use-media";
 import river from "@/ui/river/river.module.css";
 import styles from "./focus.module.css";
 
+/** A phone held upright gets the tall river too, without the sky and the near water. */
+const TALL_CROP = { top: 120, height: 540 };
+
 export function FocusRiver({
   travelled,
   light,
@@ -26,9 +29,11 @@ export function FocusRiver({
 }) {
   const id = useId();
   const beside = useMedia("(min-width: 960px)");
+  const upright = useMedia("(max-width: 639px) and (min-height: 760px)");
   const { finds } = useProgress();
-  const name = beside ? "tall" : "wide";
+  const name = beside || upright ? "tall" : "wide";
   const course = COURSES[name];
+  const view = upright ? TALL_CROP : { top: 0, height: course.height };
   const share = Math.min(1, Math.max(0, travelled));
   const boat = pointAt(course, JOURNEY.start + (JOURNEY.source - JOURNEY.start) * share);
   return (
@@ -36,19 +41,27 @@ export function FocusRiver({
       className={`${styles.river} ${river.palette}`}
       data-night={light === "night"}
       data-environment={environment}
-      style={{ aspectRatio: `${course.width} / ${course.height}` }}
+      style={{ aspectRatio: `${course.width} / ${view.height}` }}
       aria-hidden="true"
     >
-      <RiverArt course={name} finds={finds} idPrefix={id} />
       <div
-        className={styles.boat}
+        className={styles.drawing}
         style={{
-          left: `${(boat.x / course.width) * 100}%`,
-          top: `${(boat.y / course.height) * 100}%`,
-          ["--boat-scale" as string]: Math.min(1.1, 0.5 + boat.w / 300).toFixed(2),
+          aspectRatio: `${course.width} / ${course.height}`,
+          top: `${(-view.top / view.height) * 100}%`,
         }}
       >
-        <Boat />
+        <RiverArt course={name} finds={finds} idPrefix={id} />
+        <div
+          className={styles.boat}
+          style={{
+            left: `${(boat.x / course.width) * 100}%`,
+            top: `${(boat.y / course.height) * 100}%`,
+            ["--boat-scale" as string]: Math.min(1.1, 0.5 + boat.w / 300).toFixed(2),
+          }}
+        >
+          <Boat />
+        </div>
       </div>
     </div>
   );

@@ -44,7 +44,7 @@ export function TaskRow({
     whenLabel({ dueDate: task.dueDate, dueTime: task.dueTime, today }),
     projectName ?? null,
     estimateLabel(task.estimateMinutes),
-    task.priority === "high" ? "High priority" : null,
+    task.priority === "high" ? "Important" : null,
     paused ? "Paused" : null,
   ].filter(Boolean);
 

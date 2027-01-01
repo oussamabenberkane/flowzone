@@ -43,8 +43,11 @@ All routes need a session and only see the person's own rows. Another person's i
 | `DELETE /api/quit/plans/:id`       | none                                                                                       | 204. Days and moments go, journal entries stay |
 | `POST /api/quit/plans/:id/days`    | `{ day, amount? }`                                                                         | 200 `{ plan, counted, milestone }`             |
 | `POST /api/quit/plans/:id/moments` | `{ kind, day?, strength?, trigger?, helped?, amount?, note?, outcome?, clientRequestId? }` | 201 or 200 `{ moment, plan }`                  |
+| `PATCH /api/quit/moments/:id` | `{ helped }` | 200 moment. Said after an urge was counted; earns nothing again |
 | `DELETE /api/quit/moments/:id`     | none                                                                                       | 204                                            |
 | `PATCH /api/quit/settings`         | any of the settings                                                                        | 200 settings                                   |
+
+**Starting** takes two taps: the habit, then "Quit fully" or "Cut down" (which also needs a limit; "Something else" needs a name). A doctor warning shows before the start buttons. Everything else is added on the plan. **After an urge**, "It has eased" counts it at once, and "What helped?" is one optional tap.
 
 ## 5. Privacy
 

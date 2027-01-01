@@ -128,6 +128,22 @@ async function main() {
   assert.equal((await getWorkspaceInsights(on(5))).progress.totalXp, xpAfter.totalXp);
   console.log("PASS a slip earns what an urge earns, three a day, and finds outlive a plan");
 
+  /* What helped, said after the urge was already counted */
+  const eased = await quit.addQuitMoment(on(5), first.id, { kind: "urge", outcome: "passed" });
+  const answered = await quit.updateQuitMoment(on(5), eased.moment.id, { helped: "water" });
+  assert.deepEqual([answered.helped, answered.outcome], ["water", "passed"]);
+  assert.equal((await getWorkspaceInsights(on(5))).progress.totalXp, xpAfter.totalXp);
+  console.log("PASS what helped can be added later, and earns nothing twice");
+
+  /* The weather of an entry */
+  const sunny = (await entries.createEntry(on(5), createEntrySchema.parse({ mood: "sun" }))).entry;
+  assert.deepEqual([sunny.mood, sunny.body], ["sun", ""]);
+  const cleared = await entries.updateEntry(on(5), sunny.id, { mood: null, body: "Only words" });
+  assert.equal(cleared.mood, null);
+  assert(!createEntrySchema.safeParse({ mood: "fog" }).success);
+  await entries.deleteEntry(on(5), sunny.id);
+  console.log("PASS an entry can be only its weather, and the weather can be taken off");
+
   /* Journal */
   const legacy = createEntrySchema.parse({ kind: "note", body: "Queued by an old version" });
   await entries.createEntry(on(5), legacy);
@@ -193,6 +209,7 @@ async function main() {
     () => quit.checkInQuitDay(on(6, b), first.id, { day: addDays(on(6).today, -1) }),
     () => quit.addQuitMoment(on(6, b), first.id, { kind: "urge" }),
     () => quit.deleteQuitMoment(on(6, b), late.moment.id),
+    () => quit.updateQuitMoment(on(6, b), eased.moment.id, { helped: "person" }),
   ])
     await assert.rejects(attempt, /couldn.t find/i);
   assert.deepEqual(

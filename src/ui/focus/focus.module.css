@@ -27,15 +27,25 @@
     linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
   mask-composite: intersect;
 }
+.drawing {
+  position: absolute;
+  inset-inline: 0;
+}
 .boat {
   position: absolute;
-  width: clamp(2rem, 9%, 3.5rem);
+  width: clamp(2.5rem, 11%, 3.5rem);
   transform: translate(-50%, -72%) scale(var(--boat-scale));
+}
+@media (max-width: 639px) {
+  .river {
+    margin-inline: calc(var(--space-4) * -1);
+  }
 }
 .work {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  justify-items: start;
+  justify-items: center;
+  text-align: center;
   gap: var(--space-5);
   max-width: 42rem;
   margin-inline: auto;
@@ -45,7 +55,7 @@
 }
 .current {
   display: grid;
-  justify-items: start;
+  justify-items: center;
   gap: var(--space-3);
   width: 100%;
   overflow-wrap: anywhere;
@@ -70,8 +80,13 @@
     width: 100%;
   }
   .focus[data-river="true"] .work {
+    justify-items: start;
     margin-inline: 0;
     padding-top: 0;
+    text-align: start;
+  }
+  .focus[data-river="true"] .current {
+    justify-items: start;
   }
 }
 .small {
@@ -110,6 +125,7 @@
   display: grid;
   gap: var(--space-3);
   width: 100%;
+  text-align: start;
 }
 /* Finishing leads; the clock's own button sits beside it. */
 .main {
@@ -155,6 +171,6 @@
 .work section {
   min-width: 0;
 }
-.work :is(button, a) {
+.work :is(button, a):not(:global(.fz-help)) {
   min-height: 44px;
 }

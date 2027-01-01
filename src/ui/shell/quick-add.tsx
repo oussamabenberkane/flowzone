@@ -318,7 +318,7 @@ function QuickAddForm({
   // What the buttons do not already say.
   const chips = [
     ...(projectName ? [projectName] : []),
-    ...(priority === "normal" ? [] : [priority === "high" ? "High priority" : "Low priority"]),
+    ...(priority === "normal" ? [] : [priority === "high" ? "Important" : "Can wait"]),
   ];
 
   return (
@@ -431,9 +431,9 @@ function QuickAddForm({
               value={priority}
               testId="quick-add-priority"
               options={[
-                { value: "low", label: "Low" },
+                { value: "low", label: "Can wait" },
                 { value: "normal", label: "Normal" },
-                { value: "high", label: "High" },
+                { value: "high", label: "Important" },
               ]}
               onChange={(value) => setOverrides((o) => ({ ...o, priority: value }))}
             />

@@ -60,7 +60,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     (message: string, options: ToastOptions = {}) => {
       const id = nextId.current++;
       setHost(openCard());
-      setItems((current) => [...current.slice(-2), { id, message, ...options }]);
+      // The same words again take the place of the earlier ones, so "Saved." never piles up.
+      setItems((current) => [
+        ...current.filter((item) => item.message !== message).slice(-2),
+        { id, message, ...options },
+      ]);
       // Undo stays a little longer, so there is time to read it.
       const lifetime = options.actionLabel ? 8000 : 4500;
       window.setTimeout(() => dismiss(id), lifetime);

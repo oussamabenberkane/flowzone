@@ -207,6 +207,7 @@ Each feature passes the gate in section 3 and returns a **fallback** when the AI
 | **Fresh-look help**   | `POST /api/ai/tasks/:id/fresh-look`                                        | up to 3 gentle options: reschedule (a future date), simplify (a shorter title), breakdown                   | the rules options (reschedule to tomorrow, break down)                     | no; nothing changes until the person picks |
 | **Wording**           | function `generateNudgeWording` (for Nudges) and `POST /api/ai/reflection` | a short message of at most 160 characters that includes the concrete reason                                 | `text: null, source: "none"` → the caller uses its fixed template          | no                                         |
 | **Reflection prompt** | `POST /api/ai/reflection`                                                  | one open, kind question                                                                                     | a fixed prompt (always returns text)                                       | no                                         |
+| **Tidy up** | `POST /api/ai/tidy` | the person’s own text with better structure, spelling and flow, same meaning. A result much longer or shorter than the original is refused |
 
 **Wording rules (code-enforced):** text is accepted only if it is at most 160 characters, contains no forbidden phrase (section 13), and contains the given reason. Otherwise the template is used.
 
@@ -241,6 +242,7 @@ All endpoints need a signed-in, allowed person (`userRoute`). Errors use the sta
 | `POST /api/ai/tasks/:id/fresh-look` | —                                 | `{ source, reason, options: [...] }`                                                                        |
 | `POST /api/ai/today/proposal`       | `{ energy? }`                     | `{ source, reason, items: [{ task, reason }] }`                                                             |
 | `POST /api/ai/reflection`           | —                                 | `{ source: "ai" \| "fallback", reason, text }`                                                              |
+| `POST /api/ai/tidy` | `{ text }` (1 to 6000 characters) | `{ available: true, text }` or `{ available: false, reason }`. Saves nothing |
 
 `ProfileItem`: `{ id, text, source, status, createdAt, updatedAt }`. `ActionCard`: `{ id, tool, tier, status, summary, canUndo, expiresAt, createdAt }`.
 
@@ -303,7 +305,9 @@ Context, the person's messages and tool results are described to the model as **
 
 One file: `src/server/ai/prompts.ts` (`VOICE_RULES`, `DATA_RULES`, `chatSystemPrompt`, `PURPOSE_PROMPTS`, `forbiddenPhraseIn`).
 
-### 13.4 Recommended first-run warning (for Frontend AI)
+### 13.4 First visit
+
+The first sheet asks for one thing for today and puts it on the river. The second asks "Want a helper?". **Yes** turns on `ai_features` only; journal, profile, quitting plans and nudges stay off until they are chosen in Settings. **No**, Escape and the close button leave everything off. What is shared is always visible in `HELPER_FACTS`, and the full warning below is one tap away:
 
 > **Before you use AI:** when you ask FlowZone's assistant something, the text you send, and the parts of your tasks and (if you allow it) notes that it needs, are sent to the AI provider that FlowZone's host has set up. The free provider may use what is sent to improve its models. You can turn AI off or limit what it can see at any time in Settings. Without AI, FlowZone works as a normal to-do app.
 

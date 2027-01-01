@@ -21,15 +21,10 @@
   }
 }
 
-/* A short phone gives up some sky, so the first leaves stay clear of the bar below. */
-@media (max-width: 639px) and (max-height: 760px) {
+/* The shorter the phone, the more sky it gives up, so the first leaf stays clear of "Start". */
+@media (max-width: 639px) {
   .stage {
-    --into-sky: 8.25rem;
-  }
-}
-@media (max-width: 359px) and (max-height: 760px) {
-  .stage {
-    --into-sky: 6.75rem;
+    --into-sky: clamp(1rem, 54rem - 100svh, 8.25rem);
   }
 }
 
@@ -279,15 +274,22 @@
     width: 2.75rem;
   }
 }
-/* On a short phone the sun has that sky to itself: the words stand to its left. */
+/* A short phone keeps the title, the level and the plan on one line; the hint goes below it. */
 @media (max-width: 639px) and (max-height: 760px) {
-  .heading h1,
+  .heading {
+    padding-bottom: 3.25rem;
+  }
+  .heading > div:first-child h1 {
+    flex: 0 1 auto;
+  }
   .heading p {
-    flex: 1 0 100%;
-    padding-right: 32%;
+    display: none;
   }
   .heading .meter {
-    display: none;
+    flex: 1 1 7rem;
+  }
+  .change {
+    order: 1;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -454,32 +456,41 @@
   flex: none;
   color: var(--sky-ink);
 }
-/* Always within reach of a thumb, however short the phone is. */
+/* On a phone "Start" is always within reach of a thumb, and the hint stands in the sky: anything
+   more above "Start" would cover the first leaf. */
 @media (max-width: 639px) {
   .bank {
-    position: fixed;
-    inset: auto 0 calc(var(--nav-height) + var(--space-5) + env(safe-area-inset-bottom));
-    flex-direction: column;
-    gap: var(--space-2);
-    height: auto;
-    margin-top: 0;
-    pointer-events: none;
-  }
-  .bank > * {
-    pointer-events: auto;
+    display: contents;
   }
   .start {
+    position: fixed;
+    z-index: 3;
+    inset: auto var(--space-3)
+      calc(var(--nav-height) + var(--space-5) + env(safe-area-inset-bottom));
     justify-content: center;
-    width: 100%;
     max-width: none;
   }
   .hint {
-    order: -1;
+    position: absolute;
+    z-index: 2;
+    top: calc(var(--into-sky) - 2.9rem);
+    right: var(--space-4);
     min-height: var(--touch);
+    max-width: 62%;
+  }
+  .figure {
+    display: none;
   }
   .hintPicture {
     width: 1.9rem;
     height: 1.9rem;
+  }
+}
+
+@media (max-width: 639px) and (max-height: 760px) {
+  .hint {
+    right: auto;
+    left: var(--space-4);
   }
 }
 
