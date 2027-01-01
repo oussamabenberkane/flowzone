@@ -1595,6 +1595,12 @@ textarea.fz-input {
     bottom: var(--space-6);
   }
 }
+@media (max-width: 639px) {
+  .fz-toasts[data-place="top"] {
+    top: calc(var(--header-height) + var(--space-2) + env(safe-area-inset-top));
+    bottom: auto;
+  }
+}
 .fz-toast {
   pointer-events: auto;
   display: flex;

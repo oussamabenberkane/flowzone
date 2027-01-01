@@ -63,3 +63,15 @@ test("a title keeps off the scenery when it has somewhere else to go", () => {
   const [anyway] = labelSpots([{ x: 300, y: 200 }], [120], frame, [0], [all]);
   assert.equal(anyway?.width, 120);
 });
+
+test("a title stays below the hint and may use the land beside a narrow river", () => {
+  const frame = { width: 200, height: 300, leaf: 40, line: 28 };
+  // Too close to both sides for a whole title, so it would go above its leaf.
+  const leaf = [{ x: 100, y: 60 }];
+  const below = [{ left: 0, right: 200, top: 75, bottom: 300 }];
+  assert.equal(labelSpots(leaf, [120], frame, [0], below)[0]?.side, "above");
+  const [lower] = labelSpots(leaf, [120], { ...frame, top: 40 }, [0], below);
+  assert.notEqual(lower?.side, "above");
+  const [beside] = labelSpots(leaf, [120], { ...frame, top: 40, spill: 60 }, [0], below);
+  assert.deepEqual(beside, { side: "right", width: 120, shift: 0 });
+});

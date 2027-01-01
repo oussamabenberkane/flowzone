@@ -446,7 +446,9 @@ export const TOOLS: readonly AnyTool[] = [
       }
       const body = entry.body ? `${entry.body}\n\n${args.text}` : args.text;
       if (body.length > ENTRY_BODY_MAX_LENGTH) {
-        throw validationFailed([{ field: "text", message: "That entry is full. Start a new one." }]);
+        throw validationFailed([
+          { field: "text", message: "That entry is full. Start a new one." },
+        ]);
       }
       await updateEntry(ctx, entry.id, { body });
       return {

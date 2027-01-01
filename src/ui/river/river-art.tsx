@@ -213,8 +213,11 @@ export function RiverArt({
           {skyFinds.map((id) => (
             <FindPlaced key={id} id={id} course={course} />
           ))}
-          <circle cx={moonX} cy={horizon - 104} r="110" fill={`url(#${idPrefix}-halo)`} />
-          <circle cx={moonX} cy={horizon - 104} r="33" fill="var(--world-moon)" />
+          {/* A short phone lowers the sun, clear of the words above (today-river.module.css). */}
+          <g style={{ transform: "translateY(calc(var(--sun-sink, 0) * 1px))" }}>
+            <circle cx={moonX} cy={horizon - 104} r="110" fill={`url(#${idPrefix}-halo)`} />
+            <circle cx={moonX} cy={horizon - 104} r="33" fill="var(--world-moon)" />
+          </g>
           <g id={`${idPrefix}-land`}>
             <g transform={`translate(0 ${horizon - 172}) scale(${width / 1200} 1)`}>
               <path

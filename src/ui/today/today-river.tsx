@@ -89,7 +89,7 @@ export function TodayRiver({
   const id = useId();
   const sceneRef = useRef<HTMLDivElement>(null);
   const [openId, setOpenId] = useState<string | null>(null);
-  const [size, setSize] = useState({ width: 0, letter: 9 });
+  const [size, setSize] = useState({ width: 0, letter: 9, top: -Infinity, spill: 0 });
   const { enabled, progress, finds } = useProgress();
   const name = useMedia("(max-width: 639px)") ? "tall" : "wide";
   const course = COURSES[name];
@@ -103,12 +103,22 @@ export function TodayRiver({
   useEffect(() => {
     const scene = sceneRef.current;
     if (!scene) return;
-    const observer = new ResizeObserver(([entry]) => {
-      // Titles are placed by their width, which follows the person's text size.
-      const text = parseFloat(getComputedStyle(scene).fontSize);
-      setSize({ width: entry.contentRect.width, letter: text * (name === "tall" ? 0.46 : 0.53) });
+    const observer = new ResizeObserver(() => {
+      const { fontSize, marginTop } = getComputedStyle(scene);
+      const width = scene.clientWidth;
+      const tall = name === "tall";
+      setSize({
+        width,
+        // Titles are placed by their width, which follows the person's text size.
+        letter: parseFloat(fontSize) * (tall ? 0.46 : 0.53),
+        // On a phone the hint ends where the sky begins, and a short one has land beside the river.
+        top: tall ? -parseFloat(marginTop) : -Infinity,
+        spill: tall ? Math.max(0, (document.documentElement.clientWidth - width) / 2 - 4) : 0,
+      });
     });
     observer.observe(scene);
+    // The river can move up or down without changing its own size.
+    if (scene.parentElement) observer.observe(scene.parentElement);
     return () => observer.disconnect();
   }, [name]);
 
@@ -122,7 +132,12 @@ export function TodayRiver({
   const places = berths(Math.max(1, tasks.length)).map((t) => pointAt(course, t));
   const boat = pointAt(
     course,
-    empty ? 0.12 : boatBerth(tasks.map((task) => task.status === "completed")),
+    // On a phone the two buttons of an empty river stand where the boat would wait.
+    empty
+      ? name === "tall"
+        ? 0.34
+        : 0.12
+      : boatBerth(tasks.map((task) => task.status === "completed")),
   );
   const position = (place: { x: number; y: number }) => ({
     left: `${(place.x / course.width) * 100}%`,
@@ -154,6 +169,8 @@ export function TodayRiver({
         height: course.height * scale,
         leaf: name === "tall" ? 42 : 58,
         line: size.letter * 3.6,
+        top: size.top,
+        spill: size.spill,
       },
       order,
       [

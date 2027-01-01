@@ -239,12 +239,22 @@ const SHORTEST = 0.5;
 export function labelSpots(
   places: ReadonlyArray<{ x: number; y: number }>,
   widths: readonly number[],
-  frame: { width: number; height: number; leaf: number; line: number },
+  frame: {
+    width: number;
+    height: number;
+    leaf: number;
+    line: number;
+    /** Nothing goes above this line: the hint stands there. */
+    top?: number;
+    /** How far a title may reach past either side of the river. */
+    spill?: number;
+  },
   order: readonly number[] = places.map((_, index) => index),
   scenery: readonly Box[] = [],
 ): Array<LabelSpot | null> {
   const half = frame.leaf / 2;
   const rise = half * 0.7;
+  const { top = -Infinity, spill = 0 } = frame;
   const leaves = places.map(({ x, y }) => ({
     left: x - half,
     top: y - rise,
@@ -255,8 +265,9 @@ export function labelSpots(
   const spots: Array<LabelSpot | null> = places.map(() => null);
 
   const fits = (index: number, box: Box) =>
-    box.left >= 0 &&
-    box.right <= frame.width &&
+    box.left >= -spill &&
+    box.right <= frame.width + spill &&
+    box.top >= top &&
     box.bottom <= frame.height &&
     !leaves.some((leaf, other) => other !== index && meet(leaf, box)) &&
     !taken.some((other) => meet(other, box));

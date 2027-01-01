@@ -34,18 +34,18 @@ Patterns cover the last 90 days and appear after 3 urges or slips.
 
 All routes need a session and only see the person's own rows. Another person's id answers `404`.
 
-| Method and path                    | Body                                                                                       | Success                                        |
-| ---------------------------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------- |
-| `GET /api/quit`                    | none                                                                                       | 200 `{ today, plans, settings }`               |
-| `POST /api/quit/plans`             | `createQuitPlanSchema`                                                                     | 201 plan, or 200 for the same request id       |
-| `GET /api/quit/plans/:id`          | none                                                                                       | 200 `{ plan, moments, patterns }`              |
-| `PATCH /api/quit/plans/:id`        | any plan field except type and goal, or `status`                                           | 200 plan                                       |
-| `DELETE /api/quit/plans/:id`       | none                                                                                       | 204. Days and moments go, journal entries stay |
-| `POST /api/quit/plans/:id/days`    | `{ day, amount? }`                                                                         | 200 `{ plan, counted, milestone }`             |
-| `POST /api/quit/plans/:id/moments` | `{ kind, day?, strength?, trigger?, helped?, amount?, note?, outcome?, clientRequestId? }` | 201 or 200 `{ moment, plan }`                  |
-| `PATCH /api/quit/moments/:id` | `{ helped }` | 200 moment. Said after an urge was counted; earns nothing again |
-| `DELETE /api/quit/moments/:id`     | none                                                                                       | 204                                            |
-| `PATCH /api/quit/settings`         | any of the settings                                                                        | 200 settings                                   |
+| Method and path                    | Body                                                                                       | Success                                                         |
+| ---------------------------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
+| `GET /api/quit`                    | none                                                                                       | 200 `{ today, plans, settings }`                                |
+| `POST /api/quit/plans`             | `createQuitPlanSchema`                                                                     | 201 plan, or 200 for the same request id                        |
+| `GET /api/quit/plans/:id`          | none                                                                                       | 200 `{ plan, moments, patterns }`                               |
+| `PATCH /api/quit/plans/:id`        | any plan field except type and goal, or `status`                                           | 200 plan                                                        |
+| `DELETE /api/quit/plans/:id`       | none                                                                                       | 204. Days and moments go, journal entries stay                  |
+| `POST /api/quit/plans/:id/days`    | `{ day, amount? }`                                                                         | 200 `{ plan, counted, milestone }`                              |
+| `POST /api/quit/plans/:id/moments` | `{ kind, day?, strength?, trigger?, helped?, amount?, note?, outcome?, clientRequestId? }` | 201 or 200 `{ moment, plan }`                                   |
+| `PATCH /api/quit/moments/:id`      | `{ helped }`                                                                               | 200 moment. Said after an urge was counted; earns nothing again |
+| `DELETE /api/quit/moments/:id`     | none                                                                                       | 204                                                             |
+| `PATCH /api/quit/settings`         | any of the settings                                                                        | 200 settings                                                    |
 
 **Starting** takes two taps: the habit, then "Quit fully" or "Cut down" (which also needs a limit; "Something else" needs a name). A doctor warning shows before the start buttons. Everything else is added on the plan. **After an urge**, "It has eased" counts it at once, and "What helped?" is one optional tap.
 

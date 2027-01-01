@@ -121,38 +121,38 @@ Other baseline rules, enforced in code:
 
 All in `src/ui/`. Client components are marked `"use client"`. Icons are inline SVG (`icons.tsx`), decorative (`aria-hidden`).
 
-| Component                                              | File                                | Purpose                                                                   |
-| ------------------------------------------------------ | ----------------------------------- | ------------------------------------------------------------------------- |
-| `Button` (`primary`, `quiet`, `line`, `soft`; `small`) | `primitives.tsx`                    | every button                                                              |
-| `IconButton`                                           | `primitives.tsx`                    | icon-only control, always with an `aria-label`                            |
-| `TextField`, `TextAreaField`, `SelectField`            | `primitives.tsx`                    | labelled fields; the hint sits behind a "?" beside the label              |
-| `ChoiceGroup`                                          | `primitives.tsx`                    | a radio group styled as pills (energy, priority, kind)                    |
-| `ToggleField`                                          | `primitives.tsx`                    | a labelled switch; `hint` is behind "?", `note` always shows (consent)    |
-| `Sheet`                                                | `primitives.tsx`                    | a native dialog with a river scene on top and one main button             |
-| `ScreenTitle`, `EmptyState`, `Notice`, `LoadingLine`   | `primitives.tsx`                    | screen furniture                                                          |
-| `ToastProvider`, `useToast`                            | `toast.tsx`                         | short messages with optional Undo                                         |
-| `Leaf`, `LeafCheck` | `leaf.tsx` | the leaf drawing, and the ring that finishes a task |
-| `TaskRow` | `tasks/task-row.tsx` | a task in any list: picture, words, "+ Today", ring, and swipes on a touch screen |
-| `TaskCardProvider`, `useTaskCard`, `TaskLink` | `tasks/task-card.tsx` | a task opens as a card over the screen; the link still works in a new tab |
-| `TaskPicture`, `HabitPicture`, `HelpedPicture`, `Weather`, `Island` | `art/pictures.tsx` | the drawings. `picture-kind.ts` picks a task's picture from its title |
-| `DayPicture`, `EnergyPicture`, `TimePicture`, … | `art/tools.tsx` | pictures for a task's details |
-| `Bloom` | `art/bloom.tsx` | the flower that opens when something is finished (900 ms, still with less motion) |
-| `EntryComposer` | `journal/entry-composer.tsx` | the writing box that saves itself |
-| `TidyButton` | `ai/tidy-button.tsx` | "Tidy up" and "Bring my text back" under a writing box |
-| `QuickPlan` | `quit/quick-plan.tsx` | a quitting plan in two taps |
-| `RecurrenceEditor`                                     | `tasks/recurrence-editor.tsx`       | never / every day / every few days / weekdays / monthly                   |
-| `FreshLookActions`                                     | `fresh-look/fresh-look-actions.tsx` | reschedule, break down, snooze, let go                                    |
-| `TodayRiver`                                           | `today/today-river.tsx`             | the whole of Today: leaves, the leaf card, the free place, the boat       |
-| `Bank` | `today/bank.tsx` | "Start: {task}" and at most one hint, the most useful next thing |
-| `OldTasksSheet` | `today/eddy.tsx` | "Old tasks", one at a time |
-| `PlanSheet` | `today/plan-sheet.tsx` | picking today's tasks by hand. "Fill my river" is `today/fill-river.ts` |
-| `ReflectionSheet`                                      | `today/reflection-card.tsx`         | the evening journal invitation                                            |
-| `Tile`                                                 | `primitives.tsx`                    | a large tappable choice inside a sheet                                    |
-| `TooltipLayer`, `HelpTip`                              | `tooltip.tsx`                       | the one tooltip (`data-tip` on any element) and the "?" button            |
-| `QuickAddProvider`, `useQuickAdd`                      | `shell/quick-add.tsx`               | the Add sheet                                                             |
-| `AppShell`                                             | `shell/app-shell.tsx`               | top bar, navigation, offline and sync line                                |
-| `AccessibilityControls`                                | `a11y/controls.tsx`                 | text size, dyslexia font, less motion                                     |
-| `SignOutButton`                                        | `sign-out-button.tsx`               | sign out and clear the device's copies                                    |
+| Component                                                           | File                                | Purpose                                                                           |
+| ------------------------------------------------------------------- | ----------------------------------- | --------------------------------------------------------------------------------- |
+| `Button` (`primary`, `quiet`, `line`, `soft`; `small`)              | `primitives.tsx`                    | every button                                                                      |
+| `IconButton`                                                        | `primitives.tsx`                    | icon-only control, always with an `aria-label`                                    |
+| `TextField`, `TextAreaField`, `SelectField`                         | `primitives.tsx`                    | labelled fields; the hint sits behind a "?" beside the label                      |
+| `ChoiceGroup`                                                       | `primitives.tsx`                    | a radio group styled as pills (energy, priority, kind)                            |
+| `ToggleField`                                                       | `primitives.tsx`                    | a labelled switch; `hint` is behind "?", `note` always shows (consent)            |
+| `Sheet`                                                             | `primitives.tsx`                    | a native dialog with a river scene on top and one main button                     |
+| `ScreenTitle`, `EmptyState`, `Notice`, `LoadingLine`                | `primitives.tsx`                    | screen furniture                                                                  |
+| `ToastProvider`, `useToast`                                         | `toast.tsx`                         | short messages with optional Undo; at the top on Today on a phone, clear of Start |
+| `Leaf`, `LeafCheck`                                                 | `leaf.tsx`                          | the leaf drawing, and the ring that finishes a task                               |
+| `TaskRow`                                                           | `tasks/task-row.tsx`                | a task in any list: picture, words, "+ Today", ring, and swipes on a touch screen |
+| `TaskCardProvider`, `useTaskCard`, `TaskLink`                       | `tasks/task-card.tsx`               | a task opens as a card over the screen; the link still works in a new tab         |
+| `TaskPicture`, `HabitPicture`, `HelpedPicture`, `Weather`, `Island` | `art/pictures.tsx`                  | the drawings. `picture-kind.ts` picks a task's picture from its title             |
+| `DayPicture`, `EnergyPicture`, `TimePicture`, …                     | `art/tools.tsx`                     | pictures for a task's details                                                     |
+| `Bloom`                                                             | `art/bloom.tsx`                     | the flower that opens when something is finished (900 ms, still with less motion) |
+| `EntryComposer`                                                     | `journal/entry-composer.tsx`        | the writing box that saves itself                                                 |
+| `TidyButton`                                                        | `ai/tidy-button.tsx`                | "Tidy up" and "Bring my text back" under a writing box                            |
+| `QuickPlan`                                                         | `quit/quick-plan.tsx`               | a quitting plan in two taps                                                       |
+| `RecurrenceEditor`                                                  | `tasks/recurrence-editor.tsx`       | never / every day / every few days / weekdays / monthly                           |
+| `FreshLookActions`                                                  | `fresh-look/fresh-look-actions.tsx` | reschedule, break down, snooze, let go                                            |
+| `TodayRiver`                                                        | `today/today-river.tsx`             | the whole of Today: leaves, the leaf card, the free place, the boat               |
+| `Bank`                                                              | `today/bank.tsx`                    | "Start: {task}" and at most one hint, the most useful next thing                  |
+| `OldTasksSheet`                                                     | `today/eddy.tsx`                    | "Old tasks", one at a time                                                        |
+| `PlanSheet`                                                         | `today/plan-sheet.tsx`              | picking today's tasks by hand. "Fill my river" is `today/fill-river.ts`           |
+| `ReflectionSheet`                                                   | `today/reflection-card.tsx`         | the evening journal invitation                                                    |
+| `Tile`                                                              | `primitives.tsx`                    | a large tappable choice inside a sheet                                            |
+| `TooltipLayer`, `HelpTip`                                           | `tooltip.tsx`                       | the one tooltip (`data-tip` on any element) and the "?" button                    |
+| `QuickAddProvider`, `useQuickAdd`                                   | `shell/quick-add.tsx`               | the Add sheet                                                                     |
+| `AppShell`                                                          | `shell/app-shell.tsx`               | top bar, navigation, offline and sync line                                        |
+| `AccessibilityControls`                                             | `a11y/controls.tsx`                 | text size, dyslexia font, less motion                                             |
+| `SignOutButton`                                                     | `sign-out-button.tsx`               | sign out and clear the device's copies                                            |
 
 **Few words.** Screens show only what is needed to act. An explanation goes behind `HelpTip`, and an icon-only control has a `data-tip`. What someone agrees to share, and medical or urgent help wording, always stays visible.
 
@@ -172,18 +172,18 @@ Voice: warm, brief, calm. Plain verbs, sentence case, no exclamation marks in no
 
 **Vocabulary (use these, keep them consistent):**
 
-| Situation                              | Words                                                                                                                                     |
-| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Task completed                         | "Done." (repeating: "Done for this time.")                                                                                                |
-| Task reopened                          | "Reopened."                                                                                                                               |
-| Saved                                  | "Saved."                                                                                                                                  |
-| Task added | "In your tasks." or "Added to {project}" |
-| Fresh-look reasons                     | "It was planned for an earlier day." and "It has been quiet for a while."                                                                 |
-| Suggestion reasons | "Due today" (also used for past dates, never as a failure), "Due soon", "Already in progress", "Important", "Not touched for a while" |
-| Repeating task that keeps being missed | "This one has been quiet for a while. Adjust it or pause it?"                                                                             |
-| Offline                                | "You're offline. Today still opens from this device, and anything you add waits here."                                                    |
-| Saved on this device                   | "Saved on this device. It will arrive when you're back online."                                                                           |
-| Action buttons | Plain words for what happens: "Start", "Fill my river", "Plan my day", "Save plan", "Old tasks", "Rewards", "Park it", "Let it go". The river is in the drawings, never in a button's words |
+| Situation                              | Words                                                                                                                                                                                       |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Task completed                         | "Done." (repeating: "Done for this time.")                                                                                                                                                  |
+| Task reopened                          | "Reopened."                                                                                                                                                                                 |
+| Saved                                  | "Saved."                                                                                                                                                                                    |
+| Task added                             | "In your tasks." or "Added to {project}"                                                                                                                                                    |
+| Fresh-look reasons                     | "It was planned for an earlier day." and "It has been quiet for a while."                                                                                                                   |
+| Suggestion reasons                     | "Due today" (also used for past dates, never as a failure), "Due soon", "Already in progress", "Important", "Not touched for a while"                                                       |
+| Repeating task that keeps being missed | "This one has been quiet for a while. Adjust it or pause it?"                                                                                                                               |
+| Offline                                | "You're offline. Today still opens from this device, and anything you add waits here."                                                                                                      |
+| Saved on this device                   | "Saved on this device. It will arrive when you're back online."                                                                                                                             |
+| Action buttons                         | Plain words for what happens: "Start", "Fill my river", "Plan my day", "Save plan", "Old tasks", "Rewards", "Park it", "Let it go". The river is in the drawings, never in a button's words |
 
 Failure copy comes from the API's calm `message` (see `foundation.md` section 6) or from the offline wording above. Errors are never red and never apologise at length.
 
@@ -244,26 +244,26 @@ To add behaviour, the Nudges agent:
 
 Use these, and the accessible roles and names, in tests. Stable `data-testid` values:
 
-| Hook                                                                                                                                                                                                                                                                                                      | Element                                                                   |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `quick-add-button` (wide screens), `quick-add-sheet`, `quick-add-form`, `quick-add-input`, `quick-add-title`, `quick-add-project`, `quick-add-date`, `quick-add-time`, `quick-add-priority`, `quick-add-save` (the filled button), `quick-add-today`, `quick-add-later`, `quick-add-journal`, `quick-add-details-toggle` | Add |
-| `nav-today`, `nav-tasks`, `nav-add` (phones), `nav-journal`, `nav-quit`, `nav-settings` (the gear) | navigation |
-| `offline-line`, `sync-line`, `toasts`                                                                                                                                                                                                                                                                     | shell status                                                              |
-| `today-plan`, `plan-task`, `leaf-card`, `leaf-done`, `river-fill`, `plan-open`, `plan-sheet`, `plan-option`, `plan-confirm`, `plan-energy`, `plan-more`, `start-next`, `level-meter` | Today and the plan |
-| `eddy`, `fresh-look-actions` | old tasks |
-| `reflection-card`, `reflection-sheet`                                                                                                                                                                                                                                                                     | reflection                                                                |
-| `task-list`, `task-row`, `task-row-check` | the Tasks screen |
-| `project-new`, `project-name-input`, `project-add`, `project-more`, `project-delete`, `project-delete-confirm` | projects |
-| `task-card`, `task-title`, `task-tile-date`, `task-tile-project`, `task-tile-energy`, `task-tile-estimate`, `task-tile-priority`, `task-chooser`, `task-done`, `task-today`, `task-steps`, `step-input`, `step-add`, `step-check`, `task-journal`, `task-delete`, `task-delete-confirm` | task card and page |
-| `repeat-editor`, `repeat-kind`, `repeat-interval`, `repeat-days`, `repeat-day-of-month`, `repeat-paused`                                                                                                                                                                                                  | repeat settings                                                           |
-| `focus-screen`, `focus-step`, `focus-done`, `focus-next`, `focus-next-task`, `timer-start`, `timer`, `focus-more`, `focus-thought`, `focus-sound`, `park-input`, `park-save` | Focus |
-| `entry-body`, `mood-sun` (and the others), `entry-done`, `tidy`, `tidy-undo`, `weather`, `journal-list`, `entry-delete`, `entry-delete-confirm` | journal |
-| `quit-type-{type}`, `quit-goal`, `quit-fully`, `quit-reduce`, `quit-limit`, `quit-carried`, `quit-label`, `quit-plan-save`, `quit-plans`, `quit-plan-form`, `quit-reasons`, `quit-check-in`, `quit-free`, `quit-slip`, `quit-moment-sheet`, `quit-total`, `quit-tally`, `quit-patterns`, `quit-today` | quitting support |
-| `urge-button`, `urge-clock`, `urge-passed`, `urge-after`, `urge-written`, `helped-{answer}`, `help-country`, `help-lines`, `call-contact` | riding out an urge, urgent help |
-| `first-run-sheet`, `first-run-task`, `first-run-add`, `first-run-skip`, `first-run-save` | first visit |
-| `accessibility-controls`, `palette`, `text-size`, `dyslexia-font`, `less-motion`                                                                                                                                                                                                                          | accessibility controls                                                    |
-| `sign-in-google`, `sign-out`, `sign-out-confirm`                                                                                                                                                                                                                                                          | sign-in and sign-out                                                      |
-| `[data-slot="<name>"]` with `data-filled="true                                                                                                                                                                                                                                                            | false"`                                                                   | every extension slot |
+| Hook                                                                                                                                                                                                                                                                                                                     | Element                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------- |
+| `quick-add-button` (wide screens), `quick-add-sheet`, `quick-add-form`, `quick-add-input`, `quick-add-title`, `quick-add-project`, `quick-add-date`, `quick-add-time`, `quick-add-priority`, `quick-add-save` (the filled button), `quick-add-today`, `quick-add-later`, `quick-add-journal`, `quick-add-details-toggle` | Add                             |
+| `nav-today`, `nav-tasks`, `nav-add` (phones), `nav-journal`, `nav-quit`, `nav-settings` (the gear)                                                                                                                                                                                                                       | navigation                      |
+| `offline-line`, `sync-line`, `toasts`                                                                                                                                                                                                                                                                                    | shell status                    |
+| `today-plan`, `plan-task`, `leaf-card`, `leaf-done`, `river-fill`, `plan-open`, `plan-sheet`, `plan-option`, `plan-confirm`, `plan-energy`, `plan-more`, `start-next`, `level-meter`                                                                                                                                     | Today and the plan              |
+| `eddy`, `fresh-look-actions`                                                                                                                                                                                                                                                                                             | old tasks                       |
+| `reflection-card`, `reflection-sheet`                                                                                                                                                                                                                                                                                    | reflection                      |
+| `task-list`, `task-row`, `task-row-check`                                                                                                                                                                                                                                                                                | the Tasks screen                |
+| `project-new`, `project-name-input`, `project-add`, `project-more`, `project-delete`, `project-delete-confirm`                                                                                                                                                                                                           | projects                        |
+| `task-card`, `task-title`, `task-tile-date`, `task-tile-project`, `task-tile-energy`, `task-tile-estimate`, `task-tile-priority`, `task-chooser`, `task-done`, `task-today`, `task-steps`, `step-input`, `step-add`, `step-check`, `task-journal`, `task-delete`, `task-delete-confirm`                                  | task card and page              |
+| `repeat-editor`, `repeat-kind`, `repeat-interval`, `repeat-days`, `repeat-day-of-month`, `repeat-paused`                                                                                                                                                                                                                 | repeat settings                 |
+| `focus-screen`, `focus-step`, `focus-done`, `focus-next`, `focus-next-task`, `timer-start`, `timer`, `focus-more`, `focus-thought`, `focus-sound`, `park-input`, `park-save`                                                                                                                                             | Focus                           |
+| `entry-body`, `mood-sun` (and the others), `entry-done`, `tidy`, `tidy-undo`, `weather`, `journal-list`, `entry-delete`, `entry-delete-confirm`                                                                                                                                                                          | journal                         |
+| `quit-type-{type}`, `quit-goal`, `quit-fully`, `quit-reduce`, `quit-limit`, `quit-carried`, `quit-label`, `quit-plan-save`, `quit-plans`, `quit-plan-form`, `quit-reasons`, `quit-check-in`, `quit-free`, `quit-slip`, `quit-moment-sheet`, `quit-total`, `quit-tally`, `quit-patterns`, `quit-today`                    | quitting support                |
+| `urge-button`, `urge-clock`, `urge-passed`, `urge-after`, `urge-written`, `helped-{answer}`, `help-country`, `help-lines`, `call-contact`                                                                                                                                                                                | riding out an urge, urgent help |
+| `first-run-sheet`, `first-run-task`, `first-run-add`, `first-run-skip`, `first-run-save`                                                                                                                                                                                                                                 | first visit                     |
+| `accessibility-controls`, `palette`, `text-size`, `dyslexia-font`, `less-motion`                                                                                                                                                                                                                                         | accessibility controls          |
+| `sign-in-google`, `sign-out`, `sign-out-confirm`                                                                                                                                                                                                                                                                         | sign-in and sign-out            |
+| `[data-slot="<name>"]` with `data-filled="true                                                                                                                                                                                                                                                                           | false"`                         | every extension slot |
 
 ## 10. Layout and navigation
 

@@ -34,7 +34,12 @@ export function FirstRunChoices() {
   const [finished, setFinished] = useState(false);
   const finishedRef = useRef(false);
 
-  const shown = settings.data !== undefined && !settings.data.firstRunCompleted && !finished;
+  // Cached data is cleared for a moment on each visit, once the app knows who is signed in. Keep
+  // the last known answer meanwhile, so the sheet does not close under the person's hands.
+  const completed = settings.data?.firstRunCompleted;
+  const [waiting, setWaiting] = useState(false);
+  if (completed !== undefined && waiting === completed) setWaiting(!completed);
+  const shown = waiting && !finished;
 
   async function addFirst(event: FormEvent) {
     event.preventDefault();
@@ -87,8 +92,9 @@ export function FirstRunChoices() {
     <Sheet
       open={shown}
       onClose={() => {
-        // Escape or the close button leaves everything off.
-        if (!finishedRef.current) void finish(null);
+        // Escape or the close button leaves everything off. A sheet the app itself closed is not
+        // an answer, so it must not count as one.
+        if (shown && !finishedRef.current) void finish(null);
       }}
       title={step === "task" ? "What's one thing for today?" : "Want a helper?"}
       figure={

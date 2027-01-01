@@ -20,17 +20,17 @@ Contents: [1 What was built](#1-what-was-built) · [2 Run it](#2-run-it) · [3 L
 
 **Screens** (all working against the real API):
 
-| Route | Screen |
-| --- | --- |
-| `/today` | Today: the plan, the once-a-day plan prompt, the eddy (fresh look), the evening reflection, read-only copy when offline |
-| `/inbox` | Inbox with "Show more" paging |
-| `/projects`, `/projects/[id]` | project list, add, rename, remove (tasks keep their data), a project's open tasks |
-| `/tasks/[id]` | task detail: title, project, date, time, priority, energy, estimate, repeat (with pause), steps, notes, "Other options" (reschedule, break down, snooze, let go), delete |
-| `/focus/[id]` | Focus: one leaf, the current step, next step, an optional timer (off until started), park a thought |
-| `/notes`, `/notes/new`, `/notes/[id]` | notes and journal: one entry model, two entry points with different framing |
-| `/settings` | **stub**: look-and-feel controls, time zone, the two extension sections, sign out |
-| `/sign-in` | restyled; behaviour unchanged from Foundation |
-| `/` | redirects to `/today` |
+| Route                                 | Screen                                                                                                                                                                   |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/today`                              | Today: the plan, the once-a-day plan prompt, the eddy (fresh look), the evening reflection, read-only copy when offline                                                  |
+| `/inbox`                              | Inbox with "Show more" paging                                                                                                                                            |
+| `/projects`, `/projects/[id]`         | project list, add, rename, remove (tasks keep their data), a project's open tasks                                                                                        |
+| `/tasks/[id]`                         | task detail: title, project, date, time, priority, energy, estimate, repeat (with pause), steps, notes, "Other options" (reschedule, break down, snooze, let go), delete |
+| `/focus/[id]`                         | Focus: one leaf, the current step, next step, an optional timer (off until started), park a thought                                                                      |
+| `/notes`, `/notes/new`, `/notes/[id]` | notes and journal: one entry model, two entry points with different framing                                                                                              |
+| `/settings`                           | **stub**: look-and-feel controls, time zone, the two extension sections, sign out                                                                                        |
+| `/sign-in`                            | restyled; behaviour unchanged from Foundation                                                                                                                            |
+| `/`                                   | redirects to `/today`                                                                                                                                                    |
 
 **Quick add (Capture).** A sheet. Plain text goes to `POST /api/quick-add/parse`, the result is shown as "What I understood", and every field can be corrected. Saving creates the task with a client request id. A project named in the text that does not exist is created with a derived, retry-safe id.
 
@@ -83,17 +83,17 @@ Test sign-in: `POST /api/auth/test-login` with `{ "user": "alice" }` (from a pag
 
 `<ExtensionSlot name="…" fallback={…}>{children}</ExtensionSlot>` in `src/ui/extensions/slots.tsx`. Children replace the fallback when given. The wrapper is `display: contents`. The table of all nine slots, where they render and what their manual fallback is, is in the design-system contract, section 8.
 
-| Slot | Rendered in | Current state |
-| --- | --- | --- |
-| `global-assistant` | top bar | rendered empty (reserved) |
-| `plan-day-proposal` | plan sheet | rendered empty; rules list is the fallback |
-| `task-assist` | Today, Focus, task detail | rendered empty |
-| `quick-add-assist` | **not yet rendered** in the quick-add sheet | Frontend AI adds it next to "What I understood" |
-| `fresh-look-assist` | fresh-look sheet, above the options | rendered empty |
-| `reflection-prompt` | reflection card | plain wording is the fallback |
-| `settings-sections` | Settings | rendered empty |
-| `notifications-section` | Settings | rendered empty (Nudges fills it) |
-| `task-detail-mute` | task detail | rendered empty (Nudges fills it) |
+| Slot                    | Rendered in                                 | Current state                                   |
+| ----------------------- | ------------------------------------------- | ----------------------------------------------- |
+| `global-assistant`      | top bar                                     | rendered empty (reserved)                       |
+| `plan-day-proposal`     | plan sheet                                  | rendered empty; rules list is the fallback      |
+| `task-assist`           | Today, Focus, task detail                   | rendered empty                                  |
+| `quick-add-assist`      | **not yet rendered** in the quick-add sheet | Frontend AI adds it next to "What I understood" |
+| `fresh-look-assist`     | fresh-look sheet, above the options         | rendered empty                                  |
+| `reflection-prompt`     | reflection card                             | plain wording is the fallback                   |
+| `settings-sections`     | Settings                                    | rendered empty                                  |
+| `notifications-section` | Settings                                    | rendered empty (Nudges fills it)                |
+| `task-detail-mute`      | task detail                                 | rendered empty (Nudges fills it)                |
 
 ### 4.2 Accessibility controls (embeddable)
 
@@ -150,47 +150,47 @@ Everything below ran on this machine. Production build (`next build`, `next star
 
 **Gates** (Frontend Core paths):
 
-| Gate | Result |
-| --- | --- |
-| `eslint` on `src/ui`, `src/app/(app)`, the root layout and page, sign-in and manifest | no problems |
-| `tsc --noEmit` | no errors in Frontend Core files |
-| `prettier --check` (applied with `--write` to the Frontend Core files) | formatted |
-| `npm run build` | passes; every route compiles (the Atkinson fallback-metrics warning remains, see section 9) |
+| Gate                                                                                  | Result                                                                                      |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `eslint` on `src/ui`, `src/app/(app)`, the root layout and page, sign-in and manifest | no problems                                                                                 |
+| `tsc --noEmit`                                                                        | no errors in Frontend Core files                                                            |
+| `prettier --check` (applied with `--write` to the Frontend Core files)                | formatted                                                                                   |
+| `npm run build`                                                                       | passes; every route compiles (the Atkinson fallback-metrics warning remains, see section 9) |
 
 **Browser checks** (Playwright, Chromium):
 
-| Check | Viewport / theme | Result |
-| --- | --- | --- |
-| Today from real data (plan, eddy, prompt), no console errors | phone 390×844, light | pass (screenshot reviewed) |
-| Today, desktop with rail | 1280×860, dark | pass (screenshot reviewed) |
-| Task detail (fields, repeat, steps, notes, options) | phone, dark | pass (screenshot reviewed) |
-| Focus: timer starts, counts down; park a thought saves and confirms | phone, dark | pass |
-| Capture: parse shows "What I understood", task saved to the project | phone | pass |
-| Capture without date/project lands in Inbox; completing it shows "Done." with Undo | desktop | pass |
-| Plan sheet: suggestions with reasons, nothing applied until confirm | phone | pass |
-| Notes list, new journal entry (framing and save) | phone | pass |
-| Settings: text size, dyslexia font, persistence across reload before first paint | phone | pass |
-| Sign-out clears the session and lands on sign-in | phone | pass |
-| Sign-in page | phone, light | pass (screenshot reviewed) |
-| Keyboard: Tab reaches Capture (after skip link and wordmark) with a visible focus ring; Enter opens; Escape closes and returns focus | desktop | pass |
-| Focus lands in the Capture text field on open | phone | pass (after fix) |
-| Reduced motion (system setting emulated): all durations become 0 | light | pass |
-| Offline (simulated, see section 9): a capture is kept on the device, sent once on reconnect, the sync line clears | phone | pass |
-| Offline (simulated): Today opens from the saved copy, read-only, with the local time; plan leaves disabled | phone | pass |
-| Manifest served; three icons 200 `image/png`; service worker registered | production | pass |
-| Contrast, all text pairs in both themes (computed from tokens) | both | all at least 4.55:1 |
+| Check                                                                                                                                | Viewport / theme     | Result                     |
+| ------------------------------------------------------------------------------------------------------------------------------------ | -------------------- | -------------------------- |
+| Today from real data (plan, eddy, prompt), no console errors                                                                         | phone 390×844, light | pass (screenshot reviewed) |
+| Today, desktop with rail                                                                                                             | 1280×860, dark       | pass (screenshot reviewed) |
+| Task detail (fields, repeat, steps, notes, options)                                                                                  | phone, dark          | pass (screenshot reviewed) |
+| Focus: timer starts, counts down; park a thought saves and confirms                                                                  | phone, dark          | pass                       |
+| Capture: parse shows "What I understood", task saved to the project                                                                  | phone                | pass                       |
+| Capture without date/project lands in Inbox; completing it shows "Done." with Undo                                                   | desktop              | pass                       |
+| Plan sheet: suggestions with reasons, nothing applied until confirm                                                                  | phone                | pass                       |
+| Notes list, new journal entry (framing and save)                                                                                     | phone                | pass                       |
+| Settings: text size, dyslexia font, persistence across reload before first paint                                                     | phone                | pass                       |
+| Sign-out clears the session and lands on sign-in                                                                                     | phone                | pass                       |
+| Sign-in page                                                                                                                         | phone, light         | pass (screenshot reviewed) |
+| Keyboard: Tab reaches Capture (after skip link and wordmark) with a visible focus ring; Enter opens; Escape closes and returns focus | desktop              | pass                       |
+| Focus lands in the Capture text field on open                                                                                        | phone                | pass (after fix)           |
+| Reduced motion (system setting emulated): all durations become 0                                                                     | light                | pass                       |
+| Offline (simulated, see section 9): a capture is kept on the device, sent once on reconnect, the sync line clears                    | phone                | pass                       |
+| Offline (simulated): Today opens from the saved copy, read-only, with the local time; plan leaves disabled                           | phone                | pass                       |
+| Manifest served; three icons 200 `image/png`; service worker registered                                                              | production           | pass                       |
+| Contrast, all text pairs in both themes (computed from tokens)                                                                       | both                 | all at least 4.55:1        |
 
 **Fixes made during verification:** the Focus step label copy; the quick-add "(from ...)" source shown only when there is text; a missing focus on sheet open; hint text rendered bold (a selector bug); the offline Today time shown in UTC (now device time); plan leaves still clickable while offline (now disabled); a cross-account risk for offline captures (now tagged with their owner and sent only with that owner's session).
 
 **Follow-up pass (known issues):**
 
-| Item | Change | Verified |
-| --- | --- | --- |
-| Plan rows crowded on narrow phones | row controls move to their own line under 30 rem (`.fz-task-actions`) | phone 390×844: titles at full width, controls below |
-| Navigation duplicated in the DOM | one `nav.fz-nav`: bottom bar on phones, rail on wide screens | exactly one `nav-today` element; rail and bar both render correctly |
-| Notes and journal not queued offline | a new entry written offline joins the capture queue (owner-tagged, same request id) | offline journal entry queued, sent once, queue emptied |
-| Retry could duplicate a task or entry | an offline fallback reuses the request id of the failed attempt | by construction; the server returns the existing row for a repeated id |
-| Atkinson build warning | not fixable by setting (boolean only); explained in section 9 | warning still printed; build passes |
+| Item                                  | Change                                                                              | Verified                                                               |
+| ------------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Plan rows crowded on narrow phones    | row controls move to their own line under 30 rem (`.fz-task-actions`)               | phone 390×844: titles at full width, controls below                    |
+| Navigation duplicated in the DOM      | one `nav.fz-nav`: bottom bar on phones, rail on wide screens                        | exactly one `nav-today` element; rail and bar both render correctly    |
+| Notes and journal not queued offline  | a new entry written offline joins the capture queue (owner-tagged, same request id) | offline journal entry queued, sent once, queue emptied                 |
+| Retry could duplicate a task or entry | an offline fallback reuses the request id of the failed attempt                     | by construction; the server returns the existing row for a repeated id |
+| Atkinson build warning                | not fixable by setting (boolean only); explained in section 9                       | warning still printed; build passes                                    |
 
 **Backend observation** (not changed, since it is the Backend's file): `POST /api/quick-add/parse` returns an empty `text` in `understood` for the time field (for example `{"field":"dueTime","value":"17:00","text":""}`). The UI now hides the empty source. Worth a note to the Backend owner.
 
@@ -231,15 +231,15 @@ Effects on this work:
 
 ## 11. Acceptance checklist
 
-| # | Deliverable (brief section 7) | Status |
-| --- | --- | --- |
-| 1 | Design system and `design-system.md` (tokens, themes, components, motion, tone, all nine extension points) | Done. Contrast measured. |
-| 2 | App shell, navigation, all listed screens working against the real API; capture, organize, plan, focus, complete, review, notes and journal, projects, with no AI | Done for the paths in section 8. Not every screen was exercised by a click; see section 9. |
-| 3 | Offline capture and cached Today (captured offline appears once; Today from cache) | Verified by simulation (section 8). **Real network-off not verified.** |
-| 4 | Fresh-look and falling-behind experience (no red, no "overdue", actions work) | Done. The fresh-look actions were not all clicked (drop and break-down not exercised). |
-| 5 | Plan-my-day prompt (rules-based), Focus with optional timer and park-a-thought, quiet completion | Done and checked (plan sheet, timer, park, completion). |
-| 6 | Accessibility baseline (keyboard use, reduced motion, contrast, screen-reader labels, dyslexia font and text scale) | Mechanisms done; reduced motion, contrast, dyslexia font and text scale verified; keyboard checked on Capture only. |
-| 7 | PWA installability (Android and desktop Chrome; manifest and icons valid) | Manifest and icons valid in production; **installation not tested on a device**. |
-| 8 | `docs/handoff/03-frontend-core.md` | this note |
+| #   | Deliverable (brief section 7)                                                                                                                                     | Status                                                                                                              |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| 1   | Design system and `design-system.md` (tokens, themes, components, motion, tone, all nine extension points)                                                        | Done. Contrast measured.                                                                                            |
+| 2   | App shell, navigation, all listed screens working against the real API; capture, organize, plan, focus, complete, review, notes and journal, projects, with no AI | Done for the paths in section 8. Not every screen was exercised by a click; see section 9.                          |
+| 3   | Offline capture and cached Today (captured offline appears once; Today from cache)                                                                                | Verified by simulation (section 8). **Real network-off not verified.**                                              |
+| 4   | Fresh-look and falling-behind experience (no red, no "overdue", actions work)                                                                                     | Done. The fresh-look actions were not all clicked (drop and break-down not exercised).                              |
+| 5   | Plan-my-day prompt (rules-based), Focus with optional timer and park-a-thought, quiet completion                                                                  | Done and checked (plan sheet, timer, park, completion).                                                             |
+| 6   | Accessibility baseline (keyboard use, reduced motion, contrast, screen-reader labels, dyslexia font and text scale)                                               | Mechanisms done; reduced motion, contrast, dyslexia font and text scale verified; keyboard checked on Capture only. |
+| 7   | PWA installability (Android and desktop Chrome; manifest and icons valid)                                                                                         | Manifest and icons valid in production; **installation not tested on a device**.                                    |
+| 8   | `docs/handoff/03-frontend-core.md`                                                                                                                                | this note                                                                                                           |
 
 **Definition of done:** build, type check and lint pass for the Frontend Core files. Verification recorded above. No TODO comments in the new code. The open items are in sections 9 and 10.

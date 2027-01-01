@@ -60,7 +60,10 @@ function responseInput(request: ProviderRequest): {
         });
       }
       if (message.content) {
-        input.push({ role: "assistant", content: [{ type: "output_text", text: message.content }] });
+        input.push({
+          role: "assistant",
+          content: [{ type: "output_text", text: message.content }],
+        });
       }
     } else {
       input.push({
@@ -114,7 +117,9 @@ async function* readResponseEvents(
     } else if (event.type === "response.completed") {
       completed = true;
       finishReason = calls.length ? "tool_calls" : "stop";
-      const response = event.response as { usage?: { input_tokens?: number; output_tokens?: number } };
+      const response = event.response as {
+        usage?: { input_tokens?: number; output_tokens?: number };
+      };
       if (response?.usage) {
         yield {
           type: "usage",
@@ -187,7 +192,9 @@ export function chatGPTPlanProvider(userId: string): ChatProvider {
           },
           body: JSON.stringify(body),
           cache: "no-store",
-          signal: request.signal ? AbortSignal.any([AbortSignal.timeout(60_000), request.signal]) : AbortSignal.timeout(60_000),
+          signal: request.signal
+            ? AbortSignal.any([AbortSignal.timeout(60_000), request.signal])
+            : AbortSignal.timeout(60_000),
         });
       } catch {
         logWarn("ai.chatgpt.unavailable");

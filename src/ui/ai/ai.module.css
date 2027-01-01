@@ -128,6 +128,14 @@
   height: 100%;
   display: block;
 }
+.cardLeaf :global(.fz-leaf-body) {
+  fill: var(--moss);
+}
+.cardLeaf :global(.fz-leaf-vein) {
+  fill: none;
+  stroke: var(--surface);
+  stroke-width: 1.2;
+}
 .cardLeafWaiting :global(.fz-leaf-body) {
   fill: var(--pebble);
 }

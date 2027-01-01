@@ -401,13 +401,13 @@ Notes:
 
 ### 4.5 Entries
 
-| Method and path           | Body / query                                                                                                       | Responses                                       |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------- |
-| `GET /api/entries`        | `taskId` · `projectId` · `quitPlanId` · `from` · `to` (dates, inclusive) · `limit` · `offset`                      | 200 `{ entries, limit, offset, hasMore }` · 400 |
+| Method and path           | Body / query                                                                                                              | Responses                                       |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `GET /api/entries`        | `taskId` · `projectId` · `quitPlanId` · `from` · `to` (dates, inclusive) · `limit` · `offset`                             | 200 `{ entries, limit, offset, hasMore }` · 400 |
 | `POST /api/entries`       | `{ title?, body?, mood?, entryDate?, taskId?, projectId?, quitPlanId?, clientRequestId? }`. `entryDate` defaults to today | 201 `EntryView` · 200 same id again · 400       |
-| `GET /api/entries/:id`    | —                                                                                                                  | 200 `EntryView` · 404                           |
-| `PATCH /api/entries/:id`  | any of `title`, `body`, `mood`, `entryDate`, `taskId`, `projectId` (null clears a link)                                    | 200 `EntryView` · 400 · 404                     |
-| `DELETE /api/entries/:id` | —                                                                                                                  | 204 · 404                                       |
+| `GET /api/entries/:id`    | —                                                                                                                         | 200 `EntryView` · 404                           |
+| `PATCH /api/entries/:id`  | any of `title`, `body`, `mood`, `entryDate`, `taskId`, `projectId` (null clears a link)                                   | 200 `EntryView` · 400 · 404                     |
+| `DELETE /api/entries/:id` | —                                                                                                                         | 204 · 404                                       |
 
 ### 4.6 Search
 

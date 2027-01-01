@@ -7,6 +7,8 @@
  *
  * An open card (a modal dialog) makes everything outside it unreachable, so messages move into
  * the card while it is open.
+ *
+ * On Today a phone shows them at the top, because "Start" stands at the bottom.
  */
 import {
   createContext,
@@ -19,6 +21,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+import { usePathname } from "next/navigation";
 
 interface ToastOptions {
   actionLabel?: string;
@@ -44,6 +47,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
   const [host, setHost] = useState<Element | null>(null);
   const nextId = useRef(1);
+  const onToday = usePathname() === "/today";
 
   // Messages outlive the card they appeared in. "close" does not bubble, so it is caught going down.
   useEffect(() => {
@@ -75,7 +79,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const api = useMemo(() => ({ show }), [show]);
 
   const list = (
-    <div className="fz-toasts" data-testid="toasts">
+    <div
+      className="fz-toasts"
+      data-place={onToday && !host?.isConnected ? "top" : undefined}
+      data-testid="toasts"
+    >
       {items.map((item) => (
         <div
           key={item.id}
