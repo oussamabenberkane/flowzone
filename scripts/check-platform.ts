@@ -24,7 +24,12 @@ const react = {
   useEffect: (fn: () => void) => fn(),
   useSyncExternalStore: (_subscribe: unknown, get: () => unknown) => get(),
 };
-function moduleFrom(path: string, imports: Record<string, unknown>, baseline = false) {
+function moduleFrom(
+  path: string,
+  imports: Record<string, unknown>,
+  baseline = false,
+  globals: Record<string, unknown> = {},
+) {
   const exports: Record<string, (...args: never[]) => unknown> = {};
   const context = vm.createContext({
     exports,
@@ -39,6 +44,7 @@ function moduleFrom(path: string, imports: Record<string, unknown>, baseline = f
     Promise,
     Set,
     Map,
+    ...globals,
   });
   vm.runInContext(
     ts.transpileModule(read(path, baseline), {
@@ -171,6 +177,140 @@ async function queries() {
     "PASS reproduced stale query data across account switches; generation reset rejects delayed reads",
   );
 }
+/**
+ * The real owner, query, client and queue modules together, as one page load uses them. The
+ * server answers each request for the account in the session cookie, and refuses a request that
+ * names another owner (src/server/http/route.ts).
+ */
+async function firstIdentification() {
+  function openPage(cookie: string | null, userId: string) {
+    const page = { cookie, visited: [] as string[] };
+    const sent: Array<{ owner: string | undefined; answer: () => void }> = [];
+    const fetch = (_url: string, init: { headers: Record<string, string> }) => {
+      const owner = init.headers["x-flowzone-owner"];
+      const from = page.cookie;
+      const response = deferred<Response>();
+      const refuse = (code: string, status: number) =>
+        Response.json({ error: { code } }, { status });
+      sent.push({
+        owner,
+        answer: () =>
+          response.resolve(
+            from === null
+              ? refuse("unauthenticated", 401)
+              : owner !== undefined && owner !== from
+                ? refuse("not_found", 404)
+                : Response.json(`${from} tasks`),
+          ),
+      });
+      return response.promise;
+    };
+    const location = { assign: (path: string) => page.visited.push(path) };
+    const owner = moduleFrom("src/ui/data/owner.ts", {});
+    // Effects are run by hand below, in the order React runs them.
+    const query = moduleFrom("src/ui/data/query.ts", {
+      react: { ...react, useEffect: () => undefined },
+    });
+    const client = moduleFrom(
+      "src/ui/api/client.ts",
+      {
+        "@/shared/errors": { DEFAULT_ERROR_MESSAGE: { unauthenticated: "", not_found: "" } },
+        "@/shared/auth": { SIGN_IN_PATH: "/sign-in" },
+        "@/ui/data/owner": owner,
+      },
+      false,
+      { fetch, window: { location } },
+    );
+    const queue = moduleFrom("src/ui/offline/capture-queue.ts", {
+      react,
+      "./db": memoryDb(),
+      "@/ui/api/client": client,
+      "@/ui/data/query": query,
+      "@/ui/data/owner": owner,
+      "@/ui/api/resources": {},
+    });
+    const load = () => client.apiRequest("GET", "/api/today");
+    const shown = () => query.useQuery("today", load).data;
+    shown(); // Render, then the shell's layout effect, then the screen's loading effect.
+    queue.setCaptureOwner(userId);
+    void query.revalidate("today", load);
+    return { page, sent, queue, shown };
+  }
+  const settle = async () => {
+    for (let i = 0; i < 10; i += 1) await tick();
+  };
+
+  // The same person: one request, naming its owner, and nothing shown is ever taken away.
+  for (const answerFirst of [true, false]) {
+    const { sent, queue, shown } = openPage("a", "a");
+    assert.deepEqual(
+      sent.map((request) => request.owner),
+      ["a"],
+    );
+    if (answerFirst) {
+      sent[0].answer();
+      await settle();
+      assert.equal(shown(), "a tasks");
+    }
+    queue.confirmCaptureOwner("a");
+    if (answerFirst) assert.equal(shown(), "a tasks");
+    else sent[0].answer();
+    await settle();
+    assert.equal(shown(), "a tasks");
+    assert.equal(sent.length, 1);
+  }
+
+  // The page was rendered for A, but the session is now B's: nothing is shown until B is known.
+  {
+    const { sent, queue, shown } = openPage("b", "a");
+    sent[0].answer();
+    await settle();
+    assert.equal(shown(), undefined);
+    queue.confirmCaptureOwner("b");
+    assert.equal(sent[1].owner, "b");
+    sent[1].answer();
+    await settle();
+    assert.equal(shown(), "b tasks");
+  }
+
+  // A's data is on screen, or an answer for A is still on its way, when B is identified.
+  for (const loaded of [true, false]) {
+    const { page, sent, queue, shown } = openPage("a", "a");
+    if (loaded) {
+      sent[0].answer();
+      await settle();
+      assert.equal(shown(), "a tasks");
+    }
+    page.cookie = "b";
+    queue.confirmCaptureOwner("b");
+    assert.equal(shown(), undefined);
+    if (!loaded) {
+      sent[0].answer();
+      await settle();
+      assert.equal(shown(), undefined);
+    }
+    sent[1].answer();
+    await settle();
+    assert.equal(shown(), "b tasks");
+  }
+
+  // Signed out: everything is cleared, and the server's 401 leads to the sign-in page.
+  {
+    const { page, sent, queue, shown } = openPage("a", "a");
+    sent[0].answer();
+    await settle();
+    page.cookie = null;
+    queue.confirmCaptureOwner(null);
+    assert.equal(shown(), undefined);
+    sent[1].answer();
+    await settle();
+    assert.equal(shown(), undefined);
+    assert.deepEqual(page.visited, ["/sign-in"]);
+  }
+  console.log(
+    "PASS first identification keeps what is shown and asks once; another account or a sign-out still clears everything",
+  );
+}
 async function workers() {
   for (const baseline of [true, false]) {
     const pending = deferred<Response>();
@@ -264,6 +404,7 @@ async function main() {
   await snapshots();
   await captureQueue();
   await queries();
+  await firstIdentification();
   await workers();
 }
 main().catch((error) => {

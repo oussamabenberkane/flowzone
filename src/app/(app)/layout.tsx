@@ -29,5 +29,5 @@ async function Gate({ children }: { children: ReactNode }) {
   if (session.status === "unavailable") return <CachedTodayFallback />;
   if (session.status === "signed-out") redirect(SIGN_IN_PATH);
   if (session.status === "not-allowed") redirect(`${SIGN_IN_PATH}?error=not_allowed`);
-  return <AppShell>{children}</AppShell>;
+  return <AppShell userId={session.user.userId}>{children}</AppShell>;
 }

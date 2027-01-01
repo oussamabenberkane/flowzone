@@ -89,18 +89,32 @@ export function useCaptureQueue(): CaptureQueueState {
 /** The signed-in person (their user id), set by the shell from the session. */
 let owner: string | null = null;
 
+/**
+ * Says whose data this page holds. A change of person drops everything the last one loaded and
+ * refuses answers still on their way; hearing the same person again changes nothing.
+ */
 export function setCaptureOwner(id: string | null): void {
   if (owner !== id) {
     changeDataOwner(id);
     clearQueryCache();
     publish({ items: [], loaded: false, storageError: null });
     navigator.serviceWorker?.controller?.postMessage({ type: "FLOWZONE_OWNER", owner: id });
+    owner = id;
+    if (id) void invalidate("");
   }
-  owner = id;
-  if (id) void invalidate("");
   void loadCaptures().then(() => {
     if (owner !== null && navigator.onLine) void flushCaptures();
   });
+}
+
+/**
+ * The session's own answer, after the shell has named the person the server rendered the page for.
+ * Signed out means everything is cleared and asked for again without an owner, so the server's 401
+ * takes the person to the sign-in page.
+ */
+export function confirmCaptureOwner(id: string | null): void {
+  setCaptureOwner(id);
+  if (id === null) void invalidate("");
 }
 
 /** Reads the saved captures of the current person from the device. Safe to call often. */

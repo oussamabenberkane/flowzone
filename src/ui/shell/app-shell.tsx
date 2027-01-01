@@ -8,11 +8,12 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, type ReactNode } from "react";
 import { getSettings, updateSettings } from "@/ui/api/resources";
 import { invalidate } from "@/ui/data/query";
 import { authClient } from "@/ui/auth-client";
 import {
+  confirmCaptureOwner,
   discardCapture,
   flushCaptures,
   setCaptureOwner,
@@ -46,6 +47,8 @@ import { ProgressMoments } from "@/ui/progress/moments";
 import { useLight } from "@/ui/world/use-world-light";
 
 interface AppShellProps {
+  /** The person the server rendered this page for, from the session it checked. */
+  userId: string;
   children: ReactNode;
   search?: SearchAdapter;
   onboarding?: ReactNode;
@@ -64,20 +67,20 @@ const NAV: { href: string; label: string; Icon: typeof IconToday; railOnly?: boo
   { href: "/settings", label: "Settings", Icon: IconSettings },
 ];
 
-export function AppShell({ children, search, onboarding }: AppShellProps) {
+export function AppShell({ children, userId, search, onboarding }: AppShellProps) {
   return (
     <ToastProvider>
-      <ShellFrame search={search} onboarding={onboarding}>
+      <ShellFrame userId={userId} search={search} onboarding={onboarding}>
         {children}
       </ShellFrame>
     </ToastProvider>
   );
 }
 
-function ShellFrame({ children, search, onboarding }: AppShellProps) {
+function ShellFrame({ children, userId, search, onboarding }: AppShellProps) {
   const pathname = usePathname();
+  useCaptureOwnerAndSync(userId);
   useFirstRunSetup();
-  useCaptureOwnerAndSync();
   useBarColor();
 
   // The date comes from the server's Today, shared with the Today screen (one request, one cache).
@@ -116,19 +119,27 @@ function ShellFrame({ children, search, onboarding }: AppShellProps) {
   );
 }
 
-/** Tells the offline queue who is signed in, and keeps syncing while the shell is open. */
-function useCaptureOwnerAndSync() {
+/**
+ * Tells the data layer and the offline queue who is signed in, and keeps syncing while the shell
+ * is open.
+ *
+ * The person is named in a layout effect, which runs before any screen's loading effect, so even
+ * the first requests carry the owner and the server refuses them if the session is someone
+ * else's. The session check that follows clears everything when it names a different person. A
+ * check that fails (offline, a server error) says nothing about who is signed in, so it changes
+ * nothing.
+ */
+function useCaptureOwnerAndSync(userId: string) {
+  useLayoutEffect(() => setCaptureOwner(userId), [userId]);
   useEffect(() => {
     let active = true;
     const stop = startCaptureSync();
     authClient
       .getSession()
-      .then(({ data }) => {
-        if (active) setCaptureOwner(data?.user?.id ?? null);
+      .then(({ data, error }) => {
+        if (active && !error) confirmCaptureOwner(data?.user?.id ?? null);
       })
-      .catch(() => {
-        if (active) setCaptureOwner(null);
-      });
+      .catch(() => undefined);
     return () => {
       active = false;
       stop();
