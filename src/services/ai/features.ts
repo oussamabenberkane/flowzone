@@ -123,6 +123,37 @@ function deterministicView(ctx: ServiceContext, text: string): QuickAddView {
   return { ...parsed, projectId: null };
 }
 
+/* ---------- Tidy up (returns text, saves nothing) ---------- */
+
+export type TidyResult =
+  { available: true; text: string } | { available: false; reason: AiUnavailableReason };
+
+/**
+ * Tidies text the person wrote and asked to have tidied. Only that text is sent: no tasks, no
+ * profile, no other entry. Nothing is saved here; the box it came from shows the result and keeps
+ * the original one tap away. The voice rules are left out on purpose: these are their words, in
+ * their language.
+ */
+export async function tidyText(ctx: ServiceContext, text: string): Promise<TidyResult> {
+  const result = await askForJson(
+    ctx,
+    "tidy",
+    [
+      { role: "system", content: PURPOSE_PROMPTS.tidy },
+      { role: "user", content: text },
+    ],
+    z.object({ text: z.string().trim().min(1) }).strict(),
+    Math.min(4000, 600 + Math.ceil(text.length / 2)),
+  );
+  if (!result.ok) return { available: false, reason: result.reason };
+  const tidy = result.value.text;
+  // Much longer or much shorter is no longer tidying: something was made up or lost.
+  if (tidy.length > text.length * 1.5 + 60 || tidy.length < text.length * 0.5) {
+    return { available: false, reason: "provider_down" };
+  }
+  return { available: true, text: tidy };
+}
+
 /* ---------- Breakdown (applies, low tier, undoable) ---------- */
 
 const breakdownSchema = z

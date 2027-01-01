@@ -1,7 +1,8 @@
 import "server-only";
+import { and, desc, eq, gte, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { ApiError, validationFailed } from "@/server/http/errors";
-import { projects, tasks } from "@/server/db/schema";
+import { aiActionLog, entries, projects, tasks } from "@/server/db/schema";
 import type { ToolSpec } from "@/server/ai/provider/types";
 import { isCalendarDate, isTimeOfDay } from "@/shared/calendar";
 import type { AiAccessView } from "@/shared/ai";
@@ -48,6 +49,8 @@ export type UndoOp =
   | { op: "reschedule"; id: string; dueDate: string | null; dueTime: string | null }
   | { op: "plan"; date: string; taskIds: string[] }
   | { op: "delete_entry"; id: string }
+  /** Takes back what was added to an entry. Lengths only, so the log never holds journal text. */
+  | { op: "shorten_entry"; id: string; from: number; to: number }
   | { op: "delete_profile_item"; id: string };
 
 export interface ApplyResult {
@@ -118,12 +121,35 @@ async function resolveProjectId(ctx: ServiceContext, name: string): Promise<stri
   return found.id;
 }
 
+/** How long the entry saved last in chat can still be added to. */
+const SAVED_ENTRY_MS = 6 * 3_600_000;
+
+/** The journal entry the assistant saved last in chat, if it is recent and still there. */
+export async function savedChatEntry(
+  ctx: ServiceContext,
+): Promise<{ id: string; title: string | null; body: string } | null> {
+  const [action] = await ctx.scope.list(aiActionLog, {
+    where: and(
+      inArray(aiActionLog.tool, ["add_journal_entry", "add_to_journal_entry"]),
+      eq(aiActionLog.status, "applied"),
+      gte(aiActionLog.createdAt, new Date(ctx.now.getTime() - SAVED_ENTRY_MS)),
+    ),
+    orderBy: [desc(aiActionLog.createdAt)],
+    limit: 1,
+  });
+  const undo = action?.undo as UndoOp | null | undefined;
+  if (undo?.op !== "delete_entry" && undo?.op !== "shorten_entry") return null;
+  const row = await ctx.scope.findById(entries, undo.id);
+  return row ? { id: row.id, title: row.title, body: row.body } : null;
+}
+
 const taskIdParam = { taskId: { type: "string", description: "A task id from CONTEXT_JSON." } };
 
 export const TOOLS: readonly AnyTool[] = [
   tool({
     name: "create_task",
-    description: "Create a new task. Use when the person asks to add something to do.",
+    description:
+      "Create a new task: something the person has to do later. Never use it when they ask you to write something, such as a journal entry or a note.",
     parameters: {
       type: "object",
       properties: {
@@ -362,12 +388,16 @@ export const TOOLS: readonly AnyTool[] = [
   tool({
     name: "add_journal_entry",
     description:
-      "Save a journal entry or a note (notes live in the journal), optionally linked to a task.",
+      "Write and save a journal entry or a note (notes live in the journal), optionally linked to a task. Use it whenever the person asks you to write, journal or note something.",
     parameters: {
       type: "object",
       properties: {
-        body: { type: "string" },
-        title: { type: ["string", "null"] },
+        body: {
+          type: "string",
+          description:
+            "The entry itself, in whole first-person sentences. Never the request and never only the topic.",
+        },
+        title: { type: ["string", "null"], description: "Two to five words." },
         taskId: { type: ["string", "null"] },
       },
       required: ["body"],
@@ -389,6 +419,40 @@ export const TOOLS: readonly AnyTool[] = [
         projectId: null,
       });
       return { summary: "Saved to your journal.", undo: { op: "delete_entry", id: entry.id } };
+    },
+  }),
+
+  tool({
+    name: "add_to_journal_entry",
+    description:
+      "Add more text to the end of CONTEXT_JSON.savedEntry, the entry you saved last in this chat. Use it when the person answers your question about that entry.",
+    parameters: {
+      type: "object",
+      properties: {
+        text: {
+          type: "string",
+          description: "Only what the person just said, tidied into first-person sentences.",
+        },
+      },
+      required: ["text"],
+      additionalProperties: false,
+    },
+    schema: z.object({ text: z.string().trim().min(1).max(ENTRY_BODY_MAX_LENGTH) }).strict(),
+    affected: () => 1,
+    async apply(ctx, args) {
+      const entry = await savedChatEntry(ctx);
+      if (!entry) {
+        throw new ApiError("conflict", "That entry is no longer open. Save a new one instead.");
+      }
+      const body = entry.body ? `${entry.body}\n\n${args.text}` : args.text;
+      if (body.length > ENTRY_BODY_MAX_LENGTH) {
+        throw validationFailed([{ field: "text", message: "That entry is full. Start a new one." }]);
+      }
+      await updateEntry(ctx, entry.id, { body });
+      return {
+        summary: "Added to your journal entry.",
+        undo: { op: "shorten_entry", id: entry.id, from: body.length, to: entry.body.length },
+      };
     },
   }),
 
@@ -599,6 +663,15 @@ export async function runUndo(ctx: ServiceContext, undo: UndoOp): Promise<void> 
     case "delete_entry":
       await deleteEntry(ctx, undo.id);
       return;
+    case "shorten_entry": {
+      const row = await ctx.scope.findById(entries, undo.id);
+      // Edited since: taking characters off the end could cut the person's own words.
+      if (!row || row.body.length !== undo.from) {
+        throw new ApiError("conflict", "That entry has changed since.");
+      }
+      await updateEntry(ctx, undo.id, { body: row.body.slice(0, undo.to) });
+      return;
+    }
     case "delete_profile_item":
       await deleteProfileItem(ctx, undo.id);
       return;

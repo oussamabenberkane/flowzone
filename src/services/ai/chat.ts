@@ -2,6 +2,7 @@ import "server-only";
 import { desc, eq } from "drizzle-orm";
 import { AiProviderError, type NeutralMessage, type ToolCall } from "@/server/ai/provider/types";
 import { chatSystemPrompt } from "@/server/ai/prompts";
+import { asksForEntry } from "@/server/ai/provider/standin-language";
 import { logWarn } from "@/server/log";
 import { aiChatMessages } from "@/server/db/schema";
 import {
@@ -15,7 +16,7 @@ import { gateAiRequest, recordTokens } from "./access";
 import { type InsertOf, patchFor } from "../db-types";
 import { type ActionCard, listPendingActions, runToolBatch } from "./actions";
 import { buildContextData, contextMessage } from "./context";
-import { toolSpecsFor } from "./tools";
+import { savedChatEntry, toolSpecsFor } from "./tools";
 
 /**
  * The persistent chat. One continuous thread per person.
@@ -92,6 +93,8 @@ export async function startChatTurn(ctx: ServiceContext, text: string): Promise<
       // The model must know what is already held, or a typed "do it" would propose it twice.
       const waiting = await listPendingActions(ctx);
       if (waiting.length > 0) data.waiting = waiting.slice(0, 5).map((card) => card.summary);
+      const saved = await savedChatEntry(ctx);
+      if (saved) data.savedEntry = saved.title ?? "Untitled";
       const history = await recentCompleteMessages(ctx, AI_CHAT_HISTORY_WINDOW);
       const messages: NeutralMessage[] = [
         { role: "system", content: chatSystemPrompt(ctx.today, ctx.timeZone) },
@@ -100,24 +103,43 @@ export async function startChatTurn(ctx: ServiceContext, text: string): Promise<
       ];
       const tools = toolSpecsFor(access);
 
+      // A request to write has one right answer. Left to choose, a small model says "saved" without
+      // saving, or makes a task of it, so the first round offers only the journal and needs a call.
+      let writing = asksForEntry(text);
+
       for (let round = 0; ; round += 1) {
         const calls: ToolCall[] = [];
         let roundText = "";
-        for await (const event of provider.stream({
-          purpose: "chat",
-          messages,
-          tools,
-          maxTokens: 1000,
-        })) {
-          if (event.type === "text") {
-            roundText += event.text;
-            replyText += event.text;
-            yield { type: "delta", text: event.text };
-          } else if (event.type === "tool_call") {
-            calls.push(event.call);
-          } else if (event.type === "usage") {
-            await recordTokens(ctx, event.inputTokens, event.outputTokens);
+        try {
+          for await (const event of provider.stream({
+            purpose: "chat",
+            messages,
+            tools: writing ? tools.filter((tool) => tool.name === "add_journal_entry") : tools,
+            requireTool: writing,
+            maxTokens: 1000,
+          })) {
+            if (event.type === "text") {
+              // Nothing is saved yet in a writing round, so nothing it says is shown.
+              if (writing) continue;
+              roundText += event.text;
+              replyText += event.text;
+              yield { type: "delta", text: event.text };
+            } else if (event.type === "tool_call") {
+              calls.push(event.call);
+            } else if (event.type === "usage") {
+              await recordTokens(ctx, event.inputTokens, event.outputTokens);
+            }
           }
+        } catch (error) {
+          // Some models answer a required call badly. Ask once more, the ordinary way.
+          const retry =
+            writing && error instanceof AiProviderError && error.kind !== "rate_limited";
+          if (!retry) throw error;
+          calls.length = 0;
+        }
+        if (writing) {
+          writing = false;
+          if (calls.length === 0) continue;
         }
         if (calls.length === 0 || round >= AI_CHAT_MAX_TOOL_ROUNDS) break;
 

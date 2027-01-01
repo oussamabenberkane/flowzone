@@ -60,6 +60,9 @@ export const AI_BREAKDOWN_MAX_STEPS = 5;
 export const AI_TODAY_MIN_ITEMS = 3;
 export const AI_TODAY_MAX_ITEMS = 5;
 export const AI_WORDING_MAX_CHARS = 160;
+/** Tidy up: the longest text one tap can send, and the shortest worth sending. */
+export const AI_TIDY_MAX_CHARS = 6000;
+export const AI_TIDY_MIN_CHARS = 12;
 
 /**
  * Wording the interface may show when the AI is off or resting. Kept here so the Nudges

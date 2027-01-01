@@ -138,6 +138,9 @@ export const freshLookHelp = (id: string) =>
   api.post<FreshLookHelpView>(`${BASE}/tasks/${id}/fresh-look`);
 export const todayProposal = (energy?: "low" | "medium" | "high") =>
   api.post<TodayProposalView>(`${BASE}/today/proposal`, energy ? { energy } : {});
+export type TidyView =
+  { available: true; text: string } | { available: false; reason: AiUnavailableReason };
+export const tidyText = (text: string) => api.post<TidyView>(`${BASE}/tidy`, { text });
 export const reflectionPrompt = () => api.post<ReflectionView>(`${BASE}/reflection`);
 
 /* ----- Consent, settings and account (the non-AI parts of Settings) ----- */

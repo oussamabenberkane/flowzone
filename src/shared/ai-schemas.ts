@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { AI_CAPTURE_MAX_CHARS, AI_CHAT_MAX_CHARS, AI_PROFILE_ITEM_MAX_CHARS } from "./ai";
+import {
+  AI_CAPTURE_MAX_CHARS,
+  AI_CHAT_MAX_CHARS,
+  AI_PROFILE_ITEM_MAX_CHARS,
+  AI_TIDY_MAX_CHARS,
+} from "./ai";
 
 /**
  * Request bodies for the AI endpoints. Strict: an unknown field is an error, as everywhere
@@ -16,6 +21,10 @@ export const profileTextBody = z
 
 export const captureBody = z
   .object({ text: z.string().trim().min(1).max(AI_CAPTURE_MAX_CHARS) })
+  .strict();
+
+export const tidyBody = z
+  .object({ text: z.string().trim().min(1).max(AI_TIDY_MAX_CHARS) })
   .strict();
 
 export const todayProposalBody = z

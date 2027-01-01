@@ -3,7 +3,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { standinProvider } from "./standin";
 import { isNo, isYes } from "../../../shared/answers";
-import { offerText, openOffer, plannedTasks } from "./standin-language";
+import {
+  asksForEntry,
+  JOURNAL_MORE,
+  offerText,
+  openOffer,
+  plannedTasks,
+  tidied,
+} from "./standin-language";
 import { collectProvider, type NeutralMessage } from "./types";
 
 const PLAN = "i have a basketball session then coding";
@@ -383,4 +390,77 @@ test("work that involves notes is still a task", async () => {
   }
   const { calls } = await reply([["user", "journal I read my notes and slept"]]);
   assert.deepEqual(calls[0]?.args, { body: "I read my notes and slept" });
+});
+
+/* ----- Requests to write, in the words people really use ----- */
+
+const GIRLFRIEND = {
+  title: "My girlfriend",
+  body: "I've been thinking about my girlfriend.",
+};
+
+test("a request to write is an entry, never a task or an offer", async () => {
+  for (const text of [
+    "write a journal about my girlfriend",
+    "I need to write a journal about my girlfriend",
+    "I have to write a journal about my girlfriend",
+    "I wanna write a journal about my girlfriend",
+    "I'd love to journal about my girlfriend",
+    "write a journal for my girlfriend",
+    "write a long journal about my girlfriend",
+    "write a journal page about my girlfriend",
+    "write about my girlfriend",
+    "can you write something about my girlfriend?",
+  ]) {
+    const { calls } = await reply([["user", text]]);
+    assert.deepEqual(calls, [{ name: "add_journal_entry", args: GIRLFRIEND }], text);
+    assert.equal(asksForEntry(text), true, text);
+  }
+});
+
+test("things to do later stay tasks, even when they are about writing", async () => {
+  for (const text of [
+    "remind me to write a journal about my girlfriend",
+    "add a task to write a journal about my girlfriend",
+  ]) {
+    assert.equal((await reply([["user", text]])).calls[0]?.name, "create_task", text);
+    assert.equal(asksForEntry(text), false, text);
+  }
+  for (const text of [
+    "I need to write a report",
+    "I need to write about climate change for school",
+    "I have to write a note to my boss",
+    "I have notes",
+    "I need to take notes in class",
+    "write an email to Sam",
+  ]) {
+    assert.equal(asksForEntry(text), false, text);
+    assert.notEqual((await reply([["user", text]])).calls[0]?.name, "add_journal_entry", text);
+  }
+});
+
+test("the answer to the question joins the entry that was just saved", async () => {
+  const saved = "Saved to your journal: “I've been thinking about my girlfriend.” " + JOURNAL_MORE;
+  const before: Line[] = [
+    ["user", "write a journal about my girlfriend"],
+    ["assistant", saved],
+  ];
+  const open = { savedEntry: "My girlfriend" };
+  const answer = await reply([...before, ["user", "she made me dinner  and i was so happy"]], open);
+  assert.deepEqual(answer.calls, [
+    { name: "add_to_journal_entry", args: { text: "She made me dinner and I was so happy." } },
+  ]);
+  assert.deepEqual((await reply([...before, ["user", "no thanks"]], open)).calls, []);
+  assert.deepEqual((await reply([...before, ["user", "what should I do today?"]], open)).calls, []);
+  const task = await reply([...before, ["user", "remind me to call her"]], open);
+  assert.equal(task.calls[0]?.name, "create_task");
+});
+
+test("tidying by rule changes marks and capitals, never words", () => {
+  assert.equal(
+    tidied("today was long .  i called mum\n\n\nthen i slept , finally"),
+    "Today was long. I called mum.\n\nThen I slept, finally.",
+  );
+  assert.equal(tidied("- milk\n- eggs"), "- milk\n- eggs");
+  assert.equal(tidied("Did it work?"), "Did it work?");
 });

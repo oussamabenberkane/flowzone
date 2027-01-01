@@ -173,6 +173,7 @@ export function chatGPTPlanProvider(userId: string): ChatProvider {
           parameters: tool.parameters,
           strict: false,
         }));
+        if (request.requireTool) body.tool_choice = "required";
       }
       if (request.json) body.text = { format: { type: "json_object" } };
 

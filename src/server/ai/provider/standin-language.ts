@@ -3,8 +3,9 @@ import { ENTRY_TITLE_MAX_LENGTH, TITLE_MAX_LENGTH } from "../../../shared/tuning
 
 /**
  * How the stand-in reads plain sentences. Pure functions, no model and no data access, so
- * they can be tested alone. The real providers do not use this file: they get the same
- * behaviour from `chatSystemPrompt`. Contract: docs/contracts/ai.md, "Stand-in mode".
+ * they can be tested alone. The real providers get the same behaviour from `chatSystemPrompt`.
+ * The chat also uses `asksForEntry` with them, so that a request to write is never left to the
+ * model's judgement. Contract: docs/contracts/ai.md, "Chat" and "Stand-in mode".
  */
 
 export interface PlannedTask {
@@ -105,7 +106,7 @@ export function offerText(planned: PlannedTask[]): string {
 const CORRECTION =
   /^(?:(?:hey|hi|so|also|and|now|no|nope|nah|yes|yeah|ok|okay|actually|sorry|wait|i (?:meant|mean|said)|not (?:as |into )?an? task)\b[\s,.:;-]*)+/i;
 const WISH =
-  /^(?:(?:i want(?:ed)?|i(?:'d| would) like|let's)(?: you)?(?: to)?|i (?:need|told|asked) you to|help me)\s+/i;
+  /^(?:(?:i (?:really |just )?want(?:ed)?|i(?:'d| would) (?:like|love)|let's|let me)(?: you)?(?: to)?|i (?:really |just )?(?:(?:need|have|got) to|wanna|gotta)|i've got to|i (?:need|told|asked) you to|help me(?: to)?)\s+/i;
 
 /** The request inside a message, without a correcting, polite or wishing opening. */
 export function requestIn(message: string): string {
@@ -121,8 +122,9 @@ const VERB =
   "(?:write|add|make|create|save|log|record|start|draft|put|keep|note|take|jot|generate|compose|give|do)";
 const THAT = "(?:it|this|that|them|those)";
 /** Notes are journal entries too. Common misspellings of "journal" count. */
-const JOURNAL = "(?:(?:j[ou]+r?n[ae]l|diary)(?: entry| entries| notes?)?|notes?)";
-const ARTICLES = "(?:(?:an?|the|my|another|new|short|quick|little|some|few|two|three) )*";
+const JOURNAL = "(?:(?:j[ou]+r?n[ae]l|diary)(?: entry| entries| notes?| pages?)?|notes?)";
+const ARTICLES =
+  "(?:(?:an?|the|my|another|new|short|quick|little|small|long|longer|full|nice|sweet|detailed|personal|private|some|few|two|three) )*";
 const JOURNAL_AGAIN = new RegExp(
   `^(?:(?:${VERB}|turn) ${THAT} )?(?:down )?(?:(?:in|into|to|as|for) )?${ARTICLES}${JOURNAL}(?: instead)?$`,
   "i",
@@ -143,6 +145,11 @@ const TASK_AGAIN = new RegExp(
   `^(?:(?:${VERB}|turn) ${THAT} )?(?:(?:in|into|to|as|on|for) )?${ARTICLES}(?:tasks?|to-?dos?|(?:task |to-?do )?list)(?: instead)?$`,
   "i",
 );
+
+/** "write about …" with no mention of the journal. "I need to write about …" stays a plan. */
+const WRITE_ABOUT =
+  /^(?:write|jot down)(?: me)?(?: (?:something|a bit|a little|a few (?:words|lines)|a line|a paragraph))? about\s+([\s\S]+)$/i;
+const DUTY = /\b(?:need|have|got|gotta|must|should)\b[\s\S]{0,12}\bwrite\b/i;
 
 /** "a note about …" and "note that …": no verb is needed when the content is announced. */
 const JOURNAL_BARE = new RegExp(
@@ -178,7 +185,7 @@ export function journalRequest(message: string): JournalRequest | null {
     if (found) return found;
     // "add journal to my bag" and "make notes for class" are tasks; "take a note I ran 5k" is not.
     const rest = match[2]!.trim();
-    const entry = / /.test(match[1]!);
+    const entry = /^(?:j|diary)/i.test(match[1]!);
     const purpose = rest.match(/^for\s+([\s\S]+)$/i);
     if (entry && purpose) return { kind: "about", content: purpose[1]! };
     const elsewhere = /^(?:to|for|in|into|at|from|with|and|before|after|during)\b/i.test(rest);
@@ -195,6 +202,9 @@ export function journalRequest(message: string): JournalRequest | null {
   if ((match = text.match(JOURNAL_BARE))) return journalContent(match[1]!);
   if ((match = text.match(/^(?:journal|diary)(?: entry)?\s+(about\s[\s\S]+)$/i))) {
     return journalContent(match[1]!);
+  }
+  if ((match = text.match(WRITE_ABOUT)) && !DUTY.test(plain(message))) {
+    return { kind: "about", content: match[1]! };
   }
   // The person's own words are kept exactly, including how they end.
   if ((match = requestIn(message).match(/^journal\s+([\s\S]+)$/i))) {
@@ -222,6 +232,11 @@ export function journalRequests(message: string): JournalRequest[] {
   }
   const only = journalRequest(message);
   return only ? [only] : [];
+}
+
+/** Whether a message asks for an entry with something to write in it. */
+export function asksForEntry(message: string): boolean {
+  return journalRequests(message).some((request) => request.kind !== "empty");
 }
 
 export interface JournalDraft {
@@ -391,6 +406,8 @@ export function gentleReply(message: string, nextTask?: string): string {
 }
 
 export const JOURNAL_QUESTION = "Happy to. What should the entry be about?";
+/** Ends the reply to a saved entry. The next message then belongs to that entry. */
+export const JOURNAL_MORE = "What would you like to add to it?";
 export const TASK_QUESTION = "Happy to. What should the task be?";
 export const NOT_THAT = "Okay, not that. Should it be a task or a journal entry?";
 
@@ -400,6 +417,43 @@ export function journalAnswer(message: string): { kind: "about" | "text"; conten
   const topic = text.replace(/^about\s+/i, "");
   const isTopic = topic !== text || /^(?:(?:me|myself)\s+)?\w+ing\b/i.test(text);
   return { kind: isTopic ? "about" : "text", content: topic };
+}
+
+/** What the person says after JOURNAL_MORE, or null when it is a question and not an answer. */
+export function journalAddition(message: string, history: ChatLine[]): string | null {
+  const before = history.at(-1);
+  if (before?.role !== "assistant" || !before.content.endsWith(JOURNAL_MORE)) return null;
+  const text = plain(message);
+  return QUESTION.test(text) || REFUSAL.test(text) ? null : tidied(text);
+}
+
+/**
+ * A light tidy by rule: capitals, "I", spaces and a closing mark, paragraph by paragraph. The
+ * words stay as they are.
+ */
+export function tidied(text: string): string {
+  return text
+    .replace(/\r\n?/g, "\n")
+    .split(/\n{2,}/)
+    .map((paragraph) =>
+      paragraph
+        .split("\n")
+        .map((line) => {
+          const words = line
+            .replace(/[ \t]+/g, " ")
+            .replace(/ +([,.!?;:])/g, "$1")
+            .trim()
+            .replace(/\bi(?=\b(?!\.))/g, "I")
+            .replace(/(^|[.!?]\s+)(\p{Ll})/gu, (_, before: string, letter: string) => {
+              return before + letter.toUpperCase();
+            });
+          return /[\p{L}\p{N}]$/u.test(words) && !/^[-*•]/.test(words) ? `${words}.` : words;
+        })
+        .filter((line) => line !== "")
+        .join("\n"),
+    )
+    .filter((paragraph) => paragraph !== "")
+    .join("\n\n");
 }
 
 /** "no, …" straight after a question, when the rest could not be understood. */

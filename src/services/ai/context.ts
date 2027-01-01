@@ -47,6 +47,8 @@ export interface AiContextData {
   profile?: string[];
   /** Chat only: the card text of changes held until the person taps to confirm. */
   waiting?: string[];
+  /** Chat only: the title of the entry the assistant saved last, while it can be added to. */
+  savedEntry?: string;
 }
 
 export const CONTEXT_PREFIX = "CONTEXT_JSON:";

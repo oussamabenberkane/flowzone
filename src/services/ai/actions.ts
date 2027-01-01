@@ -67,6 +67,10 @@ function pendingSummary(tool: string, args: unknown): string {
       return `Complete ${ids?.length ?? 0} tasks`;
     case "move_to_today":
       return `Add ${ids?.length ?? 0} tasks to Today`;
+    case "add_journal_entry":
+      return title ? `Save “${title}” to your journal` : "Save a journal entry";
+    case "add_to_journal_entry":
+      return "Add to your journal entry";
     case "edit_journal_entry":
       return "Change a journal entry";
     case "delete_journal_entry":

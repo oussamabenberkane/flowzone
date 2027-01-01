@@ -187,6 +187,7 @@ export function openAiCompatibleProvider(config: OpenAiCompatibleConfig): ChatPr
             parameters: tool.parameters,
           },
         }));
+        if (request.requireTool) body.tool_choice = "required";
       }
       if (request.json) body.response_format = { type: "json_object" };
       if (config.reasoningEffort) body.reasoning_effort = config.reasoningEffort;

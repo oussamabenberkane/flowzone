@@ -28,7 +28,7 @@ export const SWITCH_COPY: Record<ConsentSwitch, { label: string; hint: string }>
   },
   ai_notes_journal: {
     label: "Journal",
-    hint: "Lets the assistant read your journal to help. Off, it never reads it. Entries for a quitting plan have their own switch on the Quit page.",
+    hint: "Lets the assistant read your journal to help. Off, it only sees text you tap “Tidy up” on. Entries for a quitting plan have their own switch on the Quit page.",
   },
   ai_profile: {
     label: "Your profile",

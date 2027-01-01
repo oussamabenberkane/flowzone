@@ -4,7 +4,9 @@ import { newToolCallId } from "./openai-compatible";
 import {
   earlierSubject,
   gentleReply,
+  JOURNAL_MORE,
   JOURNAL_QUESTION,
+  journalAddition,
   journalAnswer,
   journalDraft,
   journalRequests,
@@ -19,6 +21,7 @@ import {
   requestIn,
   TASK_QUESTION,
   taskRequest,
+  tidied,
   waitingText,
   wantsTaskInstead,
   withoutPoliteness,
@@ -60,6 +63,7 @@ interface StandinContext {
   candidates?: { id: string; title: string }[];
   reason?: string;
   waiting?: string[];
+  savedEntry?: string;
 }
 
 function readContext(messages: NeutralMessage[]): StandinContext {
@@ -119,7 +123,7 @@ function journalSummary(messages: NeutralMessage[], toolCallId: string): string 
   if (made?.name !== "add_journal_entry") return null;
   const { title, body } = JSON.parse(made.arguments) as JournalDraft;
   if (!title) return `Saved ${quoted(body)} to your journal.`;
-  return `Saved to your journal: “${body}” To add a thought, start a message with “journal”.`;
+  return `Saved to your journal: “${body}” ${JOURNAL_MORE}`;
 }
 
 /** What the tools reported since the model's last turn, as one plain reply. */
@@ -299,6 +303,8 @@ function chatEvents(messages: NeutralMessage[]): ProviderEvent[] {
   if (earlier.at(-1)?.role === "assistant" && earlier.at(-1)?.content === JOURNAL_QUESTION) {
     return saveEntries([journalDraft(journalAnswer(said))]);
   }
+  const addition = context.savedEntry === undefined ? null : journalAddition(said, earlier);
+  if (addition) return toolReply(call("add_to_journal_entry", { text: addition }));
   if (refusesQuestion(said, earlier)) return textReply(NOT_THAT);
   const planned = plannedTasks(said);
   return textReply(planned ? offerText(planned) : gentleReply(said, nextTask(context)));
@@ -347,6 +353,8 @@ function jsonReply(purpose: ProviderRequest["purpose"], messages: NeutralMessage
       };
     case "reflection":
       return { text: "What is one thing that went well today, even a small one?" };
+    case "tidy":
+      return { text: tidied(text) };
     default:
       return null;
   }

@@ -29,12 +29,22 @@ export interface ToolSpec {
 
 /** What the request is for. Used only to pick scripted replies in stand-in mode. */
 export type ProviderPurpose =
-  "chat" | "capture" | "breakdown" | "today" | "fresh_look" | "profile" | "wording" | "reflection";
+  | "chat"
+  | "capture"
+  | "breakdown"
+  | "today"
+  | "fresh_look"
+  | "profile"
+  | "wording"
+  | "reflection"
+  | "tidy";
 
 export interface ProviderRequest {
   purpose: ProviderPurpose;
   messages: NeutralMessage[];
   tools?: ToolSpec[];
+  /** The reply has to call one of `tools`. Small models otherwise say "saved" and call nothing. */
+  requireTool?: boolean;
   /** Ask for a single JSON object as the reply (validated by the caller). */
   json?: boolean;
   maxTokens: number;
