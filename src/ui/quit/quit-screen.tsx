@@ -3,15 +3,16 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { QuitOverviewView, QuitPlanView, UpdateQuitSettingsInput } from "@/shared/quit";
-import { QUIT_TYPES, QUIT_TYPE_INFO } from "@/shared/quit-options";
 import { messageFor } from "@/ui/api/client";
 import { getSettings } from "@/ui/api/resources";
+import { HabitPicture } from "@/ui/art/pictures";
 import { useQuery } from "@/ui/data/query";
 import { Button, LoadingLine, Notice, ScreenTitle, TextField, ToggleField } from "@/ui/primitives";
 import { useToast } from "@/ui/toast";
 import { CheckIn } from "./check-in";
 import { saveQuitSettings, useQuitOverview } from "./quit-api";
 import { goalLabel, headline, totalLabel } from "./quit-format";
+import { QuickPlan } from "./quick-plan";
 import { Stones } from "./stones";
 import { UrgeBand } from "./urge-band";
 import styles from "./quit.module.css";
@@ -55,7 +56,7 @@ export function QuitScreen() {
           ) : undefined
         }
       />
-      {view.plans.length === 0 ? <FirstPlan /> : <UrgeBand />}
+      {view.plans.length === 0 ? <QuickPlan /> : <UrgeBand />}
 
       {active.length > 0 ? (
         <ul className={styles.plans} data-testid="quit-plans">
@@ -92,34 +93,13 @@ export function QuitScreen() {
   );
 }
 
-function FirstPlan() {
-  return (
-    <section aria-labelledby="first-plan-title" className={styles.first}>
-      <h2 id="first-plan-title">What would you like to change?</h2>
-      <ul className="fz-tiles">
-        {QUIT_TYPES.map((type) => (
-          <li key={type}>
-            <Link
-              href={`/quit/new?type=${type}`}
-              className="fz-tile"
-              data-testid={`quit-type-${type}`}
-            >
-              {QUIT_TYPE_INFO[type].name}
-            </Link>
-          </li>
-        ))}
-      </ul>
-      <p className="fz-muted">
-        Only you see your plans. They are kept away from the assistant unless you choose otherwise.
-      </p>
-    </section>
-  );
-}
-
 function PlanCard({ plan, today }: { plan: QuitPlanView; today: string }) {
   return (
     <article className={styles.card}>
       <Link href={`/quit/${plan.id}`} className={styles.cardLink}>
+        <span className={styles.cardPicture}>
+          <HabitPicture type={plan.type} />
+        </span>
         <h2>{plan.label}</h2>
         <span>{goalLabel(plan)}</span>
       </Link>
@@ -160,7 +140,7 @@ function Choices({ view }: { view: QuitOverviewView }) {
       <summary>Reminders and privacy</summary>
       <ToggleField
         label="Show on Today"
-        hint="A button by the river with your total and a way through an urge."
+        hint="Today reminds you when a day is waiting for your check-in."
         checked={settings.showOnToday}
         onChange={(showOnToday) => void save({ showOnToday })}
       />

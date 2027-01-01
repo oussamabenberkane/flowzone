@@ -51,7 +51,6 @@ export const updateProject = (id: string, body: UpdateProjectInput) =>
 export const deleteProject = (id: string) => api.delete(`/api/projects/${id}`);
 
 /* ----- Tasks ----- */
-export const listInbox = (offset = 0) => api.get<TaskPage>("/api/inbox", { limit: 50, offset });
 export const listTasks = (query: {
   projectId?: string | "none";
   parentTaskId?: string;

@@ -1,14 +1,14 @@
 "use client";
 
 /**
- * The app shell: the top bar with the always-available Add button, navigation (a bottom
- * bar on phones, a side rail on wide screens), the offline and sync line, and the persistent
- * global-assistant area. Every signed-in screen lives inside it.
+ * The app shell: the top bar (search, assistant, settings), navigation (a bottom bar on phones with
+ * Add in the middle, a side rail on wide screens), the offline and sync line, and the card a task
+ * opens in. Every signed-in screen lives inside it.
  */
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { useEffect, type ReactNode } from "react";
+import { Fragment, useEffect, type ReactNode } from "react";
 import { getSettings, updateSettings } from "@/ui/api/resources";
 import { invalidate } from "@/ui/data/query";
 import { authClient } from "@/ui/auth-client";
@@ -21,18 +21,11 @@ import {
 } from "@/ui/offline/capture-queue";
 import { useOnline } from "@/ui/offline/connection";
 import { ExtensionSlot } from "@/ui/extensions/slots";
-import {
-  IconInbox,
-  IconJournal,
-  IconPlus,
-  IconProjects,
-  IconQuit,
-  IconSettings,
-  IconToday,
-} from "@/ui/icons";
+import { IconGear, IconJournal, IconPlus, IconQuit, IconTasks, IconToday } from "@/ui/icons";
 import { Button } from "@/ui/primitives";
 import { SignOutButton } from "@/ui/sign-out-button";
 import { ToastProvider } from "@/ui/toast";
+import { TaskCardProvider } from "@/ui/tasks/task-card";
 import { TODAY_KEY, useToday } from "@/ui/today/today-data";
 import { FirstRunChoices } from "@/ui/ai/first-run";
 import { GlobalAssistant } from "@/ui/ai/assistant";
@@ -51,17 +44,12 @@ interface AppShellProps {
   onboarding?: ReactNode;
 }
 
-/**
- * Six places. A phone has room for five, so there Projects opens from the top of Inbox instead,
- * and Inbox stays marked while someone is in a project.
- */
-const NAV: { href: string; label: string; Icon: typeof IconToday; railOnly?: boolean }[] = [
+/** Four places. Settings is behind the gear in the top bar. */
+const NAV: { href: string; label: string; Icon: typeof IconToday }[] = [
   { href: "/today", label: "Today", Icon: IconToday },
-  { href: "/inbox", label: "Inbox", Icon: IconInbox },
-  { href: "/projects", label: "Projects", Icon: IconProjects, railOnly: true },
+  { href: "/tasks", label: "Tasks", Icon: IconTasks },
   { href: "/journal", label: "Journal", Icon: IconJournal },
   { href: "/quit", label: "Quit", Icon: IconQuit },
-  { href: "/settings", label: "Settings", Icon: IconSettings },
 ];
 
 export function AppShell({ children, search, onboarding }: AppShellProps) {
@@ -93,25 +81,27 @@ function ShellFrame({ children, search, onboarding }: AppShellProps) {
 
   return (
     <QuickAddProvider today={today}>
-      <a className="fz-skip" href="#main">
-        Skip to content
-      </a>
-      <div className="fz-shell">
-        <Navigation />
-        <div style={{ minWidth: 0 }}>
-          <Topbar search={search} />
-          <SyncLine />
-          <main
-            id="main"
-            className={`fz-main${pathname === "/today" || pathname.startsWith("/focus/") ? " fz-main--today" : ""}${["/inbox", "/projects", "/journal", "/quit"].includes(pathname) ? " fz-main--overview" : ""}${pathname === "/settings" ? " fz-main--settings" : ""}`}
-            tabIndex={-1}
-          >
-            {children}
-          </main>
+      <TaskCardProvider>
+        <a className="fz-skip" href="#main">
+          Skip to content
+        </a>
+        <div className="fz-shell">
+          <Navigation />
+          <div style={{ minWidth: 0 }}>
+            <Topbar search={search} />
+            <SyncLine />
+            <main
+              id="main"
+              className={`fz-main${pathname === "/today" || pathname.startsWith("/focus/") ? " fz-main--today" : ""}${["/tasks", "/journal", "/quit"].includes(pathname) ? " fz-main--overview" : ""}${pathname === "/settings" ? " fz-main--settings" : ""}`}
+              tabIndex={-1}
+            >
+              {children}
+            </main>
+          </div>
         </div>
-      </div>
-      <ProgressMoments onToday={pathname === "/today"} />
-      {onboarding === undefined ? <FirstRunChoices /> : onboarding}
+        <ProgressMoments onToday={pathname === "/today"} />
+        {onboarding === undefined ? <FirstRunChoices /> : onboarding}
+      </TaskCardProvider>
     </QuickAddProvider>
   );
 }
@@ -166,6 +156,7 @@ function isActive(pathname: string, href: string): boolean {
 }
 
 function Topbar({ search }: { search?: SearchAdapter }) {
+  const pathname = usePathname();
   const quickAdd = useQuickAdd();
   const ai = useAi();
   return (
@@ -180,8 +171,24 @@ function Topbar({ search }: { search?: SearchAdapter }) {
         <ExtensionSlot name="global-assistant">
           {ai.features ? <GlobalAssistant /> : undefined}
         </ExtensionSlot>
+        <Link
+          href="/settings"
+          className="fz-icon-button"
+          aria-label="Settings"
+          data-tip="Settings"
+          aria-current={isActive(pathname, "/settings") ? "page" : undefined}
+          data-testid="nav-settings"
+        >
+          <IconGear aria-hidden="true" />
+        </Link>
       </div>
-      <Button small onClick={() => quickAdd.open()} data-testid="quick-add-button">
+      {/* On a phone Add sits in the middle of the bottom bar, under the thumb. */}
+      <Button
+        small
+        className="fz-wide-only"
+        onClick={() => quickAdd.open()}
+        data-testid="quick-add-button"
+      >
         <IconPlus aria-hidden="true" width={18} height={18} />
         Add
       </Button>
@@ -195,6 +202,7 @@ function Topbar({ search }: { search?: SearchAdapter }) {
  */
 function Navigation() {
   const pathname = usePathname();
+  const quickAdd = useQuickAdd();
   return (
     <nav className="fz-nav" aria-label="Sections">
       <div className="fz-rail-top">
@@ -205,18 +213,29 @@ function Navigation() {
         <SignOutButton rail />
       </div>
       <ul className="fz-nav-list">
-        {NAV.map(({ href, label, Icon, railOnly }) => (
-          <li key={href} data-rail-only={railOnly}>
-            <Link
-              href={href}
-              aria-current={isActive(pathname, href) ? "page" : undefined}
-              data-within={href === "/inbox" && isActive(pathname, "/projects") ? "" : undefined}
-              data-testid={`nav-${label.toLowerCase()}`}
-            >
-              <Icon aria-hidden="true" />
-              {label}
-            </Link>
-          </li>
+        {NAV.map(({ href, label, Icon }, index) => (
+          <Fragment key={href}>
+            {index === 2 ? (
+              <li className="fz-nav-add">
+                <button type="button" onClick={() => quickAdd.open()} data-testid="nav-add">
+                  <span>
+                    <IconPlus aria-hidden="true" />
+                  </span>
+                  Add
+                </button>
+              </li>
+            ) : null}
+            <li>
+              <Link
+                href={href}
+                aria-current={isActive(pathname, href) ? "page" : undefined}
+                data-testid={`nav-${label.toLowerCase()}`}
+              >
+                <Icon aria-hidden="true" />
+                {label}
+              </Link>
+            </li>
+          </Fragment>
         ))}
       </ul>
       <LevelMeter className="fz-rail-meter" />

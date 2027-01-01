@@ -5,19 +5,6 @@ export function nextPlannedTask(tasks: readonly TaskView[]): TaskView | null {
   return tasks.find((task) => task.status !== "completed" && !task.recurrence?.paused) ?? null;
 }
 
-export function movePlannedTask<T extends { id: string }>(
-  tasks: readonly T[],
-  id: string,
-  direction: "up" | "down",
-): T[] {
-  const next = [...tasks];
-  const index = next.findIndex((task) => task.id === id);
-  const target = index + (direction === "up" ? -1 : 1);
-  if (index < 0 || target < 0 || target >= next.length) return next;
-  [next[index], next[target]] = [next[target], next[index]];
-  return next;
-}
-
 export const REFLECTION_START_HOUR = 19;
 
 /** Fail closed for an invalid zone or a stale account day, including around midnight. */

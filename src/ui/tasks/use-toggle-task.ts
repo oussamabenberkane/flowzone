@@ -2,7 +2,7 @@
 
 /**
  * Completing or reopening a task, with the same messages and Undo wherever it is done from.
- * Resolves to true once the change is saved.
+ * `meanwhile` is the small moment shown while the change is on its way. Resolves to true once saved.
  */
 import { useRef } from "react";
 import type { TaskView } from "@/shared/views";
@@ -19,7 +19,7 @@ export function useToggleTask() {
     await refreshTaskViews(task.id);
   }
 
-  return async function toggle(task: TaskView, before?: () => Promise<void>): Promise<boolean> {
+  return async function toggle(task: TaskView, meanwhile?: () => Promise<void>): Promise<boolean> {
     if (busy.current) return false;
     busy.current = true;
     try {
@@ -27,8 +27,7 @@ export function useToggleTask() {
         await reopen(task);
         return true;
       }
-      await before?.();
-      await completeNow(task);
+      await Promise.all([completeNow(task), meanwhile?.()]);
       await refreshTaskViews(task.id);
       // A repeating task moves on to its next occurrence, so there is nothing to undo.
       toast.show(

@@ -7,9 +7,9 @@
  * - Opening the screen starts the timer. It counts down from the task's estimate (or 25 minutes)
  *   and can be paused. When it ends it says so once, without sound or pressure.
  * - Finishing a step offers the next one, and finishing the task offers the next one of today.
- * - "I'm stuck", parking a thought and sound wait behind one button each.
- * - Recording focus time is a separate choice, made in Settings, and the screen always says
- *   whether it is on.
+ * - The boat crossing the river is the timer. Two buttons matter, Done and Pause; "I'm stuck",
+ *   parking a thought and sound wait together behind one more.
+ * - Recording focus time is a separate choice, made in Settings. While it is on the screen says so.
  *
  * The extension point `task-assist` sits with those buttons ("I'm stuck", break down).
  */
@@ -27,13 +27,22 @@ import { useFocusSession } from "./use-focus-session";
 import styles from "./focus.module.css";
 import { useQuery } from "@/ui/data/query";
 import { ExtensionSlot } from "@/ui/extensions/slots";
-import { IconBack } from "@/ui/icons";
+import { Bloom } from "@/ui/art/bloom";
+import { IconBack, IconMore } from "@/ui/icons";
 import { nextPlannedTask } from "@/ui/today/planning";
 import { loadToday, TODAY_KEY } from "@/ui/today/today-data";
 import { completeNow, refreshTaskViews, reopenNow } from "@/ui/tasks/task-actions";
-import { Button, EmptyState, LoadingLine, Notice, TextAreaField } from "@/ui/primitives";
+import {
+  Button,
+  EmptyState,
+  IconButton,
+  LoadingLine,
+  Notice,
+  TextAreaField,
+} from "@/ui/primitives";
 import { useToast } from "@/ui/toast";
 import { TaskAssist } from "@/ui/ai/task-assist";
+import { TidyButton } from "@/ui/ai/tidy-button";
 import { useAi } from "@/ui/ai/use-ai";
 
 const DEFAULT_TIMER_MINUTES = 25;
@@ -86,6 +95,7 @@ function FocusBody({ task }: { task: TaskDetailView }) {
   const [parking, setParking] = useState(false);
   const pendingThought = useRef<{ body: string; id: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [more, setMore] = useState(false);
   const [panel, setPanel] = useState<"thought" | "sound" | null>(null);
   // A repeating task moves on to its next day when done, so its status alone cannot say "finished".
   const [doneForNow, setDoneForNow] = useState(false);
@@ -107,6 +117,7 @@ function FocusBody({ task }: { task: TaskDetailView }) {
   const repeating = task.recurrence !== null;
   const paused = task.recurrence?.paused === true;
   const finished = taskDone || doneForNow;
+  const recorded = prefs.focusCollectionEnabled && preferences.status === "ready";
   const plan = useQuery(TODAY_KEY, loadToday).data?.today.plan.tasks ?? [];
   const nextTask = nextPlannedTask(plan.filter((item) => item.id !== task.id));
 
@@ -212,6 +223,9 @@ function FocusBody({ task }: { task: TaskDetailView }) {
         {finished ? (
           <>
             <div className={styles.current}>
+              <span className={styles.bloom}>
+                <Bloom />
+              </span>
               <h1 className="fz-focus-step">{task.title}</h1>
               <p role="status">{doneForNow ? "Done for this time." : "Done. Nicely finished."}</p>
             </div>
@@ -252,6 +266,17 @@ function FocusBody({ task }: { task: TaskDetailView }) {
             </div>
             <FocusTimer
               session={session}
+              track={!prefs.sceneEnabled}
+              more={
+                <IconButton
+                  label="Stuck, a thought, or sound"
+                  aria-expanded={more}
+                  onClick={() => setMore(!more)}
+                  data-testid="focus-more"
+                >
+                  <IconMore />
+                </IconButton>
+              }
               minutes={task.estimateMinutes ?? DEFAULT_TIMER_MINUTES}
               done={
                 current ? (
@@ -286,8 +311,8 @@ function FocusBody({ task }: { task: TaskDetailView }) {
         ) : null}
         {problem ? <Notice role="alert">{problem}</Notice> : null}
 
-        {finished ? null : (
-          <>
+        {finished || !more ? null : (
+          <div className={`fz-card ${styles.more}`}>
             <div className={styles.tools}>
               <ExtensionSlot name="task-assist" fallback={null}>
                 {ai.features ? (
@@ -316,14 +341,16 @@ function FocusBody({ task }: { task: TaskDetailView }) {
                   autoFocus
                   data-testid="park-input"
                 />
-                <Button
-                  type="submit"
-                  variant="line"
-                  disabled={parking || !thought.trim()}
-                  data-testid="park-save"
-                >
-                  {parking ? "Parking…" : "Park it"}
-                </Button>
+                <div className="fz-row">
+                  <Button
+                    type="submit"
+                    disabled={parking || !thought.trim()}
+                    data-testid="park-save"
+                  >
+                    {parking ? "Parking…" : "Park it"}
+                  </Button>
+                  <TidyButton text={thought} onChange={setThought} />
+                </div>
               </form>
             ) : null}
             {panel === "sound" ? (
@@ -333,14 +360,19 @@ function FocusBody({ task }: { task: TaskDetailView }) {
                 </OptionalSoundBoundary>
               </div>
             ) : null}
-            <p className={styles.small}>
-              {prefs.focusCollectionEnabled && preferences.status === "ready"
-                ? "Your focus time is recorded: only which task and how long."
-                : "Your focus time is not recorded."}{" "}
-              <Link href="/settings#progress-title">Change</Link>
-            </p>
-          </>
+            {recorded ? null : (
+              <p className={styles.small}>
+                Your focus time is not recorded. <Link href="/settings#progress-title">Change</Link>
+              </p>
+            )}
+          </div>
         )}
+        {recorded && !finished ? (
+          <p className={styles.small}>
+            Your focus time is recorded: only which task and how long.{" "}
+            <Link href="/settings#progress-title">Change</Link>
+          </p>
+        ) : null}
       </div>
     </div>
   );
@@ -351,21 +383,29 @@ function FocusTimer({
   minutes,
   session,
   done,
+  more,
+  track,
 }: {
   minutes: number;
   session: ReturnType<typeof useFocusSession>;
   /** The button that finishes the step. It leads, beside whatever the clock offers. */
   done: ReactNode;
+  /** The one small button with the rest behind it. */
+  more: ReactNode;
+  /** Draws the way travelled as a line, where the river itself is switched off. */
+  track: boolean;
 }) {
   const { state } = session;
   const remaining = Math.max(0, Math.ceil((session.duration - session.elapsed) / 1000));
-  const mm = Math.floor(remaining / 60)
-    .toString()
-    .padStart(2, "0");
-  const ss = (remaining % 60).toString().padStart(2, "0");
+  const left =
+    remaining === 0
+      ? "Time's up"
+      : remaining < 60
+        ? "Less than a minute left"
+        : `${Math.round(remaining / 60)} min left`;
   const note =
     state === "ended"
-      ? "Time's up. Keep going, or take a breath."
+      ? "Keep going, or take a breath."
       : state === "needs-resume"
         ? "Paused after five quiet minutes."
         : state === "paused"
@@ -375,12 +415,17 @@ function FocusTimer({
   return (
     <>
       <div data-testid="timer">
+        {track ? (
+          <span className={styles.track} aria-hidden="true">
+            <span style={{ transform: `scaleX(${session.elapsed / session.duration})` }} />
+          </span>
+        ) : null}
         <p
           className={styles.clock}
           role="timer"
           aria-label={`${Math.floor(remaining / 60)} minutes ${remaining % 60} seconds left`}
         >
-          {mm}:{ss}
+          {left}
         </p>
         <p role="status" className={styles.small}>
           {note}
@@ -407,6 +452,7 @@ function FocusTimer({
             {state === "off" ? "Start timer" : "Resume"}
           </Button>
         )}
+        {more}
       </div>
     </>
   );

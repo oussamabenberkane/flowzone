@@ -2,7 +2,7 @@
 
 /**
  * The manual options for a task that needs a fresh look: reschedule, break down, snooze, let go.
- * Shared by the eddy on Today and by the task detail page, so the words and the behaviour match.
+ * Shared by "Old tasks" on Today and by the task's own card, so the words and the behaviour match.
  * Nothing here is automatic. Each option is a deliberate choice the person makes.
  */
 import { useRef, useState } from "react";
@@ -12,7 +12,9 @@ import { messageFor } from "@/ui/api/client";
 import { breakDownTask, dropTask, rescheduleTask, snoozeTask } from "@/ui/api/resources";
 import { IconCalendar, IconDrop, IconEddy, IconSnooze, IconSteps, IconSun } from "@/ui/icons";
 import { Button, TextAreaField, TextField, Tile } from "@/ui/primitives";
+import { LeafShape } from "@/ui/river/leaf-shape";
 import { useToast } from "@/ui/toast";
+import { addToToday, RIVER_FULL } from "@/ui/today/add-to-today";
 import { refreshTaskViews } from "@/ui/tasks/task-actions";
 
 const MAX_STEPS = 10;
@@ -21,11 +23,14 @@ export function FreshLookActions({
   task,
   today,
   onDone,
+  offerToday = false,
 }: {
   task: TaskView;
   today: string | null;
   /** Called after an action that moves the task out of the place it was shown. */
   onDone?: () => void;
+  /** Adds "Today", where nothing else on screen puts it on today's river. */
+  offerToday?: boolean;
 }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -36,14 +41,15 @@ export function FreshLookActions({
   const show = (next: "date" | "steps" | "drop") => setPanel(panel === next ? null : next);
   const isRepeating = task.recurrence !== null;
 
+  /** The action may answer with its own words for what happened. */
   async function run(action: () => Promise<unknown>, message: string) {
     if (pending.current) return;
     pending.current = true;
     setBusy(true);
     try {
-      await action();
+      const said = await action();
       await refreshTaskViews(task.id);
-      toast.show(message);
+      toast.show(typeof said === "string" ? said : message);
       onDone?.();
     } catch (error) {
       toast.show(messageFor(error), { tone: "problem" });
@@ -61,6 +67,20 @@ export function FreshLookActions({
   return (
     <section className="fz-stack" aria-label="What to do with it" data-testid="fresh-look-actions">
       <div className="fz-tiles fz-tiles--small">
+        {offerToday ? (
+          <Tile
+            icon={<LeafShape />}
+            label="Today"
+            disabled={busy || !today}
+            onClick={() =>
+              today &&
+              run(async () => {
+                if (!isRepeating) await rescheduleTask(task.id, { dueDate: today });
+                return (await addToToday(task.id)) === "full" ? RIVER_FULL : undefined;
+              }, "On today's river.")
+            }
+          />
+        ) : null}
         {isRepeating ? null : (
           <>
             <Tile

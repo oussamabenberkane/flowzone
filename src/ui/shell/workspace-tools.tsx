@@ -10,15 +10,15 @@ import { Button, IconButton, LoadingLine, Notice, Sheet, TextField, Tile } from 
 import {
   IconDrop,
   IconEddy,
-  IconInbox,
+  IconGear,
   IconJournal,
   IconPlus,
-  IconProjects,
   IconQuit,
   IconSearch,
-  IconSettings,
+  IconTasks,
   IconToday,
 } from "@/ui/icons";
+import { TaskPicture } from "@/ui/art/pictures";
 import { useQuickAdd } from "./quick-add";
 import { scheduleSearch } from "@/ui/workspace/search-request";
 
@@ -28,14 +28,12 @@ const existingSearch: SearchAdapter = (q) =>
   api.get<SearchResultView>("/api/search", { q, limit: 20 });
 const DESTINATIONS = [
   ["Today", "/today", IconToday],
-  ["Inbox", "/inbox", IconInbox],
-  ["Projects", "/projects", IconProjects],
+  ["Tasks", "/tasks", IconTasks],
   ["Journal", "/journal", IconJournal],
-  ["New journal entry", "/journal/new", IconPlus],
   ["Quit", "/quit", IconQuit],
   ["Ride out an urge", "/quit/urge", IconEddy],
   ["Urgent help", "/quit/help", IconDrop],
-  ["Settings", "/settings", IconSettings],
+  ["Settings", "/settings", IconGear],
 ] as const;
 
 export function WorkspaceTools({ search = existingSearch }: { search?: SearchAdapter }) {
@@ -185,7 +183,14 @@ function WorkspaceSearch({
               <ul>
                 {tasks.map((task) => (
                   <li key={task.id}>
-                    <Link href={`/tasks/${encodeURIComponent(task.id)}`} onClick={onNavigate}>
+                    <Link
+                      href={`/tasks/${encodeURIComponent(task.id)}`}
+                      onClick={onNavigate}
+                      className="fz-search-task"
+                    >
+                      <span className="fz-task-picture">
+                        <TaskPicture title={task.title} />
+                      </span>
                       <span>{task.title}</span>
                       {task.status === "completed" ? <small>Done</small> : null}
                     </Link>

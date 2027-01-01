@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { TaskView } from "../../shared/views";
 import { emptyWorkspaceInsightsFixture } from "../../shared/workspace-fixtures";
-import { createPlanWriter, movePlannedTask, nextPlannedTask, reflectionEligible } from "./planning";
+import { createPlanWriter, nextPlannedTask, reflectionEligible } from "./planning";
 
 test("next action follows chosen order and excludes complete and paused work", () => {
   const tasks = [
@@ -14,18 +14,6 @@ test("next action follows chosen order and excludes complete and paused work", (
   assert.equal(nextPlannedTask(tasks)?.id, "c");
   assert.equal(nextPlannedTask([]), null);
   assert.equal(nextPlannedTask(tasks.slice(0, 2)), null);
-});
-test("reorder preserves identities and boundaries without mutating the source", () => {
-  const tasks = Array.from({ length: 10 }, (_, index) => ({ id: String(index) }));
-  const moved = movePlannedTask(tasks, "5", "up");
-  assert.deepEqual(
-    moved.map((task) => task.id),
-    ["0", "1", "2", "3", "5", "4", "6", "7", "8", "9"],
-  );
-  assert.deepEqual(movePlannedTask(moved, "5", "down"), tasks);
-  assert.deepEqual(movePlannedTask(tasks, "0", "up"), tasks);
-  assert.deepEqual(movePlannedTask(tasks, "9", "down"), tasks);
-  assert.deepEqual(movePlannedTask(tasks, "missing", "down"), tasks);
 });
 test("one writer excludes overlapping saves and releases after failure", async () => {
   const write = createPlanWriter();

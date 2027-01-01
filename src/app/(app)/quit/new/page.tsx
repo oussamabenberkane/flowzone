@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { QUIT_TYPES } from "@/shared/quit-options";
 import { LoadingLine } from "@/ui/primitives";
-import { NewPlanScreen } from "@/ui/quit/plan-form";
+import { NewPlanScreen } from "@/ui/quit/quick-plan";
 
 type Query = Promise<{ type?: string }>;
 

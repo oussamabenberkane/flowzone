@@ -1,9 +1,9 @@
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { Boat } from "./river/boat";
 import river from "./river/river.module.css";
 
 /** The strip of river across the top of every card. The card itself is the water below it. */
-export function SheetScene() {
+export function SheetScene({ figure }: { figure?: ReactNode }) {
   const id = useId();
   return (
     <div className={`fz-sheet-scene ${river.palette}`} aria-hidden="true">
@@ -31,9 +31,7 @@ export function SheetScene() {
           fill="var(--surface)"
         />
       </svg>
-      <span className="fz-sheet-boat">
-        <Boat />
-      </span>
+      <span className={figure ? "fz-sheet-figure" : "fz-sheet-boat"}>{figure ?? <Boat />}</span>
     </div>
   );
 }

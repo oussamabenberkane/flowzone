@@ -3,8 +3,9 @@
 /**
  * Add: type anything, then tap where it goes. That tap saves it.
  *
- * - Today puts the task on the river, Later keeps it in the Inbox (or its project), and Journal
- *   makes it an entry. A later date in the words takes the place of Today and Later.
+ * - Today puts the task on the river, Later keeps it in Tasks, and Journal makes it an entry. A
+ *   later date in the words takes the place of Today and Later.
+ * - Opened while looking at one project, the task joins that project unless the words say another.
  * - Enter uses the filled button: Today on the Today screen, Later everywhere else.
  * - The text is read by the server's deterministic parser (POST /api/quick-add/parse). Everything
  *   it understood can be corrected under Details.
@@ -39,6 +40,7 @@ import { dayLabel, timeLabel } from "@/ui/format";
 import { IconDown } from "@/ui/icons";
 import { Button, ChoiceGroup, Notice, SelectField, Sheet, TextField } from "@/ui/primitives";
 import { useToast } from "@/ui/toast";
+import { NO_PROJECT } from "@/ui/tasks/project-filter";
 import { addToToday, RIVER_FULL } from "@/ui/today/add-to-today";
 
 const NEW_PROJECT_PREFIX = "__new__:";
@@ -60,11 +62,17 @@ export function QuickAddProvider({
   children: ReactNode;
   today: string | null;
 }) {
-  const [state, setState] = useState({ open: false, initialText: "", key: 0 });
+  const [state, setState] = useState({ open: false, initialText: "", home: "", key: 0 });
+  const onTasks = usePathname() === "/tasks";
 
-  const open = useCallback((initialText = "") => {
-    setState((current) => ({ open: true, initialText, key: current.key + 1 }));
-  }, []);
+  const open = useCallback(
+    (initialText = "") => {
+      const shown = onTasks ? new URLSearchParams(window.location.search).get("project") : null;
+      const home = shown && shown !== NO_PROJECT ? shown : "";
+      setState((current) => ({ open: true, initialText, home, key: current.key + 1 }));
+    },
+    [onTasks],
+  );
   const close = useCallback(() => setState((current) => ({ ...current, open: false })), []);
   const api = useMemo(() => ({ open }), [open]);
 
@@ -75,6 +83,7 @@ export function QuickAddProvider({
         <QuickAddForm
           key={state.key}
           initialText={state.initialText}
+          home={state.home}
           today={today}
           onDone={close}
         />
@@ -100,10 +109,13 @@ interface Overrides {
 
 function QuickAddForm({
   initialText,
+  home,
   today,
   onDone,
 }: {
   initialText: string;
+  /** The project on screen when Add was opened, or "". */
+  home: string;
   today: string | null;
   onDone: () => void;
 }) {
@@ -154,7 +166,7 @@ function QuickAddForm({
     ? live.projectId
     : live?.projectName
       ? `${NEW_PROJECT_PREFIX}${live.projectName}`
-      : "";
+      : home;
   const projectChoice = overrides.project ?? suggestedProject;
   const creatingProject = projectChoice.startsWith(NEW_PROJECT_PREFIX);
   const projectName = creatingProject
@@ -226,7 +238,7 @@ function QuickAddForm({
     if (!online) {
       // Plain typed text with no corrections is read by the server when it syncs.
       await saveCapture(
-        untouched
+        untouched && !home
           ? { text: text.trim() }
           : {
               fields: {
@@ -262,8 +274,8 @@ function QuickAddForm({
           dueTime: read.dueTime ?? null,
           priority: read.priority ?? "normal",
         };
-        projectId = read.projectId ?? null;
-        newProject = projectId ? null : (read.projectName ?? null);
+        newProject = read.projectId ? null : (read.projectName ?? null);
+        projectId = read.projectId ?? (newProject ? null : home || null);
         named = projectList.find((item) => item.id === projectId)?.name ?? newProject;
       }
       if (newProject !== null) {
@@ -276,11 +288,11 @@ function QuickAddForm({
       const task = await createTask({ ...fields, projectId, clientRequestId: requestId });
 
       const later = fields.dueDate !== null && today !== null && fields.dueDate !== today;
-      const home = named ? `In ${named}.` : "In your Inbox.";
+      const kept = named ? `In ${named}.` : "In your tasks.";
       let message =
         later && fields.dueDate
           ? `Added for ${whenText(fields.dueDate, fields.dueTime ?? "", today).replace("Tomorrow", "tomorrow")}.`
-          : home;
+          : kept;
       if (place === "today" && !later) {
         // The task is safe by now, so a plan that cannot take it is not a failed save.
         const added = await addToToday(task.id).catch(() => "busy" as const);
@@ -288,10 +300,10 @@ function QuickAddForm({
           added === "added"
             ? "On today's river."
             : added === "full"
-              ? `${RIVER_FULL} ${home}`
-              : `${home} Today couldn't be changed just now.`;
+              ? `${RIVER_FULL} ${kept}`
+              : `${kept} Today couldn't be changed just now.`;
       }
-      await invalidate("inbox", "today", "tasks", "fresh-look", "projects");
+      await invalidate("today", "tasks", "fresh-look", "projects");
       toast.show(message);
     } catch (error) {
       if (!isNetworkError(error)) throw error;
@@ -386,7 +398,7 @@ function QuickAddForm({
                 onChange={(event) => setOverrides((o) => ({ ...o, project: event.target.value }))}
                 data-testid="quick-add-project"
               >
-                <option value="">Inbox</option>
+                <option value="">No project</option>
                 {projectList.map((project) => (
                   <option key={project.id} value={project.id}>
                     {project.name}

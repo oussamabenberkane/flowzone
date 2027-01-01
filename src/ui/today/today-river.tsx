@@ -3,8 +3,8 @@
 /**
  * Today's river, where the whole day is run. Each task is a numbered leaf with its title beside
  * it, and the paper boat waits at the next open one. Tapping a leaf opens a small card right
- * there with everything that can be done to it. The dashed ring is the next free place, and the
- * sun switches the moonlight on.
+ * there with everything that can be done to it. An empty river fills with one tap, and the sun
+ * switches the moonlight on.
  */
 import Link from "next/link";
 import {
@@ -14,14 +14,18 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type ButtonHTMLAttributes,
   type ReactNode,
 } from "react";
 import { XP } from "@/shared/progress";
 import { TODAY_PLAN_MAX_ITEMS } from "@/shared/tuning";
 import type { TaskView } from "@/shared/views";
 import { readPrefs, subscribePrefs } from "@/ui/a11y/prefs";
-import { IconClose, IconDown, IconPlus, IconUp } from "@/ui/icons";
-import { Button, IconButton } from "@/ui/primitives";
+import { listTasks } from "@/ui/api/resources";
+import { Bloom } from "@/ui/art/bloom";
+import { useQuery } from "@/ui/data/query";
+import { IconCheck, IconClose, IconFocus, IconMore, IconPlus, IconSwap, IconUp } from "@/ui/icons";
+import { Button } from "@/ui/primitives";
 import { useProgress } from "@/ui/progress/use-progress";
 import { Boat } from "@/ui/river/boat";
 import { berths, boatBerth, COURSES, labelSpots, pointAt, SUN_X } from "@/ui/river/course";
@@ -29,6 +33,7 @@ import { findBoxes } from "@/ui/river/finds";
 import { LeafShape } from "@/ui/river/leaf-shape";
 import { RiverArt } from "@/ui/river/river-art";
 import { useMedia } from "@/ui/river/use-media";
+import { useTaskCard } from "@/ui/tasks/task-card";
 import { setNightChoice, showWaterScene } from "@/ui/water/water-state";
 import styles from "./today-river.module.css";
 
@@ -55,9 +60,12 @@ export function TodayRiver({
   environment,
   readOnly,
   busy,
-  onAdd,
+  bloomingId,
+  onFill,
+  onPick,
   onToggle,
-  onMove,
+  onFirst,
+  onSwap,
   onTakeOff,
   children,
 }: {
@@ -66,9 +74,14 @@ export function TodayRiver({
   environment: string;
   readOnly: boolean;
   busy: boolean;
-  onAdd: () => void;
+  /** The task that was finished a moment ago. */
+  bloomingId: string | null;
+  /** Puts a few good tasks on the empty river. */
+  onFill: () => void;
+  onPick: () => void;
   onToggle: (task: TaskView) => void;
-  onMove: (task: TaskView, direction: "up" | "down") => void;
+  onFirst: (task: TaskView) => void;
+  onSwap: (task: TaskView) => void;
   onTakeOff: (task: TaskView) => void;
   /** The bar of buttons below the river. */
   children?: ReactNode;
@@ -99,8 +112,13 @@ export function TodayRiver({
     return () => observer.disconnect();
   }, [name]);
 
+  const showTask = useTaskCard();
   const tasks = planned.slice(0, TODAY_PLAN_MAX_ITEMS);
   const empty = tasks.length === 0;
+  // Without a single open task there is nothing to fill the river with.
+  const anyOpen = useQuery(empty && !readOnly ? "tasks:any-open" : null, () =>
+    listTasks({ status: "open", limit: 1 }),
+  ).data?.tasks.length;
   const places = berths(Math.max(1, tasks.length)).map((t) => pointAt(course, t));
   const boat = pointAt(
     course,
@@ -205,8 +223,10 @@ export function TodayRiver({
                 }}
                 onClick={() => setOpenId(openId === task.id ? null : task.id)}
               >
-                <LeafShape done={done} />
-                {done ? null : <span className={styles.place}>{index + 1}</span>}
+                {bloomingId === task.id ? <Bloom /> : <LeafShape done={done} />}
+                {done || bloomingId === task.id ? null : (
+                  <span className={styles.place}>{index + 1}</span>
+                )}
                 {spot ? (
                   <span
                     className={styles.title}
@@ -225,15 +245,17 @@ export function TodayRiver({
         })}
       </ol>
       {empty && !readOnly ? (
-        <Button
-          className={styles.first}
-          style={position(places[0])}
-          onClick={onAdd}
-          data-testid="plan-open"
-        >
-          <IconPlus width={22} height={22} />
-          Choose for today
-        </Button>
+        <div className={styles.first} style={position(places[0])}>
+          <Button onClick={onFill} disabled={busy} data-testid="river-fill">
+            {anyOpen === 0 ? <IconPlus width={22} height={22} /> : <LeafShape />}
+            {anyOpen === 0 ? "Add your first task" : busy ? "Filling…" : "Fill my river"}
+          </Button>
+          {anyOpen === 0 ? null : (
+            <Button variant="line" small onClick={onPick} data-testid="plan-open">
+              Pick them myself
+            </Button>
+          )}
+        </div>
       ) : null}
       <div
         className={styles.boat}
@@ -268,6 +290,7 @@ export function TodayRiver({
               ) : (
                 <>
                   <Link href={`/focus/${open.id}`} className="fz-button">
+                    <IconFocus width={20} height={20} />
                     Start
                   </Link>
                   <Button
@@ -278,6 +301,7 @@ export function TodayRiver({
                       onToggle(open);
                     }}
                   >
+                    <IconCheck width={20} height={20} />
                     Done
                     {reward ? <span className={styles.reward}>+{XP.task} XP</span> : null}
                   </Button>
@@ -288,28 +312,44 @@ export function TodayRiver({
           <div className={styles.more}>
             {readOnly ? null : (
               <>
-                <IconButton
-                  label="Do it earlier"
-                  disabled={busy || tasks[0].id === open.id}
-                  onClick={() => onMove(open, "up")}
-                >
-                  <IconUp />
-                </IconButton>
-                <IconButton
-                  label="Do it later"
-                  disabled={busy || tasks.at(-1)?.id === open.id}
-                  onClick={() => onMove(open, "down")}
-                >
-                  <IconDown />
-                </IconButton>
+                {open.status === "completed" || open.id === tasks[next]?.id ? null : (
+                  <LeafAction
+                    label="Do first"
+                    disabled={busy}
+                    onClick={() => {
+                      setOpenId(null);
+                      onFirst(open);
+                    }}
+                  >
+                    <IconUp />
+                  </LeafAction>
+                )}
+                {open.status === "completed" ? null : (
+                  <LeafAction
+                    label="Swap"
+                    disabled={busy}
+                    onClick={() => {
+                      setOpenId(null);
+                      onSwap(open);
+                    }}
+                  >
+                    <IconSwap />
+                  </LeafAction>
+                )}
               </>
             )}
-            <Link href={`/tasks/${open.id}`} className="fz-button fz-button--quiet">
-              Open
-            </Link>
+            <LeafAction
+              label="Details"
+              onClick={() => {
+                setOpenId(null);
+                showTask(open.id);
+              }}
+            >
+              <IconMore />
+            </LeafAction>
             {readOnly ? null : (
-              <IconButton
-                label="Take off today"
+              <LeafAction
+                label="Take off"
                 disabled={busy}
                 onClick={() => {
                   setOpenId(null);
@@ -317,13 +357,27 @@ export function TodayRiver({
                 }}
               >
                 <IconClose />
-              </IconButton>
+              </LeafAction>
             )}
           </div>
         </LeafCard>
       ) : null}
       <div className={styles.bank}>{children}</div>
     </div>
+  );
+}
+
+/** One of the smaller things to do with a leaf: a picture with its name underneath. */
+function LeafAction({
+  label,
+  children,
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
+  return (
+    <button type="button" {...props}>
+      {children}
+      {label}
+    </button>
   );
 }
 

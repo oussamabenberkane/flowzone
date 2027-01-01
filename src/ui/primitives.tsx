@@ -166,6 +166,8 @@ export function SelectField({
 export interface ChoiceOption<T extends string> {
   value: T;
   label: string;
+  /** A small picture beside the words. */
+  picture?: ReactNode;
 }
 
 export function ChoiceGroup<T extends string>({
@@ -202,7 +204,10 @@ export function ChoiceGroup<T extends string>({
             checked={value === option.value}
             onChange={() => onChange(option.value)}
           />
-          <span>{option.label}</span>
+          <span>
+            {option.picture ? <span className="fz-choice-picture">{option.picture}</span> : null}
+            {option.label}
+          </span>
         </label>
       ))}
     </fieldset>
@@ -263,6 +268,9 @@ export function Sheet({
   children,
   testId,
   fill = false,
+  hideTitle = false,
+  figure,
+  startTyping = true,
 }: {
   open: boolean;
   onClose: () => void;
@@ -271,6 +279,12 @@ export function Sheet({
   testId?: string;
   /** Use the sheet's full height, for content that scrolls inside itself. */
   fill?: boolean;
+  /** For content that shows its own name. Screen readers still hear the title. */
+  hideTitle?: boolean;
+  /** What stands in the strip of river instead of the boat. */
+  figure?: ReactNode;
+  /** Off where a field is not the first thing to do, so a phone keeps its keyboard away. */
+  startTyping?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
@@ -283,6 +297,7 @@ export function Sheet({
       returnFocus.current =
         document.activeElement instanceof HTMLElement ? document.activeElement : null;
       dialog.showModal();
+      if (!startTyping) return;
       // Put the cursor in the first field of the sheet, so typing starts at once. Fields that
       // mount before the dialog opens cannot take focus on their own.
       const field = dialog.querySelector<HTMLElement>(
@@ -291,7 +306,7 @@ export function Sheet({
       field?.focus();
     }
     if (!open && dialog.open) dialog.close();
-  }, [open]);
+  }, [open, startTyping]);
 
   // Escape, and any close the browser performs, reports back to the owner of the sheet.
   useEffect(() => {
@@ -316,7 +331,7 @@ export function Sheet({
         if (event.target === ref.current) ref.current?.close();
       }}
     >
-      <SheetScene />
+      <SheetScene figure={figure} />
       <button
         type="button"
         className="fz-sheet-close"
@@ -325,7 +340,9 @@ export function Sheet({
       >
         <IconClose width={20} height={20} />
       </button>
-      <h2 id={titleId}>{title}</h2>
+      <h2 id={titleId} className={hideTitle ? "fz-visually-hidden" : undefined}>
+        {title}
+      </h2>
       {open ? <div className="fz-sheet-body">{children}</div> : null}
     </dialog>
   );
@@ -363,13 +380,16 @@ export function EmptyState({
   title,
   children,
   action,
+  picture,
 }: {
   title: string;
   children?: ReactNode;
   action?: ReactNode;
+  picture?: ReactNode;
 }) {
   return (
     <div className="fz-empty">
+      {picture ? <div className="fz-empty-picture">{picture}</div> : null}
       <h2>{title}</h2>
       {children ? <p>{children}</p> : null}
       {action}

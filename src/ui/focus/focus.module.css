@@ -81,11 +81,35 @@
 .small:empty {
   display: none;
 }
+/* The river is the clock; the words only repeat it. */
 .clock {
-  font-size: clamp(3.5rem, 18vw, 5rem);
+  font-size: var(--text-xl);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  line-height: 1.1;
+}
+.track {
+  display: block;
+  width: min(26rem, 80vw);
+  height: 0.75rem;
+  margin-bottom: var(--space-3);
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--track);
+}
+.track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--river);
+  transform-origin: left;
+}
+.bloom {
+  width: 5.5rem;
+}
+.more {
+  display: grid;
+  gap: var(--space-3);
+  width: 100%;
 }
 /* Finishing leads; the clock's own button sits beside it. */
 .main {
@@ -98,6 +122,11 @@
 .main > * {
   flex: 1 1 7rem;
   min-height: 3.25rem;
+}
+.main > :global(.fz-icon-button) {
+  flex: none;
+  width: 3.25rem;
+  border: 1.5px solid var(--control-line);
 }
 .main > .nextTask {
   flex-basis: 100%;

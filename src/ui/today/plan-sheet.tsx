@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * "Choose for today": tap leaves in the order you want to do them, then set sail. The rules-based
- * suggestions come first, "More tasks" adds the rest of the open ones, and nothing is applied
- * until the one main button. The plan holds up to ten tasks.
+ * "Plan my day", for picking by hand: tap tasks in the order you want to do them, then save. The
+ * rules-based suggestions come first, "More tasks" adds the rest of the open ones, and nothing is
+ * applied until the one main button. The plan holds up to ten tasks.
  *
  * The extension point `plan-day-proposal` sits here: the AI can pick for the person, who still
  * decides.
@@ -18,10 +18,11 @@ import type {
   TaskView,
 } from "@/shared/views";
 import { api, messageFor } from "@/ui/api/client";
+import { TaskPicture } from "@/ui/art/pictures";
+import { EnergyPicture } from "@/ui/art/tools";
 import { getSuggestions, putPlan } from "@/ui/api/resources";
 import { invalidate, useQuery } from "@/ui/data/query";
 import { Button, ChoiceGroup, LoadingLine, Notice, Sheet, Tile } from "@/ui/primitives";
-import { LeafShape } from "@/ui/river/leaf-shape";
 import { useToast } from "@/ui/toast";
 import { ExtensionSlot } from "@/ui/extensions/slots";
 import { PlanAiProposal } from "@/ui/ai/plan-ai";
@@ -53,7 +54,7 @@ export function PlanSheet({
   plan: DayPlanView;
 }) {
   return (
-    <Sheet open={open} onClose={onClose} title="Choose for today" testId="plan-sheet">
+    <Sheet open={open} onClose={onClose} title="Plan my day" testId="plan-sheet">
       <PlanSheetBody today={today} plan={plan} onDone={onClose} />
     </Sheet>
   );
@@ -131,7 +132,7 @@ function PlanSheetBody({
         setProblem("The plan is saving. Try again in a moment.");
         return;
       }
-      toast.show(selected.length === 0 ? "The river is clear." : "Your river is set.");
+      toast.show(selected.length === 0 ? "Today's plan is empty." : "Today's plan is saved.");
       onDone();
     } catch (error) {
       setProblem(messageFor(error));
@@ -143,15 +144,15 @@ function PlanSheetBody({
   return (
     <>
       <ChoiceGroup<EnergyChoice>
-        legend="Your energy"
+        legend="Your energy today"
         hint="Suggests tasks that fit how you feel."
         name="plan-energy"
         testId="plan-energy"
         value={energy}
         options={[
-          { value: "low", label: "Low" },
-          { value: "medium", label: "Medium" },
-          { value: "high", label: "High" },
+          { value: "low", label: "Low", picture: <EnergyPicture level="low" /> },
+          { value: "medium", label: "Medium", picture: <EnergyPicture level="medium" /> },
+          { value: "high", label: "High", picture: <EnergyPicture level="high" /> },
           { value: "any", label: "Any" },
         ]}
         onChange={setEnergy}
@@ -172,7 +173,13 @@ function PlanSheetBody({
             return (
               <li key={task.id}>
                 <Tile
-                  icon={chosen ? <span className="fz-tile-place">{place + 1}</span> : <LeafShape />}
+                  icon={
+                    chosen ? (
+                      <span className="fz-tile-place">{place + 1}</span>
+                    ) : (
+                      <TaskPicture title={task.title} />
+                    )
+                  }
                   label={task.title}
                   detail={reasons[task.id] ?? detail}
                   aria-pressed={chosen}
@@ -216,7 +223,7 @@ function PlanSheetBody({
           disabled={busy || (selected.length === 0 && plan.tasks.length === 0)}
           data-testid="plan-confirm"
         >
-          {selected.length === 0 && plan.tasks.length > 0 ? "Clear the river" : "Set sail"}
+          {selected.length === 0 && plan.tasks.length > 0 ? "Clear the plan" : "Save plan"}
         </Button>
       </div>
     </>

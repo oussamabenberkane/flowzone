@@ -5,11 +5,11 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import type { QuitPlanView } from "@/shared/quit";
 import { doctorFirst } from "@/shared/quit-help";
-import { QUIT_TYPES, QUIT_TYPE_INFO, type QuitType } from "@/shared/quit-options";
+import { QUIT_TYPE_INFO } from "@/shared/quit-options";
+import { TidyButton } from "@/ui/ai/tidy-button";
 import { messageFor } from "@/ui/api/client";
 import {
   Button,
-  ChoiceGroup,
   EmptyState,
   LoadingLine,
   Notice,
@@ -19,7 +19,7 @@ import {
   TextField,
 } from "@/ui/primitives";
 import { useToast } from "@/ui/toast";
-import { createPlan, updatePlan, useQuitOverview, useQuitPlan } from "./quit-api";
+import { updatePlan, useQuitOverview, useQuitPlan } from "./quit-api";
 import styles from "./quit.module.css";
 
 const CURRENCIES =
@@ -27,22 +27,8 @@ const CURRENCIES =
     " ",
   );
 
-const TYPE_OPTIONS = QUIT_TYPES.map((value) => ({ value, label: QUIT_TYPE_INFO[value].name }));
-
 const numberOrNull = (value: string) => (value.trim() === "" ? null : Number(value));
 const text = (value: number | null) => (value === null ? "" : String(value));
-
-export function NewPlanScreen({ type }: { type: QuitType | null }) {
-  const overview = useQuitOverview();
-  if (!overview.data) {
-    return overview.status === "error" ? (
-      <Notice role="alert">{messageFor(overview.error)}</Notice>
-    ) : (
-      <LoadingLine />
-    );
-  }
-  return <PlanForm plan={null} firstType={type ?? "smoking"} today={overview.data.today} />;
-}
 
 export function EditPlanScreen({ id }: { id: string }) {
   const overview = useQuitOverview();
@@ -62,45 +48,31 @@ export function EditPlanScreen({ id }: { id: string }) {
     );
   }
   if (!overview.data || !detail.data) return <LoadingLine />;
-  const { plan } = detail.data;
-  return <PlanForm plan={plan} firstType={plan.type} today={overview.data.today} />;
+  return <PlanForm plan={detail.data.plan} sharing={overview.data.settings.aiSharing} />;
 }
 
-function PlanForm({
-  plan,
-  firstType,
-  today,
-}: {
-  plan: QuitPlanView | null;
-  firstType: QuitType;
-  today: string;
-}) {
+/** Everything that can be added to a plan after it has started. */
+function PlanForm({ plan, sharing }: { plan: QuitPlanView; sharing: boolean }) {
   const router = useRouter();
   const toast = useToast();
-  const [requestId] = useState(() => crypto.randomUUID());
-  const [type, setType] = useState(firstType);
-  // Until the person types their own, the name and unit follow the type.
-  const [label, setLabel] = useState<string | null>(plan?.label ?? null);
-  const [unit, setUnit] = useState<string | null>(plan?.limitUnit ?? null);
-  const [goal, setGoal] = useState<"quit" | "reduce">(plan?.goal ?? "quit");
-  const [limit, setLimit] = useState(text(plan?.limitAmount ?? null));
-  const [period, setPeriod] = useState<"day" | "week">(plan?.limitPeriod ?? "day");
-  const [usual, setUsual] = useState(text(plan?.usualAmount ?? null));
-  const [startDate, setStartDate] = useState(plan?.startDate ?? today);
-  const [carried, setCarried] = useState("");
-  const [reasons, setReasons] = useState(plan?.reasons ?? "");
+  const [label, setLabel] = useState(plan.label);
+  const [unit, setUnit] = useState(plan.limitUnit ?? QUIT_TYPE_INFO[plan.type].unit);
+  const [limit, setLimit] = useState(text(plan.limitAmount));
+  const [period, setPeriod] = useState<"day" | "week">(plan.limitPeriod ?? "day");
+  const [usual, setUsual] = useState(text(plan.usualAmount));
+  const [startDate, setStartDate] = useState(plan.startDate);
+  const [reasons, setReasons] = useState(plan.reasons);
   const [spend, setSpend] = useState(
-    plan?.weeklySpendCents ? String(plan.weeklySpendCents / 100) : "",
+    plan.weeklySpendCents ? String(plan.weeklySpendCents / 100) : "",
   );
-  const [currency, setCurrency] = useState(plan?.currency ?? "");
-  const [hours, setHours] = useState(plan?.weeklyMinutes ? String(plan.weeklyMinutes / 60) : "");
+  const [currency, setCurrency] = useState(plan.currency ?? "");
+  const [hours, setHours] = useState(plan.weeklyMinutes ? String(plan.weeklyMinutes / 60) : "");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
-  const shownLabel = label ?? (type === "custom" ? "" : QUIT_TYPE_INFO[type].name);
-  const shownUnit = unit ?? QUIT_TYPE_INFO[type].unit;
-  const warning = doctorFirst(type);
-  const backTo = plan ? `/quit/${plan.id}` : "/quit";
+  const reduce = plan.goal === "reduce";
+  const warning = doctorFirst(plan.type);
+  const backTo = `/quit/${plan.id}`;
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -111,13 +83,12 @@ function PlanForm({
     }
     setBusy(true);
     setProblem(null);
-    const reduce = goal === "reduce";
     const weeklySpend = numberOrNull(spend);
     const weeklyHours = numberOrNull(hours);
     const fields = {
-      label: shownLabel,
+      label,
       limitAmount: reduce ? numberOrNull(limit) : null,
-      limitUnit: reduce ? shownUnit : null,
+      limitUnit: reduce ? unit : null,
       limitPeriod: reduce ? period : null,
       usualAmount: reduce ? numberOrNull(usual) : null,
       reasons,
@@ -127,17 +98,9 @@ function PlanForm({
       weeklyMinutes: weeklyHours === null ? null : Math.round(weeklyHours * 60),
     };
     try {
-      const saved = plan
-        ? await updatePlan(plan.id, fields)
-        : await createPlan({
-            ...fields,
-            type,
-            goal,
-            carriedDays: reduce ? 0 : (numberOrNull(carried) ?? 0),
-            clientRequestId: requestId,
-          });
-      toast.show(plan ? "Saved." : "Your plan is ready.");
-      router.push(`/quit/${saved.id}`);
+      await updatePlan(plan.id, fields);
+      toast.show("Saved.");
+      router.push(backTo);
     } catch (error) {
       setProblem(messageFor(error));
       setBusy(false);
@@ -145,52 +108,14 @@ function PlanForm({
   }
 
   return (
-    <form
-      className={styles.form}
-      onSubmit={save}
-      // A folded field that needs correcting has to be seen.
-      onInvalidCapture={(event) => {
-        if (event.target instanceof Element) {
-          event.target.closest("details")?.setAttribute("open", "");
-        }
-      }}
-      data-testid="quit-plan-form"
-    >
+    <form className={styles.form} onSubmit={save} data-testid="quit-plan-form">
       <Link href={backTo} className={styles.back}>
-        {plan ? "Back to your plan" : "Back to Quit"}
+        Back to your plan
       </Link>
       <ScreenTitle
-        title={plan ? "Edit your plan" : "Start a plan"}
-        detail={
-          plan ? "To switch between quitting and cutting down, start another plan." : undefined
-        }
+        title="Edit your plan"
+        detail="To switch between quitting and cutting down, start another plan."
       />
-
-      {!plan ? (
-        <>
-          <div className={styles.chips}>
-            <ChoiceGroup<QuitType>
-              legend="What is it about?"
-              name="quit-type"
-              value={type}
-              onChange={setType}
-              options={TYPE_OPTIONS}
-              testId="quit-type"
-            />
-          </div>
-          <ChoiceGroup<"quit" | "reduce">
-            legend="What is your goal?"
-            name="quit-goal"
-            value={goal}
-            onChange={setGoal}
-            options={[
-              { value: "quit", label: "Quit fully" },
-              { value: "reduce", label: "Cut down" },
-            ]}
-            testId="quit-goal"
-          />
-        </>
-      ) : null}
 
       {warning ? (
         <Notice>
@@ -203,12 +128,12 @@ function PlanForm({
         hint="Use any name you like, so it stays private on your screen."
         required
         maxLength={60}
-        value={shownLabel}
+        value={label}
         onChange={(event) => setLabel(event.target.value)}
         data-testid="quit-label"
       />
 
-      {goal === "reduce" ? (
+      {reduce ? (
         <fieldset className={styles.group}>
           <legend>Your limit</legend>
           <div className={styles.limit}>
@@ -227,7 +152,7 @@ function PlanForm({
               label="Of what"
               required
               maxLength={24}
-              value={shownUnit}
+              value={unit}
               onChange={(event) => setUnit(event.target.value)}
             />
             <SelectField
@@ -252,31 +177,7 @@ function PlanForm({
         </fieldset>
       ) : null}
 
-      <details className="fz-fold" open={plan ? true : undefined}>
-        <summary>Add more, if you like</summary>
-        <div className="fz-two">
-          <TextField
-            label="Start date"
-            type="date"
-            required
-            value={startDate}
-            onChange={(event) => setStartDate(event.target.value)}
-          />
-          {!plan && goal === "quit" ? (
-            <TextField
-              label="Free days you already have"
-              type="number"
-              inputMode="numeric"
-              min={0}
-              max={36500}
-              step={1}
-              value={carried}
-              onChange={(event) => setCarried(event.target.value)}
-              data-testid="quit-carried"
-            />
-          ) : null}
-        </div>
-
+      <div className="fz-stack">
         <TextAreaField
           label="Why do you want this?"
           hint="Your own words, shown back to you when an urge comes."
@@ -286,50 +187,61 @@ function PlanForm({
           onChange={(event) => setReasons(event.target.value)}
           data-testid="quit-reasons"
         />
+        <div>
+          <TidyButton text={reasons} onChange={setReasons} allowed={sharing} />
+        </div>
+      </div>
 
-        <fieldset className={styles.group}>
-          <legend>What it takes from you</legend>
-          <div className={styles.limit}>
-            <TextField
-              label="Money a week"
-              type="number"
-              inputMode="decimal"
-              min={0}
-              step="any"
-              value={spend}
-              onChange={(event) => setSpend(event.target.value)}
-            />
-            <SelectField
-              label="Currency"
-              value={currency}
-              disabled={plan?.currencyLocked}
-              onChange={(event) => setCurrency(event.target.value)}
-            >
-              <option value="">Choose</option>
-              {CURRENCIES.map((code) => (
-                <option key={code} value={code}>
-                  {code}
-                </option>
-              ))}
-            </SelectField>
-            <TextField
-              label="Hours a week"
-              type="number"
-              inputMode="decimal"
-              min={0}
-              max={168}
-              step="any"
-              value={hours}
-              onChange={(event) => setHours(event.target.value)}
-            />
-          </div>
-        </fieldset>
-      </details>
+      <TextField
+        label="Start date"
+        type="date"
+        required
+        value={startDate}
+        onChange={(event) => setStartDate(event.target.value)}
+      />
+
+      <fieldset className={styles.group}>
+        <legend>What it takes from you</legend>
+        <div className={styles.limit}>
+          <TextField
+            label="Money a week"
+            type="number"
+            inputMode="decimal"
+            min={0}
+            step="any"
+            value={spend}
+            onChange={(event) => setSpend(event.target.value)}
+          />
+          <SelectField
+            label="Currency"
+            value={currency}
+            disabled={plan.currencyLocked}
+            onChange={(event) => setCurrency(event.target.value)}
+          >
+            <option value="">Choose</option>
+            {CURRENCIES.map((code) => (
+              <option key={code} value={code}>
+                {code}
+              </option>
+            ))}
+          </SelectField>
+          <TextField
+            label="Hours a week"
+            type="number"
+            inputMode="decimal"
+            min={0}
+            max={168}
+            step="any"
+            value={hours}
+            onChange={(event) => setHours(event.target.value)}
+          />
+        </div>
+      </fieldset>
 
       {problem ? <Notice role="alert">{problem}</Notice> : null}
       <div className="fz-row">
         <Button type="submit" disabled={busy} data-testid="quit-plan-save">
-          {busy ? "Saving…" : plan ? "Save changes" : "Start this plan"}
+          {busy ? "Saving…" : "Save changes"}
         </Button>
         <Link href={backTo} className="fz-button fz-button--quiet">
           Cancel

@@ -482,10 +482,45 @@ a {
   font-size: var(--text-xs);
   font-weight: 600;
 }
-.fz-nav a[aria-current="page"],
-.fz-nav a[data-within] {
+.fz-nav a[aria-current="page"] {
   color: var(--river);
   background: var(--river-wash);
+}
+.fz-icon-button[aria-current="page"] {
+  color: var(--river);
+  background: var(--river-wash);
+}
+/* Add, in the middle of the phone bar: a round button that stands out of the water. */
+.fz-nav-add > button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  width: 100%;
+  min-height: 100%;
+  padding: 0 0 var(--space-1);
+  border: 0;
+  background: none;
+  color: var(--river);
+  font: 700 var(--text-xs) / var(--leading-body) var(--font-body);
+  cursor: pointer;
+}
+.fz-nav-add > button > span {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  margin-top: -1.9rem;
+  border: 3px solid var(--surface);
+  border-radius: 50%;
+  background: var(--river);
+  color: var(--river-contrast);
+  box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--river) 68%, #000);
+}
+.fz-nav-add > button:active > span {
+  transform: translateY(2px);
+  box-shadow: none;
 }
 
 .fz-rail-top {
@@ -511,9 +546,9 @@ a {
   width: fit-content;
 }
 
-/* A phone has room for five places. Projects opens from Inbox there. */
+/* The top bar carries Add on wide screens. */
 @media (max-width: 959px) {
-  .fz-nav-list [data-rail-only] {
+  .fz-button.fz-wide-only {
     display: none;
   }
 }
@@ -551,12 +586,8 @@ a {
     color: var(--ink);
     text-decoration: none;
   }
-  .fz-button.fz-phone-only {
+  .fz-nav-add {
     display: none;
-  }
-  .fz-nav a[data-within]:not([aria-current="page"]) {
-    color: var(--ink-soft);
-    background: none;
   }
   .fz-nav-list {
     flex: 0 1 auto;
@@ -840,6 +871,24 @@ textarea.fz-input {
   font-weight: 600;
   cursor: pointer;
 }
+.fz-choice-picture {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  margin-inline: calc(var(--space-2) * -1) var(--space-2);
+}
+.fz-choice span > .fz-choice-picture {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.fz-choice-picture svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
 .fz-choice input:checked + span {
   background: var(--river);
   border-color: var(--river);
@@ -938,6 +987,14 @@ textarea.fz-input {
   padding: var(--space-6) var(--space-2);
   color: var(--ink-soft);
 }
+.fz-empty-picture {
+  width: 5.5rem;
+}
+.fz-empty-picture svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
 .fz-empty h2,
 .fz-empty h3 {
   color: var(--ink);
@@ -996,7 +1053,7 @@ textarea.fz-input {
 }
 
 /* Rows share one surface and are told apart by a hairline, so a long list stays a list. */
-.fz-list:has(> .fz-task) {
+.fz-list:has(> .fz-task, > .fz-swipe) {
   overflow: clip;
   border-radius: var(--radius);
   background: var(--panel);
@@ -1010,11 +1067,76 @@ textarea.fz-input {
   min-height: 3.75rem;
   padding: var(--space-1) var(--space-3);
 }
-.fz-task + .fz-task {
+.fz-task + .fz-task,
+.fz-swipe + .fz-swipe {
   border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
 }
 .fz-task:hover {
   background: var(--panel-wash);
+}
+/* A row in a list of tasks: picture, words, Today, and the ring to finish it. */
+.fz-swipe {
+  position: relative;
+  overflow: clip;
+}
+.fz-swipe > .fz-task {
+  grid-template-columns: 2.75rem minmax(0, 1fr) auto var(--touch);
+  column-gap: var(--space-2);
+  min-height: 4.25rem;
+  transition:
+    transform var(--dur-quick) var(--ease-calm),
+    opacity var(--dur-quick) var(--ease-calm);
+  touch-action: pan-y;
+}
+.fz-swipe-hint {
+  position: absolute;
+  inset-block: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--river-wash);
+  color: var(--ink);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+.fz-swipe-hint[data-side="right"] {
+  left: 0;
+}
+.fz-swipe-hint[data-side="left"] {
+  right: 0;
+}
+.fz-swipe-hint[data-ready="true"] {
+  background: var(--river);
+  color: var(--river-contrast);
+}
+.fz-task-picture {
+  display: block;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+}
+.fz-task-picture svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.fz-task.is-done .fz-task-picture {
+  opacity: 0.55;
+}
+.fz-button--small.fz-task-today {
+  gap: 2px;
+  padding-inline: var(--space-2);
+}
+.fz-search-results .fz-search-task {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: var(--space-3);
+}
+.fz-search-results .fz-search-task small {
+  grid-column: 2;
 }
 .fz-task-body {
   display: grid;
@@ -1065,7 +1187,7 @@ textarea.fz-input {
   text-decoration-thickness: 1.5px;
 }
 
-/* The leaf is the checkbox. It becomes a pebble when done. */
+/* The ring to tap when a task is done. It holds a tick afterwards. */
 .fz-leaf {
   display: grid;
   place-items: center;
@@ -1078,15 +1200,27 @@ textarea.fz-input {
   border-radius: var(--radius-pill);
 }
 .fz-leaf svg {
-  width: 1.9rem;
-  height: 1.9rem;
+  width: 2rem;
+  height: 2rem;
   overflow: visible;
-  transition: transform var(--dur-drift) var(--ease-calm);
 }
 .fz-leaf .fz-leaf-body {
   fill: color-mix(in srgb, var(--surface) 60%, transparent);
   stroke: var(--moss);
-  stroke-width: 1.6;
+  stroke-width: 2.2;
+}
+.fz-leaf:hover .fz-leaf-body {
+  fill: var(--river-wash);
+}
+.fz-leaf .fz-leaf-dot {
+  fill: var(--moss);
+}
+.fz-leaf .fz-leaf-tick {
+  fill: none;
+  stroke: var(--surface);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .fz-leaf .fz-leaf-vein {
   fill: none;
@@ -1094,30 +1228,8 @@ textarea.fz-input {
   stroke-width: 1.2;
   stroke-linecap: round;
 }
-.fz-leaf.is-active .fz-leaf-body {
-  fill: var(--moss);
-}
-.fz-leaf.is-active .fz-leaf-vein {
-  stroke: var(--surface);
-}
 .fz-leaf.is-done .fz-leaf-body {
-  fill: var(--pebble);
-  stroke: var(--pebble);
-}
-.fz-leaf.is-done .fz-leaf-vein {
-  display: none;
-}
-.fz-leaf.is-drifting svg {
-  transform: translate(10rem, -1.5rem) rotate(28deg);
-  opacity: 0;
-}
-
-.fz-task.is-drifting {
-  opacity: 0;
-  transform: translateX(3rem);
-  transition:
-    opacity var(--dur-drift) var(--ease-calm),
-    transform var(--dur-drift) var(--ease-calm);
+  fill: var(--moss);
 }
 
 /* ---------- 11. Cards that open over the page (native dialog), tiles, tooltip and toasts ---------- */
@@ -1160,6 +1272,21 @@ textarea.fz-input {
   left: calc(50% - 2.1rem);
   width: 4.2rem;
   height: 3.4rem;
+}
+/* A picture of what the card is about, standing in the strip of river. */
+.fz-sheet-figure {
+  position: absolute;
+  bottom: 0;
+  left: calc(50% - 2.5rem);
+  display: grid;
+  place-items: end center;
+  width: 5rem;
+  height: 4.5rem;
+}
+.fz-sheet-figure svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 .fz-sheet-close {
   position: absolute;

@@ -261,7 +261,7 @@ async function runFlush(): Promise<void> {
     await loadCaptures();
     publish({ syncing: false });
     if (created > 0) {
-      await invalidate("inbox", "today", "tasks", "fresh-look", "projects", "entries");
+      await invalidate("today", "tasks", "fresh-look", "projects", "entries");
     }
   }
 }

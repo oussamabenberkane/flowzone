@@ -11,5 +11,5 @@ import { reflectionPrompt } from "./ai-api";
 export function ReflectionPromptText({ today, plain }: { today: string; plain: string }) {
   const prompt = useQuery(`ai:reflection:${today}`, reflectionPrompt);
   const text = prompt.data?.text.trim() ? prompt.data.text : plain;
-  return <p className="fz-muted">{text}</p>;
+  return <>{text}</>;
 }

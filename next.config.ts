@@ -30,8 +30,13 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   poweredByHeader: false,
   async redirects() {
-    // Notes joined the journal. Old links and bookmarks keep working.
-    return [{ source: "/notes/:path*", destination: "/journal/:path*", permanent: true }];
+    // Notes joined the journal, and the Inbox and Projects became Tasks. Old links keep working.
+    return [
+      { source: "/notes/:path*", destination: "/journal/:path*", permanent: true },
+      { source: "/inbox", destination: "/tasks", permanent: true },
+      { source: "/projects", destination: "/tasks", permanent: true },
+      { source: "/projects/:id", destination: "/tasks?project=:id", permanent: true },
+    ];
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

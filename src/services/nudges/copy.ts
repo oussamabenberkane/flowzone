@@ -31,9 +31,9 @@ export function templateNudge(candidate: NudgeCandidate): string {
     case "due_soon":
       return `${title} is ${candidate.reason}.`;
     case "check_in":
-      return `${title} ${candidate.reason}. A fresh look may help.`;
+      return `${title} ${candidate.reason}. Want to sort it out?`;
     case "resurface":
-      return `${title} ${candidate.reason}. Want a fresh look?`;
+      return `${title} ${candidate.reason}. Want to sort it out?`;
   }
 }
 

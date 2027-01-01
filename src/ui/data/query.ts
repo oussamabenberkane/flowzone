@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * A small keyed cache for API data. Each screen asks for a key ("today", "inbox", "task:<id>")
+ * A small keyed cache for API data. Each screen asks for a key ("today", "projects", "task:<id>")
  * and gets the last known answer at once, while a fresh one loads in the background
  * (stale while revalidate). Mutations update the cache optimistically, or refresh the keys
  * they affect.

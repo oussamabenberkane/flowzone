@@ -47,8 +47,9 @@ export const SWITCH_ORDER: ConsentSwitch[] = [
   "nudges",
 ];
 
-export const FIRST_RUN_INTRO =
-  "FlowZone works fine without AI. If you want help, choose what it may use. You can change these any time in Settings.";
+/** The first visit: what "Yes" turns on, and what leaves FlowZone with it. */
+export const HELPER_FACTS =
+  "An AI assistant can add and plan tasks and write entries when you ask. What you ask, and the task details it needs, go to the AI provider you use. It can't read your journal, profile or quitting plans unless you allow that in Settings.";
 
 export const PROFILE_INTRO =
   "This is your profile. You can always see it, change it or delete any of it. FlowZone reads it only while both AI switches are on.";

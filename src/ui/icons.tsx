@@ -41,16 +41,40 @@ export const IconToday = (p: IconProps) => (
   </Icon>
 );
 
-export const IconInbox = (p: IconProps) => (
+/** Three things, the first one ticked. */
+export const IconTasks = (p: IconProps) => (
   <Icon {...p}>
-    <path d="M4 13.5 6.2 5.8A1.5 1.5 0 0 1 7.6 4.8h8.8a1.5 1.5 0 0 1 1.4 1l2.2 7.7" />
-    <path d="M4 13.5V18a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 18v-4.5h-4.2a3.8 3.8 0 0 1-7.6 0H4Z" />
+    <path d="m3.5 6.5 1.8 1.8L8.5 5M11.5 6.5h9M11.5 12.5h9M11.5 18.5h9" />
+    <circle cx="5.7" cy="12.5" r="1.6" />
+    <circle cx="5.7" cy="18.5" r="1.6" />
   </Icon>
 );
 
-export const IconProjects = (p: IconProps) => (
+export const IconGear = (p: IconProps) => (
   <Icon {...p}>
-    <path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l1.8 2H19a1.5 1.5 0 0 1 1.5 1.5V18A1.5 1.5 0 0 1 19 19.5H5A1.5 1.5 0 0 1 3.5 18Z" />
+    <circle cx="12" cy="12" r="3" />
+    <path d="M12 3.5v2.7M12 17.8v2.7M3.5 12h2.7M17.8 12h2.7M6 6l1.9 1.9M16.1 16.1 18 18M18 6l-1.9 1.9M7.9 16.1 6 18" />
+    <circle cx="12" cy="12" r="6" />
+  </Icon>
+);
+
+export const IconMore = (p: IconProps) => (
+  <Icon {...p} fill="currentColor" stroke="none">
+    <circle cx="5.5" cy="12" r="1.9" />
+    <circle cx="12" cy="12" r="1.9" />
+    <circle cx="18.5" cy="12" r="1.9" />
+  </Icon>
+);
+
+export const IconSwap = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 8.5h14.5M15 5l3.5 3.5L15 12M20 15.5H5.5M9 12l-3.5 3.5L9 19" />
+  </Icon>
+);
+
+export const IconCheck = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="m5 12.5 4.5 4.5L19 7" />
   </Icon>
 );
 
@@ -194,5 +218,13 @@ export const IconLogOut = (p: IconProps) => (
   <Icon {...p}>
     <path d="M10 4H6a1.5 1.5 0 0 0-1.5 1.5v13A1.5 1.5 0 0 0 6 20h4" />
     <path d="M10 12h10m-3.5-3.5L20 12l-3.5 3.5" />
+  </Icon>
+);
+
+/** Light on water: the assistant works on your words. */
+export const IconSparkle = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M10 4.5c.8 4.2 2.3 5.7 6.5 6.5-4.2.8-5.7 2.3-6.5 6.5-.8-4.2-2.3-5.7-6.5-6.5 4.2-.8 5.7-2.3 6.5-6.5Z" />
+    <path d="M18 15.5c.3 1.7 1 2.4 2.7 2.7-1.7.3-2.4 1-2.7 2.7-.3-1.7-1-2.4-2.7-2.7 1.7-.3 2.4-1 2.7-2.7Z" />
   </Icon>
 );

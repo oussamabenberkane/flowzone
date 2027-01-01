@@ -1,14 +1,166 @@
+/* ----- A task, in its card or on its page ----- */
 .editor {
-  max-width: 52rem;
+  gap: var(--space-5);
   min-width: 0;
 }
 .editor :global(.fz-task-body),
 .editor :global(.fz-link-row) {
   overflow-wrap: anywhere;
 }
-.details fieldset {
-  border: 0;
-  padding: 0;
-  margin: 0;
+/* The title is the heading, and it can be typed into. */
+.title {
+  display: block;
+  width: 100%;
+  min-height: var(--touch);
+  padding: var(--space-1) var(--space-2);
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink);
+  font: 500 var(--text-2xl) / var(--leading-heading) var(--font-display);
+  text-align: center;
+  resize: none;
+  field-sizing: content;
+}
+.title:hover {
+  border-color: var(--line);
+}
+.title:focus {
+  outline: none;
+  border-color: var(--river);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--river-wash);
+}
+.title + p {
+  text-align: center;
+}
+.main {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: var(--space-2);
+}
+.main > * {
+  min-height: 3.25rem;
+  padding-inline: var(--space-2);
+}
+.parts {
+  display: grid;
+  gap: var(--space-3);
+}
+.tiles {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.tiles :global(.fz-tile-icon) {
+  width: 2.6rem;
+  height: 2.2rem;
+}
+.tiles :global(.fz-tile-icon svg) {
+  height: 100%;
+}
+.chooser {
+  display: grid;
+  gap: var(--space-3);
   min-width: 0;
+  margin: 0;
+  padding: var(--space-4);
+  border: 2px solid var(--river);
+  border-radius: var(--radius);
+}
+.picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.page {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+}
+.pageCard {
+  display: grid;
+  width: 100%;
+}
+.pagePicture {
+  width: 4rem;
+  margin-inline: auto;
+}
+.pagePicture svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* ----- Tasks: projects are islands across the top ----- */
+.islands {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0 calc(var(--space-4) * -1) var(--space-5);
+  padding: var(--space-1) var(--space-4) var(--space-2);
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+.islands > li {
+  flex: none;
+  scroll-margin-inline: var(--space-8);
+}
+.island {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  width: 6.25rem;
+  height: 100%;
+  padding: var(--space-2) var(--space-1);
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--ink);
+  font: 700 var(--text-sm) / 1.25 var(--font-body);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.island > svg {
+  width: 5.25rem;
+  height: 3.7rem;
+  transition: transform var(--dur-quick) var(--ease-calm);
+}
+.island:hover > svg {
+  transform: translateY(-3px);
+}
+.island[aria-current] {
+  border-color: var(--river);
+  background: var(--panel);
+}
+.island > span {
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.island > small {
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+  font-weight: 400;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+.bar h2 {
+  overflow-wrap: anywhere;
+}
+.bar > div {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: auto;
 }

@@ -20,7 +20,7 @@ function distance(find: RiverFind, progress: ProgressSummary, quitFreeDays: numb
 /** Everything that can settle along the river, found or not. */
 export function FindsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
-    <Sheet open={open} onClose={onClose} title="Along your river" testId="finds-sheet">
+    <Sheet open={open} onClose={onClose} title="Your rewards" testId="finds-sheet">
       <Finds />
     </Sheet>
   );
@@ -34,7 +34,7 @@ function Finds() {
   const found = reached ? all.filter((find) => isFound(find, reached)) : [];
   const next = reached ? all.find((find) => !isFound(find, reached)) : undefined;
   return (
-    <section className={styles.collection} aria-label="Finds">
+    <section className={styles.collection} aria-label="Rewards">
       {progress ? (
         <>
           <p className={styles.nextFind}>
@@ -61,13 +61,13 @@ function Finds() {
         </>
       ) : failed ? (
         <p>
-          Your finds could not load.{" "}
+          Your rewards could not load.{" "}
           <Button variant="line" small onClick={() => void refresh()}>
             Try again
           </Button>
         </p>
       ) : (
-        <LoadingLine label="Loading your finds…" />
+        <LoadingLine label="Loading your rewards…" />
       )}
     </section>
   );

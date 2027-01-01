@@ -15,7 +15,7 @@ import { splash } from "@/ui/water/water-state";
 
 /** The keys that show task data. Call after any change to a task. */
 export function refreshTaskViews(taskId?: string): Promise<void> {
-  const keys = ["inbox", "today", "tasks", "fresh-look", "projects", "workspace-insights:"];
+  const keys = ["today", "tasks", "fresh-look", "projects", "workspace-insights:"];
   if (taskId) keys.push(`task:${taskId}`);
   return invalidate(...keys);
 }

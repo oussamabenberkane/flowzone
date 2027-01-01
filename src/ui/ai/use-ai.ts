@@ -41,6 +41,6 @@ export function afterAiChange(): Promise<void> {
   return Promise.all([
     invalidate("ai:"),
     refreshTaskViews(),
-    invalidate("suggestions", "resurfacing", "entries", "settings"),
+    invalidate("suggestions", "resurfacing", "entries", "entry:", "settings"),
   ]).then(() => undefined);
 }

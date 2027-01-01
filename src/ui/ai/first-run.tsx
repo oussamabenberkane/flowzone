@@ -1,42 +1,34 @@
 "use client";
 
 /**
- * The first-run choices. Shown once, on a new account, until the person saves or skips. Every
- * switch starts off. Saving records the choices and marks the first run complete; skipping only
- * marks it complete. Either way it never shows again, and every choice can be changed in Settings.
+ * The first visit, in two small steps: one thing for today, which floats onto the river, and then
+ * whether to have a helper. Shown once, on a new account. Everything about the assistant starts
+ * off; "Yes" turns on only "Tasks and chat", and the other switches stay off until they are chosen
+ * in Settings.
  *
- * It is a dismissable sheet, not a gate: Skip, Escape and the close button all finish it, so
- * FlowZone is never blocked. Completion is stored through the settings API (firstRunCompleted),
- * not on the device.
+ * It is a dismissable sheet, not a gate: Escape and the close button finish it, so FlowZone is
+ * never blocked. Completion is stored through the settings API (firstRunCompleted), not on the
+ * device.
  */
-import { useRef, useState } from "react";
-import type { ConsentSwitch } from "@/shared/consent";
-import { CONSENT_SWITCHES } from "@/shared/consent";
+import { useRef, useState, type FormEvent } from "react";
 import { messageFor } from "@/ui/api/client";
-import { getSettings, updateSettings } from "@/ui/api/resources";
+import { createTask, getSettings, parseQuickAdd, updateSettings } from "@/ui/api/resources";
+import { Picture, TaskPicture } from "@/ui/art/pictures";
 import { setQueryData, useQuery } from "@/ui/data/query";
-import { Button, Sheet, ToggleField } from "@/ui/primitives";
+import { Button, Notice, Sheet, TextField } from "@/ui/primitives";
+import { refreshTaskViews } from "@/ui/tasks/task-actions";
 import { useToast } from "@/ui/toast";
+import { addToToday } from "@/ui/today/add-to-today";
 import { updateConsent } from "./ai-api";
-import {
-  FIRST_RUN_INTRO,
-  SWITCH_COPY,
-  SWITCH_ORDER,
-  WARNING_HEADING,
-  WARNING_TEXT,
-} from "./ai-copy";
+import { HELPER_FACTS, WARNING_HEADING, WARNING_TEXT } from "./ai-copy";
 import { afterAiChange } from "./use-ai";
-import styles from "./ai.module.css";
-
-const ALL_OFF = Object.fromEntries(CONSENT_SWITCHES.map((key) => [key, false])) as Record<
-  ConsentSwitch,
-  boolean
->;
 
 export function FirstRunChoices() {
   const settings = useQuery("settings", getSettings);
   const toast = useToast();
-  const [choices, setChoices] = useState<Record<ConsentSwitch, boolean>>(ALL_OFF);
+  const [step, setStep] = useState<"task" | "helper">("task");
+  const [text, setText] = useState("");
+  const [requestId] = useState(() => crypto.randomUUID());
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [finished, setFinished] = useState(false);
@@ -44,13 +36,37 @@ export function FirstRunChoices() {
 
   const shown = settings.data !== undefined && !settings.data.firstRunCompleted && !finished;
 
-  async function finish(save: boolean) {
+  async function addFirst(event: FormEvent) {
+    event.preventDefault();
+    const words = text.trim();
+    if (!words || busy) return;
+    setBusy(true);
+    setProblem(null);
+    try {
+      const read = await parseQuickAdd({ text: words }).catch(() => null);
+      const task = await createTask({
+        title: read?.title || words,
+        dueDate: read?.dueDate ?? null,
+        dueTime: read?.dueTime ?? null,
+        clientRequestId: requestId,
+      });
+      await addToToday(task.id);
+      await refreshTaskViews();
+      setStep("helper");
+    } catch (error) {
+      setProblem(messageFor(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function finish(helper: boolean | null) {
     if (finishedRef.current || busy) return;
     setBusy(true);
     setProblem(null);
     try {
-      if (save) {
-        const view = await updateConsent(choices);
+      if (helper) {
+        const view = await updateConsent({ ai_features: true });
         setQueryData("settings", () => view);
       }
       const view = await updateSettings({ firstRunCompleted: true });
@@ -59,12 +75,9 @@ export function FirstRunChoices() {
       finishedRef.current = true;
       setFinished(true);
     } catch (error) {
-      if (save) {
-        setProblem(messageFor(error));
-      } else {
-        // Closed with Escape while offline: the sheet has already closed, so say what happened.
-        toast.show(messageFor(error), { tone: "problem" });
-      }
+      // Closed with Escape while offline: the sheet is gone already, so say what happened.
+      if (helper === null) toast.show(messageFor(error), { tone: "problem" });
+      else setProblem(messageFor(error));
     } finally {
       setBusy(false);
     }
@@ -74,53 +87,64 @@ export function FirstRunChoices() {
     <Sheet
       open={shown}
       onClose={() => {
-        // Escape or the close button counts as skipping. Nothing is saved unless the person chose it.
-        if (!finishedRef.current) void finish(false);
+        // Escape or the close button leaves everything off.
+        if (!finishedRef.current) void finish(null);
       }}
-      title="Welcome to FlowZone"
+      title={step === "task" ? "What's one thing for today?" : "Want a helper?"}
+      figure={
+        step === "helper" ? (
+          <Picture kind="mail" />
+        ) : text.trim() ? (
+          <TaskPicture title={text} />
+        ) : undefined
+      }
       testId="first-run-sheet"
     >
-      <div className={styles.stack}>
-        <p>{FIRST_RUN_INTRO}</p>
-        <section className={styles.group} aria-labelledby="first-run-warning">
-          <h3 id="first-run-warning">{WARNING_HEADING}</h3>
-          <p className="fz-notice">{WARNING_TEXT}</p>
-        </section>
-
-        <fieldset className={styles.group} style={{ border: 0, padding: 0, margin: 0 }}>
-          <legend>Everything starts off.</legend>
-          {SWITCH_ORDER.map((key) => (
-            <ToggleField
-              key={key}
-              label={SWITCH_COPY[key].label}
-              note={SWITCH_COPY[key].hint}
-              checked={choices[key]}
-              onChange={(checked) => setChoices((current) => ({ ...current, [key]: checked }))}
-              testId={`first-run-${key}`}
-            />
-          ))}
-        </fieldset>
-
-        {problem ? (
-          <p className="fz-notice" role="alert">
-            {problem}
-          </p>
-        ) : null}
-
-        <div className="fz-sheet-foot">
-          <Button
-            variant="quiet"
-            disabled={busy}
-            onClick={() => void finish(false)}
-            data-testid="first-run-skip"
-          >
-            Skip for now
-          </Button>
-          <Button disabled={busy} onClick={() => void finish(true)} data-testid="first-run-save">
-            {busy ? "Saving…" : "Save my choices"}
-          </Button>
-        </div>
-      </div>
+      {step === "task" ? (
+        <form className="fz-sheet-body" onSubmit={addFirst}>
+          <TextField
+            label="Anything small counts"
+            placeholder="Call Sam"
+            value={text}
+            maxLength={500}
+            autoComplete="off"
+            onChange={(event) => setText(event.target.value)}
+            data-testid="first-run-task"
+          />
+          {problem ? <Notice role="alert">{problem}</Notice> : null}
+          <div className="fz-sheet-foot">
+            <Button variant="quiet" disabled={busy} onClick={() => setStep("helper")}>
+              Not now
+            </Button>
+            <Button type="submit" disabled={busy || !text.trim()} data-testid="first-run-add">
+              {busy ? "Adding…" : "Put it on my river"}
+            </Button>
+          </div>
+        </form>
+      ) : (
+        <>
+          <p>{HELPER_FACTS}</p>
+          <details className="fz-fold">
+            <summary>{WARNING_HEADING}</summary>
+            <p>{WARNING_TEXT}</p>
+          </details>
+          {problem ? <Notice role="alert">{problem}</Notice> : null}
+          <div className="fz-sheet-foot">
+            <Button
+              variant="line"
+              disabled={busy}
+              onClick={() => void finish(false)}
+              data-testid="first-run-skip"
+            >
+              No, thanks
+            </Button>
+            <Button disabled={busy} onClick={() => void finish(true)} data-testid="first-run-save">
+              Yes, turn it on
+            </Button>
+          </div>
+          <p className="fz-hint">You can change this any time in Settings.</p>
+        </>
+      )}
     </Sheet>
   );
 }

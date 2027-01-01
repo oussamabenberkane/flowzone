@@ -24,7 +24,7 @@ const LEAF = "var(--world-leaf)";
 const VEIN = "var(--world-leaf-vein)";
 const PETAL = "var(--world-petal)";
 
-function Canvas({ children, bare = false }: { children: ReactNode; bare?: boolean }) {
+export function Canvas({ children, bare = false }: { children: ReactNode; bare?: boolean }) {
   return (
     <svg
       className={river.palette}
@@ -85,9 +85,9 @@ const PICTURES: Record<PictureKind, ReactNode> = {
       <path d="M31 21c0-6 4-9 7-9 0 5-2 9-7 9Z" fill={LEAF} />
       <path d="M9 21h30l-4 17H13Z" fill={PLANK} />
       <path
-        d="M11 27h26M12.400 32.500h23.200M19 22l1 16M29 22l-1 16"
+        d="M11 27h26M12.4 32.5h23.2M19 22l1 16M29 22l-1 16"
         stroke={WOOD}
-        strokeWidth="1.600"
+        strokeWidth="1.6"
         opacity=".6"
       />
     </>
@@ -97,11 +97,11 @@ const PICTURES: Record<PictureKind, ReactNode> = {
       {[34, 28.5, 23].map((y) => (
         <g key={y}>
           <path d={`M10 ${y}v4c0 6 28 6 28 0v-4Z`} fill="#b97c1e" />
-          <ellipse cx="24" cy={y} rx="14" ry="4.800" fill={GOLD} />
+          <ellipse cx="24" cy={y} rx="14" ry="4.8" fill={GOLD} />
         </g>
       ))}
       <circle cx="31" cy="11" r="7" fill={GOLD} />
-      <circle cx="31" cy="11" r="4" fill="none" stroke="#b97c1e" strokeWidth="1.800" />
+      <circle cx="31" cy="11" r="4" fill="none" stroke="#b97c1e" strokeWidth="1.8" />
     </>
   ),
   book: (
@@ -114,7 +114,7 @@ const PICTURES: Record<PictureKind, ReactNode> = {
       <path
         d="M12 18c3-1 6-.5 8 1M12 23c3-1 6-.5 8 1M36 18c-3-1-6-.5-8 1M36 23c-3-1-6-.5-8 1"
         stroke={STONE}
-        strokeWidth="1.800"
+        strokeWidth="1.8"
         fill="none"
         strokeLinecap="round"
       />
@@ -131,12 +131,12 @@ const PICTURES: Record<PictureKind, ReactNode> = {
   ),
   laptop: (
     <>
-      <rect x="10" y="11" width="28" height="20" rx="2.500" fill={INK} />
-      <rect x="12.500" y="13.500" width="23" height="15" rx="1" fill={BLUE} />
+      <rect x="10" y="11" width="28" height="20" rx="2.5" fill={INK} />
+      <rect x="12.5" y="13.5" width="23" height="15" rx="1" fill={BLUE} />
       <path
         d="m18 18-3 3 3 3M26 24h6M24 17l-3 8"
         stroke={PAPER}
-        strokeWidth="1.900"
+        strokeWidth="1.9"
         fill="none"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -165,8 +165,8 @@ const PICTURES: Record<PictureKind, ReactNode> = {
       <path d="M12 25h24" stroke={WOOD} strokeWidth="4" />
       <rect x="7" y="14" width="7" height="22" rx="3" fill={BLUE} />
       <rect x="34" y="14" width="7" height="22" rx="3" fill={BLUE} />
-      <rect x="3" y="18" width="5" height="14" rx="2.500" fill={STONE} />
-      <rect x="40" y="18" width="5" height="14" rx="2.500" fill={STONE} />
+      <rect x="3" y="18" width="5" height="14" rx="2.5" fill={STONE} />
+      <rect x="40" y="18" width="5" height="14" rx="2.5" fill={STONE} />
     </>
   ),
   shoe: (
@@ -176,28 +176,25 @@ const PICTURES: Record<PictureKind, ReactNode> = {
       <path
         d="m20 22 4-3M24 26l4-3M28 29l3-3"
         stroke={PAPER}
-        strokeWidth="2.200"
+        strokeWidth="2.2"
         strokeLinecap="round"
       />
     </>
   ),
   broom: (
     <>
-      <path d="M36 5 24 23" stroke={WOOD} strokeWidth="3.400" strokeLinecap="round" />
+      <path d="M36 5 24 23" stroke={WOOD} strokeWidth="3.4" strokeLinecap="round" />
       <path d="M18 19 30 27c0 6-4 11-9 13L7 32c6-2 10-7 11-13Z" fill="var(--world-reed)" />
-      <path d="m18 19 12 8-1.500 3.500-12.500-8Z" fill={RED} />
-      <path d="m13 31 6-6M17 34l6-7M21 37l5-7" stroke={WOOD} strokeWidth="1.400" opacity=".5" />
-      <path
-        d="m38 20 1.500 3.500L43 25l-3.500 1.500L38 30l-1.500-3.500L33 25l3.500-1.500Z"
-        fill={GOLD}
-      />
+      <path d="m18 19 12 8-1.5 3.5-12.5-8Z" fill={RED} />
+      <path d="m13 31 6-6M17 34l6-7M21 37l5-7" stroke={WOOD} strokeWidth="1.4" opacity=".5" />
+      <path d="m38 20 1.5 3.5L43 25l-3.5 1.5L38 30l-1.5-3.5L33 25l3.5-1.5Z" fill={GOLD} />
     </>
   ),
   shirt: (
     <>
       <path d="m16 9-11 7 4 8 5-2v16h20V22l5 2 4-8-11-7c-3 5-13 5-16 0Z" fill={BLUE} />
       <path d="M16 9c3 5 13 5 16 0l-3-1c-2 3-8 3-10 0Z" fill={PAPER} />
-      <path d="M14 29h20" stroke={PAPER} strokeWidth="2.600" />
+      <path d="M14 29h20" stroke={PAPER} strokeWidth="2.6" />
     </>
   ),
   tools: (
@@ -214,7 +211,7 @@ const PICTURES: Record<PictureKind, ReactNode> = {
       <path
         d="M24 28c-1-7-6-12-12-14M24 28c1-8 6-13 12-16"
         stroke={VEIN}
-        strokeWidth="1.600"
+        strokeWidth="1.6"
         fill="none"
       />
       <path d="M14 26h20l-3 13H17Z" fill={PLANK} />
@@ -226,13 +223,13 @@ const PICTURES: Record<PictureKind, ReactNode> = {
       <path
         d="M17 15c-3-4 3-5 0-9M25 15c-3-4 3-5 0-9M33 15c-3-4 3-5 0-9"
         stroke="var(--world-foam)"
-        strokeWidth="2.400"
+        strokeWidth="2.4"
         fill="none"
         strokeLinecap="round"
       />
       <ellipse cx="24" cy="21" rx="18" ry="5" fill={GOLD} />
-      <circle cx="18" cy="20" r="2.600" fill={RED} />
-      <circle cx="28" cy="21" r="2.600" fill={LEAF} />
+      <circle cx="18" cy="20" r="2.6" fill={RED} />
+      <circle cx="28" cy="21" r="2.6" fill={LEAF} />
       <path d="M6 21c0 11 8 17 18 17s18-6 18-17c-4 4-32 4-36 0Z" fill={BLUE} />
     </>
   ),
@@ -241,13 +238,13 @@ const PICTURES: Record<PictureKind, ReactNode> = {
       <path
         d="M19 13c-3-4 3-5 0-9M27 13c-3-4 3-5 0-9"
         stroke="var(--world-foam)"
-        strokeWidth="2.400"
+        strokeWidth="2.4"
         fill="none"
         strokeLinecap="round"
       />
-      <path d="M34 21c9-2 9 11-1 11" fill="none" stroke={PAPER} strokeWidth="3.400" />
+      <path d="M34 21c9-2 9 11-1 11" fill="none" stroke={PAPER} strokeWidth="3.4" />
       <path d="M10 18h26v10c0 7-4 10-9 10h-8c-5 0-9-3-9-10Z" fill={PAPER} />
-      <ellipse cx="23" cy="18" rx="13" ry="3.600" fill={WOOD} />
+      <ellipse cx="23" cy="18" rx="13" ry="3.6" fill={WOOD} />
     </>
   ),
   drop: (
@@ -272,19 +269,13 @@ const PICTURES: Record<PictureKind, ReactNode> = {
       />
       <rect x="10" y="22" width="28" height="16" rx="2" fill={RED} />
       <rect x="8" y="16" width="32" height="8" rx="2" fill={RED} />
-      <path d="M8 24h32" stroke={INK} strokeWidth="1.500" opacity=".25" />
+      <path d="M8 24h32" stroke={INK} strokeWidth="1.5" opacity=".25" />
       <rect x="21" y="16" width="6" height="22" fill={GOLD} />
     </>
   ),
   bag: (
     <>
-      <path
-        d="M17 15V9h14v6"
-        fill="none"
-        stroke={WOOD}
-        strokeWidth="3.200"
-        strokeLinejoin="round"
-      />
+      <path d="M17 15V9h14v6" fill="none" stroke={WOOD} strokeWidth="3.2" strokeLinejoin="round" />
       <rect x="7" y="14" width="34" height="24" rx="4" fill={PLANK} />
       <path d="M14 14v24M34 14v24" stroke={WOOD} strokeWidth="3" />
       <circle cx="24" cy="26" r="5" fill={GOLD} />
@@ -306,18 +297,15 @@ const PICTURES: Record<PictureKind, ReactNode> = {
       <path d="M24 22c6 0 11 6 11 11 0 6-7 5-11 5s-11 1-11-5c0-5 5-11 11-11Z" fill={PLANK} />
       <ellipse cx="11" cy="22" rx="4" ry="5" fill={PLANK} />
       <ellipse cx="37" cy="22" rx="4" ry="5" fill={PLANK} />
-      <ellipse cx="18.500" cy="14" rx="4" ry="5.500" fill={PLANK} />
-      <ellipse cx="29.500" cy="14" rx="4" ry="5.500" fill={PLANK} />
+      <ellipse cx="18.5" cy="14" rx="4" ry="5.5" fill={PLANK} />
+      <ellipse cx="29.5" cy="14" rx="4" ry="5.5" fill={PLANK} />
     </>
   ),
   moon: (
     <>
       <path d="M32 36A16 16 0 1 1 28 6c-9 7-7 24 4 30Z" fill="var(--world-moon)" />
-      <path
-        d="m35 9 1.500 3.500L40 14l-3.500 1.500L35 19l-1.500-3.500L30 14l3.500-1.500Z"
-        fill={GOLD}
-      />
-      <circle cx="38" cy="26" r="1.800" fill={GOLD} />
+      <path d="m35 9 1.5 3.5L40 14l-3.5 1.5L35 19l-1.5-3.5L30 14l3.5-1.5Z" fill={GOLD} />
+      <circle cx="38" cy="26" r="1.8" fill={GOLD} />
     </>
   ),
   calendar: (
@@ -328,7 +316,7 @@ const PICTURES: Record<PictureKind, ReactNode> = {
       <path
         d="m17 29 5 4 9-8"
         stroke={BLUE}
-        strokeWidth="3.600"
+        strokeWidth="3.6"
         fill="none"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -341,7 +329,7 @@ const PICTURES: Record<PictureKind, ReactNode> = {
       <path
         d="M11 32 34 14M20 25l-1-8M26 20l-1-7M21 25l9 1M27 20l8 1"
         stroke={VEIN}
-        strokeWidth="1.800"
+        strokeWidth="1.8"
         fill="none"
         strokeLinecap="round"
       />
@@ -365,17 +353,17 @@ const WEATHER: Record<Mood, ReactNode> = {
   sun: (
     <>
       <path
-        d="M24 3v6M24 39v6M3 24h6M39 24h6M9 9l4.500 4.500M34.500 34.500 39 39M39 9l-4.500 4.500M13.500 34.500 9 39"
+        d="M24 3v6M24 39v6M3 24h6M39 24h6M9 9l4.5 4.5M34.5 34.5 39 39M39 9l-4.5 4.5M13.5 34.5 9 39"
         stroke={GOLD}
-        strokeWidth="3.600"
+        strokeWidth="3.6"
         strokeLinecap="round"
       />
-      <circle cx="24" cy="24" r="10.500" fill={GOLD} />
+      <circle cx="24" cy="24" r="10.5" fill={GOLD} />
     </>
   ),
   cloud: (
     <>
-      <circle cx="33" cy="15" r="8.500" fill={GOLD} />
+      <circle cx="33" cy="15" r="8.5" fill={GOLD} />
       <path d={CLOUD} fill={PAPER} transform="translate(-1 5)" />
       <path d="M8 33c5 3 24 3 30 0a9 9 0 0 1-4 5H13c-2 0-4-2-5-5Z" fill={PAPER_SHADE} />
     </>
@@ -386,7 +374,7 @@ const WEATHER: Record<Mood, ReactNode> = {
       <path
         d="m15 34-2 7M24 34l-2 9M33 34l-2 7"
         stroke={BLUE}
-        strokeWidth="3.600"
+        strokeWidth="3.6"
         strokeLinecap="round"
       />
     </>
@@ -411,11 +399,11 @@ const HABITS: Record<QuitType, ReactNode> = {
       <path
         d="M33 22c-5-5 5-7 0-15M39 22c-4-5 4-6 1-12"
         stroke="var(--world-foam)"
-        strokeWidth="2.600"
+        strokeWidth="2.6"
         fill="none"
         strokeLinecap="round"
       />
-      <rect x="6" y="27" width="11" height="8" rx="1.500" fill={GOLD} />
+      <rect x="6" y="27" width="11" height="8" rx="1.5" fill={GOLD} />
       <rect x="16" y="27" width="20" height="8" fill={PAPER} />
       <path d="M36 27h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-4Z" fill={RED} />
     </>
@@ -423,8 +411,8 @@ const HABITS: Record<QuitType, ReactNode> = {
   alcohol: (
     <>
       <path d="M13 7h22c1 12-3 18-11 18S12 19 13 7Z" fill={PAPER} opacity=".85" />
-      <path d="M13.500 13h21c-.5 8-4 12-10.500 12S14 21 13.500 13Z" fill={RED} />
-      <path d="M24 25v11M16 38h16" stroke={PAPER} strokeWidth="3.400" strokeLinecap="round" />
+      <path d="M13.5 13h21c-.5 8-4 12-10.5 12S14 21 13.5 13Z" fill={RED} />
+      <path d="M24 25v11M16 38h16" stroke={PAPER} strokeWidth="3.4" strokeLinecap="round" />
     </>
   ),
   cannabis: (
@@ -433,7 +421,7 @@ const HABITS: Record<QuitType, ReactNode> = {
         d="M24 36c-2-8-3-20 0-31 3 11 2 23 0 31ZM23 34C15 30 10 22 9 13c8 4 13 12 14 21ZM25 34c8-4 13-12 14-21-8 4-13 12-14 21ZM22 36c-7 1-13-1-17-7 7-1 13 2 17 7ZM26 36c7 1 13-1 17-7-7-1-13 2-17 7Z"
         fill={LEAF}
       />
-      <path d="M24 35v6" stroke={VEIN} strokeWidth="2.400" strokeLinecap="round" />
+      <path d="M24 35v6" stroke={VEIN} strokeWidth="2.4" strokeLinecap="round" />
     </>
   ),
   phone: PICTURES.phone,
@@ -441,8 +429,8 @@ const HABITS: Record<QuitType, ReactNode> = {
     <>
       <path d="M13 15h22c7 0 10 20 5 22-4 1-6-6-9-6H17c-3 0-5 7-9 6-5-2-2-22 5-22Z" fill={BLUE} />
       <path d="M16 19v8M12 23h8" stroke={PAPER} strokeWidth="3" strokeLinecap="round" />
-      <circle cx="31" cy="25.500" r="2.300" fill={GOLD} />
-      <circle cx="35" cy="20.500" r="2.300" fill={RED} />
+      <circle cx="31" cy="25.5" r="2.3" fill={GOLD} />
+      <circle cx="35" cy="20.5" r="2.3" fill={RED} />
     </>
   ),
   gambling: (
@@ -450,13 +438,13 @@ const HABITS: Record<QuitType, ReactNode> = {
       <rect x="6" y="17" width="20" height="20" rx="4" fill={PAPER} transform="rotate(-8 16 27)" />
       <rect x="24" y="12" width="18" height="18" rx="4" fill={RED} transform="rotate(14 33 21)" />
       <g fill={INK}>
-        <circle cx="11.500" cy="23" r="2" />
+        <circle cx="11.5" cy="23" r="2" />
         <circle cx="16" cy="27" r="2" />
-        <circle cx="20.500" cy="31" r="2" />
+        <circle cx="20.5" cy="31" r="2" />
       </g>
       <g fill={PAPER}>
-        <circle cx="30" cy="17.500" r="1.900" />
-        <circle cx="36" cy="24.500" r="1.900" />
+        <circle cx="30" cy="17.5" r="1.9" />
+        <circle cx="36" cy="24.5" r="1.9" />
       </g>
     </>
   ),
@@ -465,20 +453,20 @@ const HABITS: Record<QuitType, ReactNode> = {
       <rect x="6" y="10" width="36" height="24" rx="3" fill={INK} />
       <path d="M12 22c6-8 18-8 24 0-6 8-18 8-24 0Z" fill={PAPER} />
       <circle cx="24" cy="22" r="4" fill={INK} />
-      <path d="M12 32 36 12" stroke={RED} strokeWidth="3.600" strokeLinecap="round" />
+      <path d="M12 32 36 12" stroke={RED} strokeWidth="3.6" strokeLinecap="round" />
       <path d="M17 38h14" stroke={STONE} strokeWidth="4" strokeLinecap="round" />
     </>
   ),
   sugar: (
     <>
       <path d="M12 24h24l-4 15H16Z" fill={BLUE} />
-      <path d="m19 25 1 13M29 25l-1 13M24 25v13" stroke={PAPER} strokeWidth="1.600" opacity=".7" />
+      <path d="m19 25 1 13M29 25l-1 13M24 25v13" stroke={PAPER} strokeWidth="1.6" opacity=".7" />
       <path d="M10 25c-2-6 3-9 6-9 1-6 15-6 16 0 4 0 8 3 6 9Z" fill={PETAL} />
-      <circle cx="24" cy="9" r="3.800" fill={RED} />
+      <circle cx="24" cy="9" r="3.8" fill={RED} />
       <path
         d="m16 20 2 1M30 19l-2 2M23 16l2 1"
         stroke={GOLD}
-        strokeWidth="2.200"
+        strokeWidth="2.2"
         strokeLinecap="round"
       />
     </>
@@ -491,14 +479,9 @@ const HABITS: Record<QuitType, ReactNode> = {
         fill={BLUE}
         opacity=".75"
       />
-      <rect x="20" y="3" width="8" height="5" rx="1.500" fill={PLANK} />
+      <rect x="20" y="3" width="8" height="5" rx="1.5" fill={PLANK} />
       <path d="M18 23h12v11H18Z" fill={PAPER} transform="rotate(-8 24 28)" />
-      <path
-        d="m21 27 6-1M21.500 30.500l6-1"
-        stroke={RED}
-        strokeWidth="1.700"
-        strokeLinecap="round"
-      />
+      <path d="m21 27 6-1M21.5 30.5l6-1" stroke={RED} strokeWidth="1.7" strokeLinecap="round" />
     </>
   ),
 };
@@ -525,7 +508,7 @@ const WIND = (
     d="M6 18h22c7 0 7-10 1-10-4 0-5 4-3 6M5 26h32c7 0 6 9 0 9-4 0-5-3-3-5M9 33h14"
     fill="none"
     stroke={BLUE}
-    strokeWidth="3.800"
+    strokeWidth="3.8"
     strokeLinecap="round"
   />
 );
@@ -541,7 +524,7 @@ const HAND = (
     <path
       d="M31 31c5 6 10 4 12-1"
       stroke={RED}
-      strokeWidth="2.600"
+      strokeWidth="2.6"
       fill="none"
       strokeLinecap="round"
     />
@@ -582,7 +565,7 @@ export function Island({ grown, plain = false }: { grown: number; plain?: boolea
         d="M8 52c8 4 14 4 20 0M68 60c8 3 14 2 18-1M36 64c6 2 10 2 14 0"
         fill="none"
         stroke="var(--world-foam)"
-        strokeWidth="1.600"
+        strokeWidth="1.6"
         strokeLinecap="round"
         opacity=".7"
       />
@@ -611,7 +594,7 @@ export function Island({ grown, plain = false }: { grown: number; plain?: boolea
           d="M48 40v-9c-5 0-8-3-8-7 5 0 8 3 8 7 0-5 3-8 8-8 0 5-3 8-8 8"
           fill={LEAF}
           stroke={VEIN}
-          strokeWidth="1.400"
+          strokeWidth="1.4"
         />
       ) : null}
       {share === 1 ? (
@@ -684,7 +667,7 @@ export function NewIsland() {
         d="M14 50c6-14 19-18 34-18s28 4 34 18c-10 7-58 7-68 0Z"
         fill="none"
         stroke="var(--world-foam)"
-        strokeWidth="2.400"
+        strokeWidth="2.4"
         strokeDasharray="5 5"
       />
       <path

@@ -2,15 +2,17 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { QuitPlanView } from "@/shared/quit";
-import { HELPED, type Helped, type Trigger } from "@/shared/quit-options";
+import { HELPED, HELPED_KEYS, type Helped } from "@/shared/quit-options";
 import { isNetworkError, messageFor } from "@/ui/api/client";
-import { Button, ChoiceGroup, Notice, SelectField } from "@/ui/primitives";
+import { Bloom } from "@/ui/art/bloom";
+import { HabitPicture, HelpedPicture } from "@/ui/art/pictures";
+import { Button, ChoiceGroup, Notice } from "@/ui/primitives";
 import { useToast } from "@/ui/toast";
 import { CallContact } from "./help-screen";
-import { MomentSheet, TRIGGER_OPTIONS } from "./moment-sheet";
-import { addMoment, useQuitOverview } from "./quit-api";
+import { MomentSheet } from "./moment-sheet";
+import { addMoment, updateMoment, useQuitOverview } from "./quit-api";
 import { BREATH_IN_MS, BREATH_MS, UrgeWave } from "./urge-wave";
 import styles from "./quit.module.css";
 
@@ -27,14 +29,6 @@ const IDEAS = [
   "Step outside and find the furthest thing you can see.",
   "Stretch your arms up and hold for ten seconds.",
 ];
-const HELPED_OPTIONS = Object.entries(HELPED).map(([value, label]) => ({
-  value: value as Helped,
-  label,
-}));
-const STRENGTHS = ["1", "2", "3", "4", "5"].map((value) => ({
-  value,
-  label: value === "1" ? "1, mild" : value === "5" ? "5, strong" : value,
-}));
 
 const clock = (ms: number) => {
   const seconds = Math.max(0, Math.ceil(ms / 1000));
@@ -43,7 +37,7 @@ const clock = (ms: number) => {
 
 /**
  * Riding out an urge. It starts at once, with nothing to fill in, and it works without a connection
- * or a plan. Only writing it down afterwards needs either.
+ * or a plan. Only counting it afterwards needs either.
  */
 export function UrgeScreen({ planId }: { planId: string | null }) {
   const overview = useQuitOverview();
@@ -51,16 +45,40 @@ export function UrgeScreen({ planId }: { planId: string | null }) {
   const [chosen, setChosen] = useState(planId);
   const plan = plans.find((item) => item.id === chosen) ?? plans[0] ?? null;
   const [passed, setPassed] = useState(false);
+  const [written, setWritten] = useState<Written | null>(null);
+  const [requestId] = useState(() => crypto.randomUUID());
   const [slipping, setSlipping] = useState(false);
   const router = useRouter();
   const settings = overview.data?.settings;
 
-  if (passed) return <After plan={plan} plans={plans} onPlan={setChosen} />;
+  function write(target: QuitPlanView) {
+    setChosen(target.id);
+    setWritten({ status: "saving" });
+    addMoment(target.id, { kind: "urge", outcome: "passed", clientRequestId: requestId })
+      .then(({ moment }) => setWritten({ status: "saved", momentId: moment.id }))
+      .catch((error) =>
+        setWritten({
+          status: "failed",
+          message: isNetworkError(error)
+            ? "You're offline, so this isn't counted yet. Keep this page open and try again."
+            : messageFor(error),
+        }),
+      );
+  }
+
+  if (passed) return <After plan={plan} plans={plans} written={written} onWrite={write} />;
   return (
     <div className={styles.urge}>
       <h1>This will pass</h1>
       <Ride>
-        <Button onClick={() => setPassed(true)} data-testid="urge-passed">
+        <Button
+          onClick={() => {
+            setPassed(true);
+            // With several plans and no hint which one it is, the next screen asks.
+            if (plan && (plans.length === 1 || plan.id === chosen)) write(plan);
+          }}
+          data-testid="urge-passed"
+        >
           It has eased
         </Button>
         {plan ? (
@@ -184,130 +202,61 @@ function Idea() {
   );
 }
 
+/** What came of writing the urge down. */
+type Written =
+  | { status: "saving" }
+  | { status: "saved"; momentId: string }
+  | { status: "failed"; message: string };
+
+/**
+ * Nothing to fill in: it is written down the moment it has eased. The one question after it can be
+ * answered with a tap or left alone. Only someone with several plans says which one it was.
+ */
 function After({
   plan,
   plans,
-  onPlan,
+  written,
+  onWrite,
 }: {
   plan: QuitPlanView | null;
   plans: QuitPlanView[];
-  onPlan: (id: string) => void;
+  written: Written | null;
+  onWrite: (plan: QuitPlanView) => void;
 }) {
   const router = useRouter();
   const toast = useToast();
-  const [requestId] = useState(() => crypto.randomUUID());
   const heading = useRef<HTMLHeadingElement>(null);
   // This takes the place of a longer screen, so start at its top, for the eyes and for a reader.
   useEffect(() => {
     window.scrollTo(0, 0);
     heading.current?.focus({ preventScroll: true });
   }, []);
-  const [outcome, setOutcome] = useState<"passed" | "open">("passed");
-  const [strength, setStrength] = useState("");
-  const [trigger, setTrigger] = useState<Trigger | "">("");
-  const [helped, setHelped] = useState<Helped | "">("");
   const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
 
-  async function save(event: FormEvent) {
-    event.preventDefault();
-    if (!plan || busy) return;
+  async function answer(helped: Helped) {
+    if (!plan || written?.status !== "saved" || busy) return;
     setBusy(true);
-    setProblem(null);
     try {
-      await addMoment(plan.id, {
-        kind: "urge",
-        outcome,
-        strength: strength ? Number(strength) : undefined,
-        trigger: trigger || undefined,
-        helped: helped || undefined,
-        clientRequestId: requestId,
-      });
-      toast.show("Written down. You showed up for yourself.");
+      await updateMoment(written.momentId, { helped });
+      toast.show("Good to know for next time.");
       router.push(`/quit/${plan.id}`);
     } catch (error) {
-      setProblem(
-        isNetworkError(error)
-          ? "You're offline, so this isn't saved yet. Keep this page open and try again."
-          : messageFor(error),
-      );
+      toast.show(messageFor(error), { tone: "problem" });
       setBusy(false);
     }
   }
 
   return (
-    <form className={styles.form} onSubmit={save} data-testid="urge-after">
+    <div className={styles.after} data-testid="urge-after">
+      <span className={styles.afterPicture}>
+        <Bloom />
+      </span>
       <h1 ref={heading} tabIndex={-1}>
         You got through it
       </h1>
-      {plan ? (
+      {plans.length === 0 ? (
         <>
-          <p className={styles.lead}>
-            Want to write it down? Every answer is optional, and they show you what works over time.
-          </p>
-          {plans.length > 1 ? (
-            <SelectField
-              label="Which plan was it about?"
-              value={plan.id}
-              onChange={(event) => onPlan(event.target.value)}
-            >
-              {plans.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.label}
-                </option>
-              ))}
-            </SelectField>
-          ) : null}
-          <ChoiceGroup<"passed" | "open">
-            legend="How is it now?"
-            name="urge-outcome"
-            value={outcome}
-            onChange={setOutcome}
-            options={[
-              { value: "passed", label: "It passed" },
-              { value: "open", label: "Still there a little" },
-            ]}
-          />
-          <ChoiceGroup<string>
-            legend="How strong was it?"
-            name="urge-strength"
-            value={strength}
-            onChange={setStrength}
-            options={STRENGTHS}
-          />
-          <div className={styles.chips}>
-            <ChoiceGroup<Trigger | "">
-              legend="What set it off?"
-              name="urge-trigger"
-              value={trigger}
-              onChange={setTrigger}
-              options={TRIGGER_OPTIONS}
-            />
-          </div>
-          <div className={styles.chips}>
-            <ChoiceGroup<Helped | "">
-              legend="What helped?"
-              name="urge-helped"
-              value={helped}
-              onChange={setHelped}
-              options={HELPED_OPTIONS}
-            />
-          </div>
-          {problem ? <Notice role="alert">{problem}</Notice> : null}
-          <div className="fz-row">
-            <Button type="submit" disabled={busy} data-testid="urge-save">
-              {busy ? "Saving…" : "Write it down"}
-            </Button>
-            <Link href={`/quit/${plan.id}`} className="fz-button fz-button--quiet">
-              Skip
-            </Link>
-          </div>
-        </>
-      ) : (
-        <>
-          <p className={styles.lead}>
-            With a plan you can keep track of what sets urges off and what helps.
-          </p>
+          <p className={styles.lead}>With a plan, FlowZone counts these for you.</p>
           <div className="fz-row">
             <Link href="/quit/new" className="fz-button">
               Start a plan
@@ -317,7 +266,58 @@ function After({
             </Link>
           </div>
         </>
+      ) : plan && written ? (
+        <>
+          {written.status === "failed" ? (
+            <Notice role="alert">
+              {written.message}{" "}
+              <Button variant="line" small onClick={() => onWrite(plan)}>
+                Try again
+              </Button>
+            </Notice>
+          ) : (
+            <p role="status" className="fz-muted" data-testid="urge-written">
+              {written.status === "saved" ? "Counted. You showed up for yourself." : "Counting it…"}
+            </p>
+          )}
+          <h2>What helped?</h2>
+          <ul className={styles.habits}>
+            {HELPED_KEYS.map((helped) => (
+              <li key={helped}>
+                <button
+                  type="button"
+                  disabled={busy || written.status !== "saved"}
+                  onClick={() => void answer(helped)}
+                  data-testid={`helped-${helped}`}
+                >
+                  <HelpedPicture helped={helped} />
+                  {HELPED[helped]}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <Link href={`/quit/${plan.id}`} className="fz-button fz-button--quiet">
+            {written.status === "failed" ? "Leave without saving" : "Back to your plan"}
+          </Link>
+        </>
+      ) : (
+        <>
+          <h2>Which one was it about?</h2>
+          <ul className={styles.habits}>
+            {plans.map((item) => (
+              <li key={item.id}>
+                <button type="button" onClick={() => onWrite(item)}>
+                  <HabitPicture type={item.type} />
+                  {item.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <Link href="/quit" className="fz-button fz-button--quiet">
+            Don’t count it
+          </Link>
+        </>
       )}
-    </form>
+    </div>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The `fresh-look-assist` slot, in the eddy's sheet below the manual options. The AI offers
+ * The `fresh-look-assist` slot, under "Old tasks", below the manual options. The AI offers
  * up to three gentle options; the person picks one. Nothing changes until they do. The manual
  * options above always remain, so this only ever adds a choice.
  */
